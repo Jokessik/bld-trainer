@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Слепая сборка</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#111318">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Слепая сборка">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<style>
+@font-face{font-family:Rubik;font-style:normal;font-display:swap;font-weight:400;src:url(./fonts/rubik-cyrillic-400-normal.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Rubik;font-style:normal;font-display:swap;font-weight:400;src:url(./fonts/rubik-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Rubik;font-style:normal;font-display:swap;font-weight:500;src:url(./fonts/rubik-cyrillic-500-normal.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Rubik;font-style:normal;font-display:swap;font-weight:500;src:url(./fonts/rubik-latin-500-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Rubik;font-style:normal;font-display:swap;font-weight:600;src:url(./fonts/rubik-cyrillic-600-normal.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Rubik;font-style:normal;font-display:swap;font-weight:600;src:url(./fonts/rubik-latin-600-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Rubik;font-style:normal;font-display:swap;font-weight:700;src:url(./fonts/rubik-cyrillic-700-normal.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Rubik;font-style:normal;font-display:swap;font-weight:700;src:url(./fonts/rubik-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+</style>
+<style>
+/* VOICE everyday practice tool, calm and focused, like a timer on a desk at night
+   IDEA a speedcubing practice mat: dark mat, the unfolded cube as the board, stickers in true cube colours
+   PICTURE the cube net, large, with the asked sticker ringed
+   COLOUR blindfold black ground, warm white ink, cube yellow accent, cube green and red for right and wrong
+   TYPE Rubik for titles and text
+   LAYOUT one column up to 640px: title, mode switches, net, keyboard; tab bar fixed at the bottom */
+:root{color-scheme:dark;--bg:#111318;--pan:#1a1d24;--line:#2c313c;--ink:#f2f0e9;--mute:#9ba1ad;--acc:#ffd31a;--ok:#2fc46b;--bad:#ff5b4f}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.app{max-width:640px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(100px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.view{display:none}.view.on{display:block}
+.mute{color:var(--mute)}.okc{color:var(--ok)}.badc{color:var(--bad)}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:0;background:var(--acc);color:#1d1800;font-weight:600}
+.ghost{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:none}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:12px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+
+<style>
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:14px}
+.top h1{font-size:clamp(26px,7.4vw,34px);white-space:nowrap;line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:700}
+.top p{margin:4px 0 0;color:var(--mute);font-size:15px}
+#sync{font-size:13px;line-height:1.3;color:var(--mute);text-align:right;max-width:9.5em}
+.seg{display:flex;background:var(--pan);border-radius:12px;padding:4px;gap:4px}
+.seg button{flex:1;min-height:44px;border:0;background:none;border-radius:9px;font-size:15px;color:var(--mute)}
+.seg button.on{background:var(--ink);color:var(--bg);font-weight:500}
+.ctrls{display:grid;gap:8px;margin-bottom:12px}
+.netbox{background:var(--pan);border-radius:16px;padding:10px;transition:box-shadow .2s}
+.netbox.good{box-shadow:0 0 0 3px var(--ok)}.netbox.bad{box-shadow:0 0 0 3px var(--bad)}
+svg.net{display:block;width:100%;height:auto}
+svg.net text{font:600 46px Rubik,sans-serif;text-anchor:middle;dominant-baseline:central;fill:#fff;paint-order:stroke;stroke:#000;stroke-width:10px;pointer-events:none}
+svg.tap rect[data-loc]{cursor:pointer}
+.ring{animation:pulse 1.3s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+.kb{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:12px}
+.kb button{min-height:50px;border:1px solid var(--line);background:var(--pan);border-radius:10px;font-size:21px;font-weight:500}
+.kb button:active{background:var(--line)}
+.kb .ok{background:var(--ok);border-color:var(--ok);color:#05210f}
+.kb .no{background:var(--bad);border-color:var(--bad)}
+.kb .sel{border-color:var(--acc);color:var(--acc)}
+#sc-dir button{line-height:1.2;padding:4px 6px}
+.kb.off{opacity:.4;pointer-events:none}
+.scene{--s:min(56vw,250px);--h:calc(var(--s) / 2);height:calc(var(--s) * 1.7);display:grid;place-items:center;perspective:1000px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.cube{width:var(--s);height:var(--s);position:relative;transform-style:preserve-3d;-webkit-transform-style:preserve-3d}
+.face{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4%;padding:4%;background:#07080a;border-radius:7%;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.st{border-radius:14%;display:grid;place-items:center;font:600 calc(var(--s) * .12) Rubik,sans-serif;color:#fff;text-shadow:0 0 3px #000,0 0 4px #000}
+.st.hl{outline:calc(var(--s) * .02) solid var(--rc,#fff);outline-offset:calc(var(--s) * .01)}
+.st.pulse{animation:pulse3 1.2s ease-in-out infinite}
+@keyframes pulse3{50%{outline-color:#000}}
+.ask{min-height:72px;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;text-align:center;font-size:17px}
+.big{font-size:60px;font-weight:700;line-height:1;color:var(--acc)}
+.kind{font-size:13px;padding:3px 10px;border-radius:20px;background:var(--line);color:var(--ink)}
+</style>
+<header class="top">
+  <div><h1>Слепая сборка</h1><p>Офлайн-версия</p></div>
+  <div id="sync">Загрузка…</div>
+</header>
+
+<section class="view" id="v-scheme">
+  <div class="ctrls">
+    <div class="seg" id="sc-type"><button class="on" data-v="c">Углы</button><button data-v="e">Рёбра</button><button data-v="all">Всё</button></div>
+    <div class="seg" id="sc-view"><button class="on" data-v="net">Развёртка</button><button data-v="3d">3D-кубик</button></div>
+    <div class="seg" id="sc-dir"><button class="on" data-v="f">Наклейка → буква</button><button data-v="r">Буква → наклейка</button><button data-v="p">Напарники</button></div>
+  </div>
+  <div class="ask" id="sc-ask"></div>
+  <div class="netbox" id="sc-net"></div>
+  <div class="netbox" id="sc-3dbox" hidden><div class="scene" id="sc-3d"></div><div class="row" style="margin-top:0"><span class="mute" style="font-size:14px">Крути кубик пальцем или мышью</span><button class="ghost" id="sc-reset">Вид спереди</button></div></div>
+  <div class="kb" id="sc-kb"></div>
+  <div class="row"><span class="mute" id="sc-score"></span><button class="ghost" id="sc-cheat" aria-pressed="false">Шпаргалка</button></div>
+  <p class="mute" style="font-size:14px">Буквы буферных деталей (угол ULB и ребро UR) не спрашиваются: в Old Pochmann их не запоминают. Чаще выпадают буквы, на которых ты ошибаешься или думаешь дольше.</p>
+</section>
+
+<style>
+.scr{font-size:16px;line-height:1.5;color:var(--mute);margin:0 0 10px;word-spacing:.15em}
+.slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:8px;margin-top:12px}
+.slot{text-align:left;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--pan);min-height:66px}
+.slot.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.slot span{display:block;font-size:13px;color:var(--mute)}
+.slot b{font-size:20px;font-weight:500;letter-spacing:.04em;overflow-wrap:anywhere}
+.trow{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:12px}
+.insp{margin-top:12px}
+.insp .ir{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 12px;margin-top:10px}
+.insp h4{grid-column:1/-1;margin:4px 0 -4px;font-size:15px;font-weight:600}
+.stp{display:grid;gap:4px;background:var(--bg);border-radius:10px;padding:8px 8px 6px}
+.stp span{font-size:14px;color:var(--mute)}
+.stp div{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.stp button{width:40px;height:40px;border-radius:9px;border:1px solid var(--line);background:var(--pan);font-size:20px;line-height:1}
+.stp b{min-width:1.4em;text-align:center;font-size:19px;font-variant-numeric:tabular-nums}
+.insp .left{grid-column:1/-1;font-size:14px;color:var(--mute);margin:0}
+.res{margin-top:12px;background:var(--pan);border-radius:12px;padding:12px 14px}
+.res p{margin:4px 0}
+.res h3{margin:10px 0 2px;font-size:17px}
+.res h3:first-child{margin-top:0}
+</style>
+<section class="view" id="v-trace">
+  <div class="ctrls">
+    <div class="seg" id="tr-mode"><button class="on" data-v="both">Рёбра и углы</button><button data-v="e">Рёбра</button><button data-v="c">Углы</button></div>
+    <div class="seg" id="tr-view"><button class="on" data-v="net">Развёртка</button><button data-v="3d">3D-кубик</button></div>
+  </div>
+  <p class="scr" id="tr-scr"></p>
+  <div class="netbox" id="tr-net"></div>
+  <div class="netbox" id="tr-3dbox" hidden><div class="scene" id="tr-3d"></div><div class="row" style="margin-top:0"><span class="mute" style="font-size:14px">Белый сверху, зелёный к тебе. Крути пальцем</span><button class="ghost" id="tr-reset">Вид спереди</button></div></div>
+  <details class="insp" id="tr-insp"><summary>Осмотр: собранные и перевёрнутые детали</summary><div id="tr-insp-body"></div></details>
+  <div class="slots">
+    <button class="slot on" id="tr-e" data-k="e"><span>Рёбра (буфер UR)</span><b></b></button>
+    <button class="slot" id="tr-c" data-k="c"><span>Углы (буфер ULB)</span><b></b></button>
+  </div>
+  <div class="kb" id="tr-kb"></div>
+  <div class="trow">
+    <button class="ghost" id="tr-back">Стереть</button>
+    <button class="ghost" id="tr-new">Новый</button>
+    <button class="btn" id="tr-check">Проверить</button>
+  </div>
+  <div id="tr-res"></div>
+</section>
+
+<style>
+.scrbig{font-size:22px;font-weight:500;line-height:1.45;margin:0 0 12px;word-spacing:.18em}
+.pad{width:100%;min-height:250px;border-radius:20px;border:0;background:var(--pan);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:18px;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:background .2s}
+.pad.memo{background:#2b2410}.pad.exec{background:#0f2a1b}.pad.done{cursor:default}
+.pad b{font-size:clamp(56px,17vw,92px);font-weight:600;font-variant-numeric:tabular-nums;line-height:1}
+.pad span{color:var(--mute);text-align:center;max-width:26em}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{min-height:42px;padding:0 14px;border-radius:21px;border:1px solid var(--line);background:none;font-size:15px}
+.chip.on{background:var(--bad);border-color:var(--bad);color:#fff}
+details{margin-top:14px;background:var(--pan);border-radius:12px;padding:10px 14px}
+summary{cursor:pointer;min-height:28px}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 12px;padding:10px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.sl b{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.sl .sub{grid-column:1/-1;font-size:13px;color:var(--mute)}
+h2{font-size:21px;margin:28px 0 10px;letter-spacing:-.01em}
+</style>
+<section class="view" id="v-solve">
+  <div class="row" style="margin:0 0 6px"><span class="mute">Скрамбл (белый сверху, зелёный к себе)</span><button class="ghost" id="so-new">Новый</button></div>
+  <p class="scrbig" id="so-scr"></p>
+  <button class="pad" id="so-pad"><span id="so-phase"></span><b id="so-time">0,00</b><span id="so-split"></span></button>
+  <div id="so-after" hidden>
+    <div class="row"><button class="btn" id="so-ok" style="flex:1">Собрал</button><button class="ghost" id="so-dnf" style="flex:1">DNF</button><button class="ghost" id="so-cancel">Не считать</button></div>
+    <div id="so-why" hidden>
+      <p style="margin:14px 0 0">Что пошло не так? Можно выбрать несколько.</p>
+      <div class="chips" id="so-chips"></div>
+      <div class="row"><button class="btn" id="so-savednf">Сохранить DNF</button></div>
+    </div>
+  </div>
+  <details id="so-memo"><summary>Правильная память для этого скрамбла</summary><div id="so-memo-body"></div></details>
+  <h2>Последние попытки</h2>
+  <div id="so-list"></div>
+</section>
+
+<style>
+.pscene{--cell:min(16vw,74px);height:calc(var(--cell) * 5.3);display:grid;place-items:center;perspective:1100px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.pcube{width:0;height:0;position:relative;transform-style:preserve-3d;-webkit-transform-style:preserve-3d}
+.pst,.ppl{position:absolute;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#07080a}
+.pst{left:calc(var(--cell) * -.5);top:calc(var(--cell) * -.5);width:var(--cell);height:var(--cell);padding:calc(var(--cell) * .06)}
+.pst i{display:grid;place-items:center;width:100%;height:100%;border-radius:14%;font:600 calc(var(--cell) * .42) Rubik,sans-serif;font-style:normal;color:#fff;text-shadow:0 0 3px #000,0 0 5px #000}
+.pst i.fd{color:rgba(255,255,255,.4)}
+.pst.pring{background:#fff;padding:calc(var(--cell) * .1)}
+.pst.pring i{box-shadow:0 0 0 calc(var(--cell) * .03) #000}
+.ppl{left:calc(var(--cell) * -1.05);top:calc(var(--cell) * -1.05);width:calc(var(--cell) * 2.1);height:calc(var(--cell) * 2.1)}
+.pgrp{position:absolute;left:0;top:0;width:0;height:0;transform-style:preserve-3d;-webkit-transform-style:preserve-3d}
+.seq{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 4px}
+.mv{padding:3px 8px;border-radius:8px;background:var(--bg);font-weight:500;font-size:16px;white-space:nowrap}
+.mv.g0{color:var(--acc)}.mv.g2{color:var(--mute)}.mv.done{opacity:.45}
+.mv.g3{color:#8fc1ff}
+.mv.cur{background:var(--acc);color:#1d1800;opacity:1}
+#al-why{margin-top:10px;background:var(--bg);border-radius:12px;padding:10px 12px;font-size:15px}
+#al-why p{margin:0 0 6px}
+#al-why ol{margin:6px 0 0;padding-left:1.4em}
+#al-why li{margin:5px 0;color:var(--mute)}
+#al-why li.on{color:var(--ink);background:rgba(255,211,26,.14);border-radius:8px;padding:3px 8px;margin-left:-8px}
+#al-why li{color:#7d838f}
+#al-why li b{color:var(--acc);font-weight:600}
+.mkb{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:10px}
+.mkb button{min-height:48px;border-radius:10px;border:1px solid var(--line);background:var(--pan);font-size:19px;font-weight:500}
+.mkb .mod{color:var(--acc)}
+.fsq{display:flex;align-items:center;gap:14px;margin-top:12px;background:var(--pan);border-radius:12px;padding:12px 14px}
+.fsq p{margin:0;font-size:15px}
+.fsseq{min-height:44px;display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:10px}
+.pctl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:10px}
+.pctl button{min-height:46px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:15px}
+.pctl .main{background:var(--acc);color:#1d1800;border-color:var(--acc);font-weight:600}
+.acard{background:var(--pan);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.acard h3{margin:0;font-size:18px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.acard code{display:block;font:500 17px/1.5 Rubik,sans-serif;word-spacing:.15em;margin:6px 0;color:var(--acc)}
+.acard p{margin:0 0 8px;font-size:15px;color:var(--mute)}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(5.4em,1fr));gap:6px;margin-top:10px}
+.sgrid button{min-height:58px;border-radius:10px;border:1px solid var(--line);background:var(--pan);padding:4px 2px;line-height:1.15}
+.sgrid button b{display:block;font-size:20px}
+.sgrid button small{font-size:12px;color:var(--mute);white-space:nowrap}
+.sgrid button.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+</style>
+<section class="view" id="v-alg">
+  <div class="netbox">
+    <h3 id="al-title" style="margin:2px 4px 10px;font-size:18px"></h3>
+    <div class="seg" id="al-mode"><button data-v="3d">3D-кубик</button><button data-v="net">Развёртка</button><button class="on" data-v="both">Оба</button></div>
+    <div class="pscene" id="al-3d"></div>
+    <div id="al-net" style="margin-top:6px"></div>
+    <div class="seq" id="al-seq"></div>
+    <p class="mute" id="al-cap" style="margin:6px 2px 0;font-size:14px"></p>
+    <p id="al-labhint" hidden style="margin:6px 2px 0;font-size:14px"></p>
+    <div id="al-why" hidden></div>
+    <div class="pctl">
+      <button id="al-reset" aria-label="В начало">⟲</button><button id="al-back" aria-label="Шаг назад">◀</button><button class="main" id="al-play">Пуск</button><button id="al-fwd" aria-label="Шаг вперёд">▶</button><button id="al-speed">1×</button>
+    </div>
+    <div class="row"><button class="ghost" id="al-whyb" aria-pressed="false">Почему так</button><button class="ghost" id="al-dim" aria-pressed="true">Подсветка: вкл</button><button class="ghost" id="al-lab">Буквы: выкл</button><button class="ghost" id="al-view">Вид спереди</button></div>
+  </div>
+  <h2>Алгоритмы</h2>
+  <div id="al-list"></div>
+  <h2>Сетапы</h2>
+  <p class="mute" style="margin:0;font-size:14px">Сетап подводит нужную наклейку на место обмена, не трогая буфер. Потом алгоритм, потом сетап в обратную сторону. Нажми букву, чтобы увидеть это на кубике.</p>
+  <div class="seg" id="al-type" style="margin-top:10px"><button class="on" data-v="e">Рёбра</button><button data-v="c">Углы</button></div>
+  <div class="sgrid" id="al-grid"></div>
+  <div class="acard" style="margin-top:14px"><h3>Три правила любого сетапа</h3>
+    <ol style="margin:8px 0 0;padding-left:1.3em;color:var(--mute);font-size:15px">
+      <li><b style="color:var(--ink)">Не трогать буфер.</b> Формула меняет местами буфер и место обмена. Если сетап сдвинул буфер, формула поменяет не ту деталь.</li>
+      <li><b style="color:var(--ink)">Не трогать детали побочного эффекта.</b> Для рёбер это углы UBR и UFR, для углов рёбра UB и UL. Тогда побочный эффект каждый раз одинаковый и сокращается, а при нечётном числе букв его исправляет паритет.</li>
+      <li><b style="color:var(--ink)">Отменять строго в обратном порядке.</b> Последний ход сетапа отменяется первым, каждый ход в обратную сторону. Так все детали, кроме двух поменянных, возвращаются на места.</li>
+    </ol>
+    <p style="margin-top:8px">Широкие ходы l и d (слой с серединой) нужны, чтобы перевезти наклейку между слоями, не задевая UR. Средние слои M и E двигают только середину.</p></div>
+  <h2>Найди сетап сам</h2>
+  <p class="mute" style="margin:0;font-size:14px">Придумай свои ходы. Подойдёт любой правильный вариант, не только из таблицы.</p>
+  <div class="seg" id="fs-type" style="margin-top:10px"><button class="on" data-v="e">Рёбра</button><button data-v="c">Углы</button></div>
+  <div class="fsq"><b class="big" id="fs-letter"></b><p id="fs-goal"></p></div>
+  <div class="fsseq" id="fs-seq"></div>
+  <div class="mkb" id="fs-kb"></div>
+  <div class="trow"><button class="ghost" id="fs-del">Стереть</button><button class="ghost" id="fs-next">Другая буква</button><button class="btn" id="fs-check">Проверить</button></div>
+  <div id="fs-res"></div>
+</section>
+
+<style>
+.heat{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px}
+.hc{border-radius:8px;padding:6px 0 5px;text-align:center;font-weight:600;font-size:19px;background:var(--line);line-height:1.2}
+.hc small{display:block;font-size:12px;font-weight:400}
+.hc.buf{background:none;border:1px dashed var(--line);color:var(--mute)}
+.lbl{font-size:14px;color:var(--mute);margin:12px 0 6px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:8px}
+.tile{background:var(--pan);border-radius:12px;padding:10px 12px}
+.tile span{display:block;font-size:13px;color:var(--mute)}
+.tile b{font-size:24px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bar{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 2.5em;gap:10px;align-items:center;margin:6px 0;font-size:14px}
+.bar i{display:block;height:12px;border-radius:6px;background:var(--bad)}
+.bar b{text-align:right;font-weight:500}
+.set input{width:100%;font:500 17px Rubik,sans-serif;letter-spacing:.03em;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--pan);color:var(--ink)}
+textarea{width:100%;height:120px;background:var(--pan);color:var(--ink);border:1px solid var(--line);border-radius:10px;font:13px/1.4 ui-monospace,monospace}
+</style>
+<section class="view" id="v-prog">
+  <h2 style="margin-top:4px">Буквенная схема</h2>
+  <p class="mute" style="margin:0;font-size:14px">Процент верных ответов по каждой букве.</p>
+  <div class="lbl">Углы</div><div class="heat" id="pg-hc"></div>
+  <div class="lbl">Рёбра</div><div class="heat" id="pg-he"></div>
+  <p id="pg-weak" style="margin:12px 0 0"></p>
+  <div class="tiles" id="pg-pair" style="margin-top:12px"></div>
+  <h2>Трассировка</h2>
+  <div class="tiles" id="pg-tr"></div>
+  <h2>Сборки вслепую</h2>
+  <div class="tiles" id="pg-so"></div>
+  <div id="pg-why"></div>
+  <h2>Настройки</h2>
+  <div class="set">
+    <label class="lbl" for="set-sch" style="display:block">Буквенная схема: 24 буквы по порядку Speffz (грани U, L, F, R, B, D; на каждой по часовой стрелке от левого верхнего угла и от верхнего ребра)</label>
+    <input id="set-sch" autocomplete="off" autocapitalize="characters" spellcheck="false">
+    <div class="row"><span class="mute" id="set-msg"></span><span><button class="ghost" id="set-reset">По умолчанию</button> <button class="btn" id="set-save">Сохранить</button></span></div>
+    <div class="row"><span class="mute">Все данные (схема, статистика, попытки)</span><button class="ghost" id="set-copy">Скопировать JSON</button></div>
+    <textarea id="set-out" hidden readonly></textarea>
+    <div class="row"><span class="mute">Перенести данные с другого устройства или версии</span><button class="ghost" id="set-imp">Вставить JSON</button></div>
+    <div id="set-impbox" hidden>
+      <textarea id="set-in" placeholder="Вставь сюда скопированный JSON" style="margin-top:8px"></textarea>
+      <div class="row"><span class="badc" style="font-size:14px">Текущие данные здесь будут заменены</span><button class="btn" id="set-load">Заменить данные</button></div>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<style>
+.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-around;background:rgba(11,12,16,.94);border-top:1px solid var(--line);padding:0 max(0px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(0px,env(safe-area-inset-left));backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:5}
+.tabs button{flex:1 1 auto;min-height:58px;border:0;background:none;color:var(--mute);font-size:13.5px;padding:0 3px}
+.tabs button.on{color:var(--acc);font-weight:600}
+</style>
+<nav class="tabs" id="tabs">
+  <button data-t="scheme">Схема</button><button data-t="trace">Трассировка</button><button data-t="solve">Сборка</button><button data-t="alg">Формулы</button><button data-t="prog">Прогресс</button>
+</nav>
+
+<script>
+{
+const FACES='URFDLB';
+const NORM={U:[0,1,0],R:[1,0,0],F:[0,0,1],D:[0,-1,0],L:[-1,0,0],B:[0,0,-1]};
+function posOf(f,r,c){switch(f){
+case 'U':return [c-1,1,r-1];case 'F':return [c-1,1-r,1];case 'R':return [1,1-r,1-c];
+case 'B':return [1-c,1-r,-1];case 'L':return [-1,1-r,c-1];default:return [c-1,-1,1-r];}}
+const LOC=[],KEY={};
+for(let fi=0;fi<6;fi++){const f=FACES[fi];for(let r=0;r<3;r++)for(let c=0;c<3;c++){const p=posOf(f,r,c),n=NORM[f];LOC.push({f,fi,r,c,p,n});KEY[p.concat(n).join()]=fi*9+r*3+c;}}
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const rotCW=(v,n)=>{const x=cross(n,v),d=dot(n,v);return [n[0]*d-x[0],n[1]*d-x[1],n[2]*d-x[2]];};
+const PERM={};
+for(const f of FACES){const n=NORM[f],P=[];for(let i=0;i<54;i++){const L=LOC[i];P[i]=dot(L.p,n)===1?KEY[rotCW(L.p,n).concat(rotCW(L.n,n)).join()]:i;}PERM[f]=P;}
+const MDEF={M:[[-1,0,0],p=>p[0]===0],E:[[0,-1,0],p=>p[1]===0],S:[[0,0,1],p=>p[2]===0],l:[[-1,0,0],p=>p[0]<=0],r:[[1,0,0],p=>p[0]>=0],d:[[0,-1,0],p=>p[1]<=0],u:[[0,1,0],p=>p[1]>=0],f:[[0,0,1],p=>p[2]>=0],b:[[0,0,-1],p=>p[2]<=0]};
+for(const f of FACES)MDEF[f]=[NORM[f],p=>dot(p,NORM[f])===1];
+for(const m in MDEF){if(PERM[m])continue;const [n,pr]=MDEF[m],P=[];for(let i=0;i<54;i++){const L=LOC[i];P[i]=pr(L.p)?KEY[rotCW(L.p,n).concat(rotCW(L.n,n)).join()]:i;}PERM[m]=P;}
+const invAlg=a=>a.trim().split(/\s+/).filter(Boolean).reverse().map(t=>t[1]==='2'?t:t[1]==="'"?t[0]:t+"'").join(' ');
+const solvedState=()=>Array.from({length:54},(_,i)=>i);
+function applyAlg(st,alg){for(const t of alg.trim().split(/\s+/)){if(!t)continue;const f=t[0],k=t[1]==="'"?3:t[1]==='2'?2:1;for(let j=0;j<k;j++){const P=PERM[f],ns=new Array(54);for(let i=0;i<54;i++)ns[P[i]]=st[i];st=ns;}}return st;}
+function genScramble(n=22){const ax={U:0,D:0,R:1,L:1,F:2,B:2},out=[];let a=null,b=null;while(out.length<n){const f=FACES[Math.floor(Math.random()*6)];if(f===a)continue;if(b&&ax[f]===ax[a]&&f===b)continue;out.push(f+["","'","2"][Math.floor(Math.random()*3)]);b=a;a=f;}return out.join(' ');}
+/* Speffz order U L F R B D; corners TL TR BR BL, edges top right bottom left */
+const CL=[],EL=[];
+for(const f of 'ULFRBD'){const fi=FACES.indexOf(f);for(const [r,c] of [[0,0],[0,2],[2,2],[2,0]])CL.push(fi*9+r*3+c);for(const [r,c] of [[0,1],[1,2],[2,1],[1,0]])EL.push(fi*9+r*3+c);}
+const SET={c:{L:CL,buf:0},e:{L:EL,buf:1}};
+for(const k of 'ce'){const s=SET[k];s.idx={};s.L.forEach((loc,i)=>s.idx[loc]=i);s.piece=s.L.map(loc=>LOC[loc].p.join());
+ s.sib=s.L.map((loc,i)=>s.L.map((_,j)=>j).filter(j=>j!==i&&s.piece[j]===s.piece[i]));
+ s.orbit=i=>{if(k==='e')return [i,s.sib[i][0]];const p=LOC[s.L[i]].p,out=[i];let cur=i;for(let m=0;m<2;m++){const n=LOC[s.L[cur]].n;cur=s.sib[i].concat([i]).find(j=>j!==cur&&!out.includes(j)&&dot(cross(n,LOC[s.L[j]].n),p)>0);out.push(cur);}return out;};
+ s.bufPiece=s.piece[s.buf];}
+function at(st,k,i){const s=SET[k];return s.idx[st[s.L[i]]];}
+function pieceSolved(st,k,i){const s=SET[k];return [i].concat(s.sib[i]).every(j=>st[s.L[j]]===s.L[j]);}
+function trace(st,k){const s=SET[k],seen=new Set([s.bufPiece]),memo=[];let cur=s.buf,start=s.bufPiece,first=true;
+ for(let guard=0;guard<60;guard++){const x=at(st,k,cur);
+  if(s.piece[x]===start){if(!first)memo.push(x);
+   let nx=-1;for(let i=0;i<24;i++){if(!seen.has(s.piece[i])&&!pieceSolved(st,k,i)){nx=i;break;}}
+   if(nx<0)break;memo.push(nx);seen.add(s.piece[nx]);start=s.piece[nx];first=false;cur=nx;}
+  else{memo.push(x);seen.add(s.piece[x]);cur=x;}}
+ return memo;}
+function verify(st,k,memo){const s=SET[k];st=st.slice();const bo=s.orbit(s.buf);
+ for(const t of memo){if(s.piece[t]===s.bufPiece)return false;const to=s.orbit(t);for(let m=0;m<bo.length;m++){const a=s.L[bo[m]],b=s.L[to[m]];[st[a],st[b]]=[st[b],st[a]];}}
+ return s.L.every(loc=>st[loc]===loc);}
+
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DEF='АБВГДЕЖЗИКЛМНОПРСТУФХЦЧШ',LSK='bld-trainer-v1';
+const COL=['#f5f4ef','#e4322b','#15a34a','#ffd31a','#ff8a1f','#2563d9'];
+const blank=()=>({v:1,scheme:DEF,ls:{},tr:{n:0,ea:0,eo:0,ca:0,co:0,ms:0,ia:0,io:0,h:[]},sv:[],fs:{a:0,o:0},upd:0});
+let S=blank();
+function adopt(d){if(!d||d.v!==1)return false;const b=blank(),x=JSON.parse(JSON.stringify(d));S=Object.assign(b,x);S.tr=Object.assign(blank().tr,x.tr||{});if(typeof S.scheme!=='string'||Array.from(S.scheme).length!==24)S.scheme=DEF;if(!Array.isArray(S.sv))S.sv=[];S.fs=Object.assign({a:0,o:0},x.fs||{});return true;}
+try{adopt(JSON.parse(localStorage.getItem(LSK)));}catch(e){}
+const letters=()=>Array.from(S.scheme),L=i=>letters()[i];
+function pairs(a){const o=[];for(let j=0;j<a.length;j+=2)o.push(a.slice(j,j+2).map(L).join(''));return o.join(' ');}
+function fmt(ms){const cs=Math.floor(ms/10),m=Math.floor(cs/6000),s=Math.floor(cs/100)%60,c=cs%100;return (m?m+':'+String(s).padStart(2,'0'):s)+','+String(c).padStart(2,'0');}
+const fmtS=ms=>(ms/1000).toFixed(1).replace('.',',')+' с';
+
+/* storage */
+let db=null,saving=false,dirty=false,tmr=0;
+const sync=t=>{$('#sync').textContent=t;};
+function saveLocal(){try{localStorage.setItem(LSK,JSON.stringify(S));}catch(e){}}
+function touch(){S.upd=Date.now();saveLocal();dirty=true;clearTimeout(tmr);tmr=setTimeout(flush,1200);}
+async function flush(){if(!db||saving||!dirty)return;saving=true;dirty=false;
+  try{await db.doc('bld/profile').set(JSON.parse(JSON.stringify(S)));sync('Сохранено');}
+  catch(e){sync(e&&e.code==='quota_exceeded'?'Хранилище заполнено':'Нет связи, данные на этом устройстве');}
+  saving=false;if(dirty)flush();}
+async function connect(){sync('Подключаюсь…');let api=null;
+  try{api=window.claude&&window.claude.use?await window.claude.use('db'):null;}catch(e){}
+  if(!api){sync('Только на этом устройстве');return;}
+  db=api;const tm=setTimeout(()=>sync('Нет связи, данные на этом устройстве'),10000);
+  db.doc('bld/profile').onSnapshot(snap=>{
+    if(!snap.metadata.fromCache){clearTimeout(tm);sync('Сохранено');}
+    const d=snap.exists?snap.data():null;
+    if(d&&(d.upd||0)>S.upd&&!snap.metadata.hasPendingWrites){adopt(d);saveLocal();refresh();}
+    else if(!snap.metadata.fromCache&&S.upd>((d&&d.upd)||0)&&!dirty){dirty=true;flush();}
+  },()=>{clearTimeout(tm);sync('Нет связи, данные на этом устройстве');});}
+
+/* drawing */
+const OFF={U:[3,0],L:[0,3],F:[3,3],R:[6,3],B:[9,3],D:[3,6]};
+function net(o){let h='<svg viewBox="-12 -12 1224 924" class="net'+(o.tap?' tap':'')+'" role="img" aria-label="Развёртка кубика">',ring='',tx='';
+  for(let i=0;i<54;i++){const l=LOC[i],[ox,oy]=OFF[l.f],x=(ox+l.c)*100,y=(oy+l.r)*100,ctr=l.r===1&&l.c===1;
+    const id=o.st?o.st[i]:i,op=(o.dim&&i!==o.hl&&!ctr&&!(o.keep&&o.keep.includes(i)))||(o.mark&&!o.mark.has(id)&&!ctr)?.26:1,col=COL[LOC[id].fi];
+    if(o.rings&&o.rings.includes(id))ring+=`<rect x="${x-2}" y="${y-2}" width="104" height="104" rx="16" fill="none" stroke="#000" stroke-width="18"/><rect x="${x-2}" y="${y-2}" width="104" height="104" rx="16" fill="none" stroke="#fff" stroke-width="9"/>`;
+    h+=`<rect data-loc="${i}" x="${x+5}" y="${y+5}" width="90" height="90" rx="12" fill="${col}" opacity="${op}"/>`;
+    if(i===o.hl)ring=`<rect x="${x-2}" y="${y-2}" width="104" height="104" rx="16" fill="none" stroke="#000" stroke-width="18"/><rect class="${o.ringCol?'':'ring'}" x="${x-2}" y="${y-2}" width="104" height="104" rx="16" fill="none" stroke="${o.ringCol||'#fff'}" stroke-width="9"/>`;}
+  if(o.lab)for(const k in o.lab){const l=LOC[k],[ox,oy]=OFF[l.f];tx+=`<text x="${(ox+l.c)*100+50}" y="${(oy+l.r)*100+52}">${esc(o.lab[k])}</text>`;}
+  return h+ring+tx+'</svg>';}
+const keys=m=>letters().map((ch,i)=>`<button data-k="${i}" class="${m[i]||''}" aria-label="Буква ${esc(ch)}">${esc(ch)}</button>`).join('');
+function seg(id,obj,key,cb){$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;obj[key]=b.dataset.v;$$(id+' button').forEach(x=>x.classList.toggle('on',x===b));cb();});}
+
+/* scheme trainer */
+let v0='net';try{v0=localStorage.getItem('bld-view')||'net';}catch(e){}
+const sc={view:v0,type:'c',dir:'f',q:null,ok:0,n:0,ms:0,lock:false,cheat:false,res:null,pick:[]};
+function Cube3D(box,onTap){const c={rx:-34,ry:-45},T={F:'',B:'rotateY(180deg) ',R:'rotateY(90deg) ',L:'rotateY(-90deg) ',U:'rotateX(90deg) ',D:'rotateX(-90deg) '};let h='<div class="cube">';
+  for(let fi=0;fi<6;fi++){h+=`<div class="face" style="transform:${T[FACES[fi]]}translateZ(var(--h))">`;for(let j=0;j<9;j++)h+=`<div class="st" data-loc="${fi*9+j}"></div>`;h+='</div>';}
+  box.innerHTML=h+'</div>';const cube=box.querySelector('.cube'),sts=[...box.querySelectorAll('.st')];
+  const set=anim=>{cube.style.transition=anim?'transform .55s cubic-bezier(.3,.7,.2,1)':'none';cube.style.transform=`rotateX(${c.rx}deg) rotateY(${c.ry}deg)`;};set(false);
+  let dr=null;
+  box.addEventListener('pointerdown',e=>{dr={x:e.clientX,y:e.clientY,rx:c.rx,ry:c.ry,m:false};try{box.setPointerCapture(e.pointerId);}catch(_){}});
+  box.addEventListener('pointermove',e=>{if(!dr)return;const dx=e.clientX-dr.x,dy=e.clientY-dr.y;if(!dr.m&&Math.hypot(dx,dy)<7)return;dr.m=true;c.ry=dr.ry+dx*.5;c.rx=dr.rx-dy*.5;set(false);});
+  box.addEventListener('pointerup',e=>{if(!dr)return;const m=dr.m;dr=null;if(m||!onTap)return;const t=document.elementFromPoint(e.clientX,e.clientY),st=t&&t.closest('.st');if(st&&box.contains(st))onTap(+st.dataset.loc);});
+  box.addEventListener('pointercancel',()=>{dr=null;});
+  return {
+    aim(x){const fs=new Set([].concat(x).map(l=>LOC[l].f)),SD={F:[-45,45],R:[-45,-135],B:[135,-135],L:[45,135]},cand=[];
+      for(const ry of [-45,45,135,-135])for(const rx of [-34,34])if([...fs].every(f=>f==='U'?rx<0:f==='D'?rx>0:SD[f].includes(ry)))cand.push([rx,ry]);
+      const up=cand.filter(v=>v[0]<0),pool=up.length&&Math.random()<.75?up:cand,[rx,ry]=pool[Math.floor(Math.random()*pool.length)]||[-34,-45];
+      c.ry=ry+360*Math.round((c.ry-ry)/360);c.rx=rx+360*Math.round((c.rx-rx)/360);set(true);},
+    reset(){c.ry=-45+360*Math.round((c.ry+45)/360);c.rx=-34+360*Math.round((c.rx+34)/360);set(true);},
+    paint(o){sts.forEach(el=>{const i=+el.dataset.loc,l=LOC[i],ctr=l.r===1&&l.c===1,col=COL[LOC[o.st?o.st[i]:i].fi];
+      el.style.background=o.dim&&i!==o.hl&&!ctr&&!(o.keep&&o.keep.includes(i))?`color-mix(in srgb,${col} 30%,#16181e)`:col;
+      el.classList.toggle('hl',i===o.hl);el.classList.toggle('pulse',i===o.hl&&!o.ringCol);el.style.setProperty('--rc',o.ringCol||'#fff');
+      el.textContent=o.lab&&o.lab[i]!=null?o.lab[i]:'';});}};}
+let cs=null,ct=null;
+function weight(k,i,pf=''){const r=S.ls[pf+k+i];if(!r)return 2.5;const [a,w,ms]=r,good=a-w,acc=good/a,sp=good?ms/good:5000;return .4+(1-acc)*5+Math.min(sp/2500,2)+(a<4?1:0);}
+function scNext(){const ts=sc.type==='all'?['c','e']:[sc.type],p=[];
+  for(const k of ts){const s=SET[k];for(let i=0;i<24;i++)if(s.piece[i]!==s.bufPiece&&!(sc.q&&sc.q.k===k&&sc.q.i===i))p.push([k,i]);}
+  let tot=0;const pf=sc.dir==='p'?'p':'',cum=p.map(([k,i])=>tot+=weight(k,i,pf)),r=Math.random()*tot,j=Math.max(0,cum.findIndex(x=>x>=r));
+  sc.q={k:p[j][0],i:p[j][1],t0:performance.now()};sc.lock=false;sc.res=null;sc.pick=[];scDraw();if(sc.view==='3d'&&sc.dir==='f'&&cs)cs.aim(SET[sc.q.k].L[sc.q.i]);}
+function scDraw(){const q=sc.q;if(!q)return;const loc=SET[q.k].L[q.i],kind=q.k==='c'?'Угол':'Ребро';
+  const mates=SET[q.k].sib[q.i],P=sc.dir==='p';
+  $('#sc-ask').innerHTML=P?`<b class="big">${esc(L(q.i))}</b><span class="kind">${kind}</span><span>${q.k==='e'?'Вторая буква этого ребра?':'Две другие буквы этого угла?'}${q.k==='c'&&sc.pick.length&&!sc.res?' Выбрано: '+esc(sc.pick.map(L).join(' ')):''}</span>`:sc.dir==='f'?`<span class="kind">${kind}</span><span>Какая буква у выделенной наклейки?</span>`:`<b class="big">${esc(L(q.i))}</b><span class="kind">${kind}</span><span>${sc.view==='3d'?'Найди и нажми эту наклейку':'Нажми на эту наклейку'}</span>`;
+  const lab={};if(sc.cheat)for(const k of sc.type==='all'?['c','e']:[sc.type])SET[k].L.forEach((l,i)=>lab[l]=L(i));
+  if(sc.res){lab[loc]=L(q.i);if(P)mates.forEach(j=>lab[SET[q.k].L[j]]=L(j));}
+  const v3=sc.view==='3d',o={hl:sc.dir==='f'||sc.res?loc:-1,dim:sc.dir==='f'||(P&&!!sc.res),keep:P?mates.map(j=>SET[q.k].L[j]):null,lab,tap:sc.dir==='r'&&!sc.res,ringCol:sc.res?(sc.res.ok?'#2fc46b':'#ff5b4f'):''},fb=sc.res?(sc.res.ok?' good':' bad'):'';
+  $('#sc-net').hidden=v3;$('#sc-3dbox').hidden=!v3;
+  if(v3){if(!cs)cs=Cube3D($('#sc-3d'),loc=>{if(sc.dir==='r'&&!sc.lock&&sc.q)scAnswer(loc===SET[sc.q.k].L[sc.q.i],null);});cs.paint(o);$('#sc-3dbox').className='netbox'+fb;}
+  else{$('#sc-net').innerHTML=net(o);$('#sc-net').className='netbox'+fb;}
+  const m={};
+  if(P){sc.pick.forEach(j=>m[j]=sc.res?(mates.includes(j)?'ok':'no'):'sel');if(sc.res)mates.forEach(j=>m[j]='ok');}
+  else if(sc.res){m[q.i]='ok';if(!sc.res.ok&&sc.res.pick!=null)m[sc.res.pick]='no';}
+  const kb=$('#sc-kb');kb.hidden=sc.dir==='r';kb.innerHTML=keys(m);
+  $('#sc-score').textContent=sc.n?`Сейчас: ${sc.ok} из ${sc.n}`+(sc.ok?`, ${fmtS(sc.ms/sc.ok)} на ответ`:''):'Ответы сохраняются в прогресс';}
+function scAnswer(ok,pick){if(sc.lock||!sc.q)return;sc.lock=true;
+  const dt=Math.min(performance.now()-sc.q.t0,20000),key=sc.q.k+sc.q.i,r=(S.ls[key]||[0,0,0]).slice();
+  r[0]++;if(ok)r[2]+=Math.round(dt);else r[1]++;S.ls[key]=r;sc.n++;if(ok){sc.ok++;sc.ms+=dt;}
+  touch();sc.res={ok,pick};scDraw();if(!ok&&sc.view==='3d'&&sc.dir==='r'&&cs)cs.aim(SET[sc.q.k].L[sc.q.i]);setTimeout(scNext,ok?320:(sc.view==='3d'&&sc.dir==='r'?1900:1300));}
+function scPair(j){if(sc.lock||!sc.q||sc.dir!=='p')return;const q=sc.q,mates=SET[q.k].sib[q.i];
+  if(sc.pick.includes(j)){sc.pick=sc.pick.filter(x=>x!==j);scDraw();return;}
+  sc.pick.push(j);if(sc.pick.length<mates.length){scDraw();return;}
+  sc.lock=true;const ok=sc.pick.every(x=>mates.includes(x)),dt=Math.min(performance.now()-q.t0,20000),key='p'+q.k+q.i,r=(S.ls[key]||[0,0,0]).slice();
+  r[0]++;if(ok)r[2]+=Math.round(dt);else r[1]++;S.ls[key]=r;sc.n++;if(ok){sc.ok++;sc.ms+=dt;}
+  touch();sc.res={ok};scDraw();if(sc.view==='3d'&&cs)cs.aim([q.i,...mates].map(x=>SET[q.k].L[x]));setTimeout(scNext,ok?900:2200);}
+seg('#sc-type',sc,'type',()=>{sc.q=null;scNext();});
+seg('#sc-view',sc,'view',()=>{try{localStorage.setItem('bld-view',sc.view);}catch(e){}scDraw();if(sc.view==='3d'&&sc.dir==='f'&&sc.q&&cs)cs.aim(SET[sc.q.k].L[sc.q.i]);});
+$$('#sc-view button').forEach(b=>b.classList.toggle('on',b.dataset.v===sc.view));
+$('#sc-reset').addEventListener('click',()=>{if(cs)cs.reset();});
+seg('#sc-dir',sc,'dir',()=>{sc.q=null;scNext();});
+$('#sc-kb').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;if(sc.dir==='p')scPair(+b.dataset.k);else scAnswer(+b.dataset.k===sc.q.i,+b.dataset.k);});
+$('#sc-net').addEventListener('click',e=>{if(sc.dir!=='r')return;const r=e.target.closest('[data-loc]');if(r)scAnswer(+r.dataset.loc===SET[sc.q.k].L[sc.q.i],null);});
+$('#sc-cheat').addEventListener('click',e=>{sc.cheat=!sc.cheat;e.currentTarget.setAttribute('aria-pressed',sc.cheat);e.currentTarget.textContent=sc.cheat?'Скрыть шпаргалку':'Шпаргалка';scDraw();});
+
+/* tracing */
+let tv0='net';try{tv0=localStorage.getItem('bld-tr-view')||'net';}catch(e){}
+const tr={view:tv0,mode:'both',st:null,scr:'',inp:{e:[],c:[]},act:'e',t0:0,res:null,tries:0};
+function trNew(){tr.scr=genScramble();tr.st=applyAlg(solvedState(),tr.scr);tr.inp={e:[],c:[]};tr.act=tr.mode==='c'?'c':'e';tr.t0=performance.now();tr.res=null;tr.tries=0;tr.ins={e:{s:0,f:0},c:{s:0,f:0}};trDraw();}
+function trDraw(){if(!tr.st)return;$('#tr-scr').textContent=tr.scr;const v3=tr.view==='3d';$('#tr-net').hidden=v3;$('#tr-3dbox').hidden=!v3;if(v3){if(!ct)ct=Cube3D($('#tr-3d'),null);ct.paint({st:tr.st,hl:-1});}else $('#tr-net').innerHTML=net({st:tr.st,hl:-1});
+  for(const k of 'ec'){const el=$('#tr-'+k);el.hidden=tr.mode!=='both'&&tr.mode!==k;el.classList.toggle('on',tr.act===k&&!tr.res);
+    const b=el.querySelector('b');b.textContent=pairs(tr.inp[k])||'пусто';b.className=tr.inp[k].length?'':'mute';}
+  const ks=tr.mode==='both'?['e','c']:[tr.mode];
+  $('#tr-insp-body').innerHTML=ks.map(k=>{const v=tr.ins[k],mx=k==='e'?11:7,st=(f,lbl)=>`<div class="stp"><span>${lbl}</span><div><button data-ik="${k}" data-if="${f}" data-d="-1" aria-label="Меньше">−</button><b>${v[f]}</b><button data-ik="${k}" data-if="${f}" data-d="1" aria-label="Больше">+</button></div></div>`;
+    return `<div class="ir"><h4>${k==='e'?'Рёбра':'Углы'}</h4>${st('s','Собрано')}${st('f',k==='e'?'Перевёрнуто':'Повёрнуто')}<p class="left">Значит, не на месте: <b style="color:var(--ink)">${mx-v.s-v.f}</b> из ${mx} (без буфера). Столько ${k==='e'?'рёбер':'углов'} должно попасть в цепочки.</p></div>`;}).join('');
+  $('#tr-kb').innerHTML=keys({});
+  $('#tr-check').disabled=!!tr.res;
+  if(!tr.res){$('#tr-res').innerHTML='';return;}
+  const R=tr.res;let h='<div class="res">';
+  for(const k of ['e','c']){const x=R[k];if(!x)continue;const name=k==='e'?'Рёбра':'Углы';
+    const et=`Эталон: <b>${esc(pairs(x.ref)||'все детали на месте')}</b>`;
+    h+=`<h3 class="${x.ok?'okc':'badc'}">${name}: ${x.ok?'верно':'есть ошибка'}</h3>`+(x.ok?`<p>${et}</p>`:`<details style="margin:6px 0;padding:6px 12px;background:var(--bg)"><summary>Показать эталон</summary><p>${et}</p></details>`);
+    if(x.ok&&!x.same)h+='<p class="mute">Твой вариант тоже верный, просто другой разрыв цикла.</p>';
+    if(R.ins&&R.ins[k]){const I=R.ins[k],fl=k==='e'?'перевёрнуто':'повёрнуто',ln=(lbl,n,arr)=>`${lbl} ${n===arr.length?'<b class="okc">'+n+' верно</b>':'<b class="badc">'+n+'</b>, на самом деле '+arr.length}${arr.length?' ('+esc(arr.join(', '))+')':''}`;
+      h+=`<p>Осмотр: ${ln('собрано',I.s,I.cs)}; ${ln(fl,I.f,I.cf)}.</p>`;}
+    if(!x.ok){const j=x.ref.findIndex((v,n)=>tr.inp[k][n]!==v);h+=`<p class="mute">Расхождение с эталоном начинается с <span style="white-space:nowrap">${Math.floor((j<0?x.ref.length:j)/2)+1}-й</span> пары.</p>`;}}
+  const bad=['e','c'].some(k=>R[k]&&!R[k].ok);
+  h+=`<p style="margin-top:10px">Паритет: ${R.par?'да (нечётное число целей)':'нет'}. Время: ${fmtS(R.ms)}</p>`+(tr.tries>1?`<p class="mute">Проверка №${tr.tries}. В статистику идёт только первая проверка скрамбла.</p>`:'');
+  h+=`<div class="row">${bad?'<button class="btn" id="tr-cont">Продолжить этот скрамбл</button>':''}<button class="ghost" id="tr-new2">Новый скрамбл</button></div></div>`;
+  $('#tr-res').innerHTML=h;}
+function trType(i){if(!tr.st)return;tr.res=null;tr.inp[tr.act].push(i);trDraw();}
+function trBack(){if(!tr.st)return;tr.res=null;tr.inp[tr.act].pop();trDraw();}
+function trCheck(){if(tr.res||!tr.st)return;const dt=performance.now()-tr.t0,ks=tr.mode==='both'?['e','c']:[tr.mode],R={ms:dt,par:trace(tr.st,'e').length%2===1};
+  tr.tries++;const first=tr.tries===1;
+  if($('#tr-insp').open){R.ins={};let all=true;for(const k of ks){const c=census(tr.st,k),v=tr.ins[k];R.ins[k]={s:v.s,f:v.f,cs:c.s,cf:c.f};if(v.s!==c.s.length||v.f!==c.f.length)all=false;}if(first){S.tr.ia++;if(all)S.tr.io++;}}
+  for(const k of ks){const ref=trace(tr.st,k),ok=verify(tr.st,k,tr.inp[k]);R[k]={ok,ref,same:ok&&ref.join()===tr.inp[k].join()};if(first){S.tr[k+'a']++;if(ok)S.tr[k+'o']++;}}
+  if(first){S.tr.n++;S.tr.ms+=Math.round(dt);S.tr.h.unshift({d:Date.now(),ms:Math.round(dt),e:R.e?R.e.ok:null,c:R.c?R.c.ok:null});S.tr.h=S.tr.h.slice(0,30);touch();}
+  tr.res=R;trDraw();progDraw();}
+function census(st,k){const s=SET[k],seen=new Set([s.bufPiece]),out={s:[],f:[]};
+  for(let i=0;i<24;i++){const pc=s.piece[i];if(seen.has(pc))continue;seen.add(pc);const ls=[i,...s.sib[i]],lab=ls.map(L).join('/');
+    if(ls.every(j=>st[s.L[j]]===s.L[j]))out.s.push(lab);else if(ls.every(j=>ls.some(x=>st[s.L[j]]===s.L[x])))out.f.push(lab);}
+  return out;}
+function trCont(){if(!tr.res)return;const R=tr.res;tr.act=R.e&&!R.e.ok?'e':R.c&&!R.c.ok?'c':tr.act;tr.res=null;trDraw();}
+seg('#tr-mode',tr,'mode',trNew);
+$('#tr-insp-body').addEventListener('click',e=>{const b=e.target.closest('[data-ik]');if(!b||!tr.ins)return;const k=b.dataset.ik,f=b.dataset.if,v=tr.ins[k],mx=k==='e'?11:7,o=f==='s'?'f':'s';
+  v[f]=Math.max(0,Math.min(mx-v[o],v[f]+ +b.dataset.d));trDraw();});
+seg('#tr-view',tr,'view',()=>{try{localStorage.setItem('bld-tr-view',tr.view);}catch(e){}trDraw();});
+$$('#tr-view button').forEach(b=>b.classList.toggle('on',b.dataset.v===tr.view));
+$('#tr-reset').addEventListener('click',()=>{if(ct)ct.reset();});
+$('#tr-kb').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)trType(+b.dataset.k);});
+$$('.slot').forEach(b=>b.addEventListener('click',()=>{tr.act=b.dataset.k;tr.res=null;trDraw();}));
+$('#tr-res').addEventListener('click',e=>{if(e.target.closest('#tr-cont'))trCont();else if(e.target.closest('#tr-new2'))trNew();});
+$('#tr-back').addEventListener('click',trBack);$('#tr-new').addEventListener('click',trNew);$('#tr-check').addEventListener('click',trCheck);
+
+/* timed solve */
+const WHY={memo:'Забыл или перепутал память',trace:'Ошибка в трассировке',setup:'Сетап или его отмена',alg:'Ошибка в алгоритме',parity:'Паритет',lost:'Сбился со счёта',unk:'Не знаю'};
+const so={ph:'idle',scr:'',t0:0,t1:0,t2:0,raf:0,dnf:false,rs:new Set()};
+function memoHTML(st){const e=trace(st,'e'),c=trace(st,'c');return `<p>Рёбра: <b>${esc(pairs(e)||'на месте')}</b></p><p>Углы: <b>${esc(pairs(c)||'на месте')}</b></p><p class="mute">Паритет: ${e.length%2?'да':'нет'}</p>`;}
+function soNew(){cancelAnimationFrame(so.raf);so.scr=genScramble();so.ph='idle';so.dnf=false;so.rs=new Set();$('#so-memo').open=false;soDraw();}
+function tick(){if(so.ph!=='memo'&&so.ph!=='exec')return;const t=performance.now();$('#so-time').textContent=fmt(t-so.t0);$('#so-split').textContent=so.ph==='exec'?'Запоминание '+fmt(so.t1-so.t0):'';so.raf=requestAnimationFrame(tick);}
+function soTap(){const t=performance.now();if(so.ph==='idle'){so.ph='memo';so.t0=t;tick();}else if(so.ph==='memo'){so.ph='exec';so.t1=t;}else if(so.ph==='exec'){so.ph='done';so.t2=t;cancelAnimationFrame(so.raf);}soDraw();}
+function soDraw(){$('#so-scr').textContent=so.scr;const p=$('#so-pad');p.className='pad '+so.ph;
+  $('#so-phase').textContent={idle:'Накрути скрамбл и нажми сюда, чтобы начать запоминание',memo:'Запоминание. Нажми, когда наденешь повязку',exec:'Исполнение. Нажми, когда закончишь',done:'Попытка закончена'}[so.ph];
+  if(so.ph==='idle'){$('#so-time').textContent='0,00';$('#so-split').textContent='Пробел на клавиатуре тоже работает';}
+  if(so.ph==='done'){$('#so-time').textContent=fmt(so.t2-so.t0);$('#so-split').textContent=`Запоминание ${fmt(so.t1-so.t0)}, исполнение ${fmt(so.t2-so.t1)}`;}
+  $('#so-after').hidden=so.ph!=='done';$('#so-why').hidden=!so.dnf;
+  $('#so-chips').innerHTML=Object.entries(WHY).map(([k,v])=>`<button class="chip${so.rs.has(k)?' on':''}" data-w="${k}" aria-pressed="${so.rs.has(k)}">${v}</button>`).join('');
+  $('#so-memo-body').innerHTML=memoHTML(applyAlg(solvedState(),so.scr));}
+function soSave(ok){S.sv.unshift({d:Date.now(),s:so.scr,m:Math.round(so.t1-so.t0),x:Math.round(so.t2-so.t1),ok,r:ok?[]:[...so.rs]});S.sv=S.sv.slice(0,300);touch();soNew();soList();progDraw();}
+function soList(){const a=S.sv.slice(0,8);$('#so-list').innerHTML=a.length?a.map(v=>`<div class="sl"><span>${esc(new Date(v.d).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</span><b>${fmt(v.m+v.x)}</b><b class="${v.ok?'okc':'badc'}">${v.ok?'Успех':'DNF'}</b><span class="sub">Запоминание ${fmt(v.m)}, исполнение ${fmt(v.x)}${v.r&&v.r.length?'. '+esc(v.r.map(k=>WHY[k]||k).join(', ')):''}</span></div>`).join(''):'<p class="mute">Пока попыток нет. Первая сборка вслепую обычно занимает несколько минут, это нормально.</p>';}
+$('#so-pad').addEventListener('click',()=>{if(so.ph!=='done')soTap();});
+$('#so-new').addEventListener('click',soNew);
+$('#so-ok').addEventListener('click',()=>soSave(true));
+$('#so-dnf').addEventListener('click',()=>{so.dnf=true;soDraw();});
+$('#so-cancel').addEventListener('click',soNew);
+$('#so-savednf').addEventListener('click',()=>soSave(false));
+$('#so-chips').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;const k=b.dataset.w;so.rs.has(k)?so.rs.delete(k):so.rs.add(k);soDraw();});
+
+/* progress */
+const tile=(a,b)=>`<div class="tile"><span>${a}</span><b>${b}</b></div>`;
+const pct=(a,b)=>b?Math.round(a/b*100)+'%':'нет данных';
+function progDraw(){
+  for(const k of 'ce'){const s=SET[k];$('#pg-h'+k).innerHTML=letters().map((ch,i)=>{
+    if(s.piece[i]===s.bufPiece)return `<div class="hc buf">${esc(ch)}<small>буфер</small></div>`;
+    const r=S.ls[k+i];if(!r)return `<div class="hc">${esc(ch)}<small class="mute">нет</small></div>`;
+    const acc=Math.round((r[0]-r[1])/r[0]*100);return `<div class="hc" style="background:color-mix(in srgb,#1d9a52 ${acc}%,#c93a31)">${esc(ch)}<small>${acc}%</small></div>`;}).join('');}
+  const tried=[];for(const k of 'ce')for(let i=0;i<24;i++){const r=S.ls[k+i];if(r&&r[0]>=3)tried.push([weight(k,i),k,i,r]);}
+  tried.sort((a,b)=>b[0]-a[0]);const w=tried.slice(0,5).filter(x=>x[0]>1.2);
+  $('#pg-weak').innerHTML=w.length?'Тренировать в первую очередь: '+w.map(([,k,i,r])=>`<b>${esc(L(i))}</b> (${k==='c'?'угол':'ребро'}, ${Math.round((r[0]-r[1])/r[0]*100)}%)`).join(', '):'<span class="mute">Слабые буквы появятся здесь после нескольких ответов на каждую.</span>';
+  const pp=k=>{let a=0,w=0;for(let i=0;i<24;i++){const r=S.ls['p'+k+i];if(r){a+=r[0];w+=r[1];}}return pct(a-w,a);};
+  $('#pg-pair').innerHTML=tile('Напарники рёбер',pp('e'))+tile('Напарники углов',pp('c'));
+  const T=S.tr;$('#pg-tr').innerHTML=tile('Попыток',T.n)+tile('Рёбра верно',pct(T.eo,T.ea))+tile('Углы верно',pct(T.co,T.ca))+tile('Осмотр верно',pct(T.io,T.ia))+tile('Сетапы сам',pct(S.fs.o,S.fs.a))+tile('Среднее время',T.n?fmtS(T.ms/T.n):'нет данных');
+  const all=S.sv,ok=all.filter(v=>v.ok),avg=f=>ok.length?fmt(ok.reduce((s,v)=>s+f(v),0)/ok.length):'нет';
+  const best=ok.length?fmt(Math.min(...ok.map(v=>v.m+v.x))):'нет',l5=ok.slice(0,5);
+  $('#pg-so').innerHTML=tile('Попыток',all.length)+tile('Успешных',ok.length?`${ok.length} (${pct(ok.length,all.length)})`:'0')+tile('Лучшее время',best)+tile('Среднее из 5 последних',l5.length===5?fmt(l5.reduce((s,v)=>s+v.m+v.x,0)/5):'нужно 5')+tile('Запоминание, среднее',avg(v=>v.m))+tile('Исполнение, среднее',avg(v=>v.x));
+  const cnt={};let dn=0;for(const v of all)if(!v.ok){dn++;for(const r of v.r||[])cnt[r]=(cnt[r]||0)+1;}
+  const ent=Object.entries(cnt).sort((a,b)=>b[1]-a[1]),mx=ent.length?ent[0][1]:1;
+  $('#pg-why').innerHTML=ent.length?`<div class="lbl" style="margin-top:16px">Причины DNF (всего ${dn})</div>`+ent.map(([k,n])=>`<div class="bar"><span>${esc(WHY[k]||k)}</span><i style="width:${n/mx*100}%"></i><b>${n}</b></div>`).join(''):'';
+  if(document.activeElement!==$('#set-sch'))$('#set-sch').value=S.scheme;}
+$('#set-save').addEventListener('click',()=>{const v=Array.from($('#set-sch').value.replace(/\s+/g,'').toUpperCase());
+  if(v.length!==24){$('#set-msg').textContent=`Нужно ровно 24 буквы, сейчас ${v.length}`;return;}
+  if(new Set(v).size!==24){$('#set-msg').textContent='Буквы не должны повторяться';return;}
+  S.scheme=v.join('');touch();$('#set-msg').textContent='Схема сохранена';refresh();});
+$('#set-reset').addEventListener('click',()=>{$('#set-sch').value=DEF;$('#set-msg').textContent='Нажми «Сохранить», чтобы применить';});
+$('#set-imp').addEventListener('click',()=>{const b=$('#set-impbox');b.hidden=!b.hidden;if(!b.hidden)$('#set-in').focus();});
+$('#set-load').addEventListener('click',()=>{let d=null;try{d=JSON.parse($('#set-in').value);}catch(e){}
+  if(!d||d.v!==1||typeof d.ls!=='object'){$('#set-msg').textContent='Это не похоже на данные тренажёра';return;}
+  adopt(d);touch();$('#set-in').value='';$('#set-impbox').hidden=true;$('#set-msg').textContent='Данные загружены';refresh();});
+$('#set-copy').addEventListener('click',async()=>{const t=JSON.stringify(S);try{await navigator.clipboard.writeText(t);$('#set-msg').textContent='Скопировано';}catch(e){const o=$('#set-out');o.hidden=false;o.value=t;o.focus();o.select();$('#set-msg').textContent='Скопируй текст из поля ниже';}});
+
+/* formulas */
+const ALG={T:"R U R' U' R' F R2 U' R' U' R U R' F'",Y:"R U' R' U' R U R' F' R U R' U' R' F R",Ra:"R U' R' U' R U R D R' U' R D' R' U2 R' U'"};
+const SETUP={"e":["l2 D' L2",null,"l2 D L2","","L d' L","d' L","L d L'","d L'","l D' L2","d2 L","l D L2","L'",null,"d L","D l' D' L2","d' L'","l' D L2","L","l' D' L2","d2 L'","D' L2","D2 L2","D L2","L2"],"c":[null,"R D'","F","F R'",null,"F2","D2 R","D2","F' D","R2 D'","R F","D","R'","R2","R","","R' F",null,"D' R","D'","F'","R' D'","R2 F","D F'"]};
+const ALGS=[
+  {id:'T',name:'T-perm',tag:'Рёбра',ring:[EL_(1),EL_(3)],desc:'Меняет местами буфер UR (наклейка Б) и место обмена UL (наклейка Г). Побочно меняет углы UBR и UFR: при чётном числе букв это само себя отменяет.'},
+  {id:'Y',name:'Y-perm без первого F и последнего F′',tag:'Углы',ring:[CL_(0),CL_(15)],desc:'Меняет местами буфер ULB (наклейка А) и место обмена RDF (наклейка Р). Побочно меняет рёбра UB и UL.'},
+  {id:'Ra',name:'Ra-perm',tag:'Паритет',ring:[CL_(1),CL_(2)],desc:'Нужен, если в памяти рёбер нечётное число букв: делается после рёбер и перед углами. Возвращает углы UBR и UFR на места. Рёбра UB и UL, которые он меняет, вернутся сами после углов.'}];
+function EL_(i){return SET.e.L[i];}function CL_(i){return SET.c.L[i];}
+const FR={F:'',B:'rotateY(180deg) ',R:'rotateY(90deg) ',L:'rotateY(-90deg) ',U:'rotateX(90deg) ',D:'rotateX(-90deg) '};
+const pcell=()=>Math.round(Math.min(window.innerWidth*.16,74));
+const pbase=i=>{const l=LOC[i],c=pl.cell;return `${FR[l.f]}translate3d(${(l.c-1)*c}px, ${(l.r-1)*c}px, ${1.5*c}px)`;};
+let am0='both';try{am0=localStorage.getItem('bld-al-mode')||'both';}catch(e){}
+const pl={why:false,wx:null,cell:74,lab:0,mode:am0,st:solvedState(),seq:[],grp:[],pos:0,busy:false,play:false,speed:1,rx:-30,ry:-40,mark:null,ring:[],dim:true,gen:0,built:false};
+let plEls=[];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function plRot(){const c=$('#pcube');if(c)c.style.transform=`rotateX(${pl.rx}deg) rotateY(${pl.ry}deg)`;}
+function plSize(){const box=$('#al-3d');pl.cell=pcell();box.style.setProperty('--cell',pl.cell+'px');
+  $$('#pcube .ppl').forEach((el,j)=>el.style.transform=`${FR[FACES[j]]}translateZ(${(1.05*pl.cell).toFixed(1)}px)`);plEls.forEach((el,i)=>el.style.transform=pbase(i));}
+window.addEventListener('resize',()=>{if(pl.built&&!pl.busy)plSize();});
+function plBuild(){const box=$('#al-3d');let h='<div class="pcube" id="pcube">';
+  for(const f of FACES)h+='<div class="ppl"></div>';
+  for(let i=0;i<54;i++)h+=`<div class="pst" data-p="${i}"><i></i></div>`;
+  box.innerHTML=h+'</div>';plEls=[...box.querySelectorAll('.pst')];pl.built=true;plSize();plRot();
+  let dr=null;
+  box.addEventListener('pointerdown',e=>{dr={x:e.clientX,y:e.clientY,rx:pl.rx,ry:pl.ry};try{box.setPointerCapture(e.pointerId);}catch(_){}});
+  box.addEventListener('pointermove',e=>{if(!dr)return;pl.ry=dr.ry+(e.clientX-dr.x)*.5;pl.rx=dr.rx-(e.clientY-dr.y)*.5;plRot();});
+  box.addEventListener('pointerup',()=>{dr=null;});box.addEventListener('pointercancel',()=>{dr=null;});}
+const lt=src=>{const c=SET.c.idx[src],e=SET.e.idx[src];return c!==undefined?L(c):e!==undefined?L(e):'';};
+function plPaint(){const lab={};plEls.forEach((el,i)=>{const id=pl.st[i],l=LOC[i],col=COL[LOC[id].fi],ctr=l.r===1&&l.c===1,d=pl.dim&&pl.mark&&!pl.mark.has(id)&&!ctr;
+    el.firstChild.style.background=d?`color-mix(in srgb,${col} 26%,#16181e)`:col;
+    const t=pl.lab?lt(pl.lab===1?id:i):'';el.firstChild.textContent=t;el.firstChild.classList.toggle('fd',d);if(t)lab[i]=t;el.classList.toggle('pring',pl.ring.includes(id));});
+  $('#al-3d').hidden=pl.mode==='net';const nb=$('#al-net');nb.hidden=pl.mode==='3d';if(!nb.hidden)nb.innerHTML=net({st:pl.st,hl:-1,mark:pl.dim?pl.mark:null,rings:pl.ring,lab});
+  $('#al-seq').innerHTML=pl.seq.length?pl.seq.map((m,j)=>`<span class="mv ${pl.grp[j]}${j===pl.pos&&(pl.play||pl.busy)?' cur':''}${j<pl.pos?' done':''}">${esc(m)}</span>`).join(''):'';
+  whyDraw();
+  $('#al-play').textContent=pl.play?'Пауза':pl.pos>=pl.seq.length&&pl.seq.length?'Снова':'Пуск';}
+function turn(m,dir){return new Promise(res=>{const g=pl.gen,f=m[0],k=(m[1]==="'"?-1:m[1]==='2'?2:1)*dir,[n,pr]=MDEF[f],locs=[];
+  for(let i=0;i<54;i++)if(pr(LOC[i].p))locs.push(i);
+  const total=90*k,dur=(Math.abs(k)===2?600:400)/pl.speed,t0=performance.now(),cube=$('#pcube'),grp=document.createElement('div');
+  grp.className='pgrp';cube.appendChild(grp);for(const i of locs)grp.appendChild(plEls[i]);
+  const done=()=>{for(const i of locs)cube.appendChild(plEls[i]);grp.remove();};
+  const step=t=>{if(g!==pl.gen){done();res(false);return;}
+    const u=Math.min(1,(t-t0)/dur),e=u<.5?2*u*u:1-((-2*u+2)**2)/2,a=total*e;
+    grp.style.transform=`rotate3d(${n[0]},${-n[1]},${n[2]},${a.toFixed(2)}deg)`;
+    if(u<1){requestAnimationFrame(step);return;}
+    const q=((k%4)+4)%4;for(let j=0;j<q;j++){const P=PERM[f],ns=new Array(54);for(let i=0;i<54;i++)ns[P[i]]=pl.st[i];pl.st=ns;}
+    done();plPaint();res(true);};
+  requestAnimationFrame(step);});}
+function effect(seq){const st=applyAlg(solvedState(),seq),m=new Set();for(let i=0;i<54;i++)if(st[i]!==i){const p=LOC[i].p.join();LOC.forEach((l,j)=>{if(l.p.join()===p)m.add(j);});}return m;}
+function plLoad(title,groups,ring,cap,auto,wx){if(!pl.built)plBuild();pl.gen++;pl.play=false;pl.busy=false;pl.seq=[];pl.grp=[];pl.wx=wx||null;
+  groups.forEach((g,gi)=>{const [mv,cl]=Array.isArray(g)?g:[g,'g'+gi];mv.trim().split(/\s+/).filter(Boolean).forEach(m=>{pl.seq.push(m);pl.grp.push(cl);});});
+  pl.st=solvedState();pl.pos=0;pl.mark=effect(pl.seq.join(' '));pl.ring=ring;plEls.forEach((el,i)=>el.style.transform=pbase(i));
+  $('#al-title').textContent=title;$('#al-cap').textContent=cap;plPaint();if(auto)setTimeout(plRun,350);}
+async function plRun(){if(pl.play||pl.busy)return;if(pl.pos>=pl.seq.length){pl.gen++;pl.st=solvedState();pl.pos=0;plPaint();await sleep(300);}
+  const g=pl.gen;pl.play=true;plPaint();
+  while(pl.play&&g===pl.gen&&pl.pos<pl.seq.length){pl.busy=true;plPaint();const ok=await turn(pl.seq[pl.pos],1);pl.busy=false;if(!ok||g!==pl.gen)return;pl.pos++;if(pl.why&&pl.wx&&pl.wx.stops.includes(pl.pos)&&pl.pos<pl.seq.length){pl.play=false;break;}plPaint();await sleep(150/pl.speed);}
+  if(g===pl.gen){pl.play=false;plPaint();}}
+async function plStep(d){if(pl.busy)return;pl.play=false;if(d>0&&pl.pos<pl.seq.length){pl.busy=true;plPaint();if(await turn(pl.seq[pl.pos],1))pl.pos++;pl.busy=false;plPaint();}
+  else if(d<0&&pl.pos>0){pl.busy=true;if(await turn(pl.seq[pl.pos-1],-1))pl.pos--;pl.busy=false;plPaint();}}
+function plReset(){pl.gen++;pl.play=false;pl.busy=false;pl.st=solvedState();pl.pos=0;plEls.forEach((el,i)=>el.style.transform=pbase(i));plPaint();}
+const CHUNK={T:[["R U R' U'","«sexy move», четыре хода одной правой рукой"],["R' F R2 U' R'","переход: F и двойной R"],["U' R U R' F'","завершение, F′ закрывает начатое на втором куске"]],
+  Y:[["R U' R' U'","первый триггер"],["R U R' F'","второй триггер, заканчивается на F′"],["R U R' U'","sexy move"],["R' F R","завершение"]],
+  Ra:[["R U' R' U'",""],["R U R D","здесь появляется ход D"],["R' U' R D'","D′ отменяет D"],["R' U2 R'",""],["U'","выравнивание верхнего слоя"]]};
+const FACE_RU={U:'верх',D:'низ',F:'перед',B:'зад',L:'лево',R:'право'};
+const place=(k,loc)=>`<b>${esc(L(SET[k].idx[loc]))}</b> (${FACE_RU[LOC[loc].f]})`;
+function chunkWx(a){const ch=CHUNK[a.id];let p=0;const lines=[],stops=[];
+  ch.forEach(([mv,note])=>{const n=mv.split(' ').length;lines.push({html:`<b>${esc(mv)}</b>${note?': '+esc(note):''}`,from:p,to:p+n-1});p+=n;stops.push(p);});
+  return {head:'Учи формулу кусками: сначала каждый кусок до автоматизма, потом подряд. Объяснить каждый ход «по смыслу» здесь не получится, такие формулы запоминают руками. Важно понимать, что формула делает в итоге:',
+    lines,stops,foot:a.desc};}
+function setupWx(k,i,su){const s=SET[k],A=k==='e'?'T-perm':'Y-perm',sw=k==='e'?3:15,id=s.L[i],mv=su?su.split(' '):[],lines=[],stops=[];let st=solvedState(),where=id,p=0;
+  if(!mv.length)lines.push({html:`Наклейка <b>${esc(L(i))}</b> уже стоит на месте обмена, сетап не нужен.`,from:-1,to:-1});
+  mv.forEach(m=>{st=applyAlg(st,m);const now=st.indexOf(id);lines.push({html:`<b>${esc(m)}</b>: наклейка ${esc(L(i))} переезжает с места ${place(k,where)} на место ${place(k,now)}${now===s.L[sw]?'. Это место обмена':''}.`,from:p,to:p});where=now;p++;stops.push(p);});
+  const an=ALG[k==='e'?'T':'Y'].split(' ').length;
+  lines.push({html:`<b>${A}</b> меняет местами буфер и место обмена ${esc(L(sw))}: деталь из буфера встаёт на место ${esc(L(sw))}, а деталь ${esc(L(i))} уходит в буфер.`,from:p,to:p+an-1});p+=an;stops.push(p);
+  if(mv.length)lines.push({html:`<b>${esc(invAlg(su))}</b>: сетап в обратном порядке. Деталь из буфера проезжает тот же путь назад и встаёт на место ${esc(L(i))}, всё остальное возвращается как было.`,from:p,to:p+mv.length-1});
+  return {head:`Сетап ни разу не задевает буфер${k==='e'?' UR и углы UBR, UFR':' ULB и рёбра UB, UL'}, поэтому формула меняет ровно нужную пару.`,lines,stops,foot:''};}
+function whyDraw(){const w=$('#al-why');w.hidden=!pl.why||!pl.wx;if(w.hidden)return;const a=pl.busy?pl.pos:pl.pos-1;
+  w.innerHTML=`<p>${pl.wx.head}</p><ol>`+pl.wx.lines.map(l=>`<li class="${a>=l.from&&a<=l.to?'on':''}">${l.html}</li>`).join('')+'</ol>'+(pl.wx.foot?`<p class="mute" style="margin-top:8px">${esc(pl.wx.foot)}</p>`:'')+(pl.pos===0?'<p class="mute" style="margin-top:8px">Нажми «Пуск»: плеер остановится после каждого шага.</p>':'');}
+function showAlg(a,auto){plLoad(a.name,CHUNK[a.id].map((c,j)=>[c[0],j%2?'g3':'g1']),a.ring,a.desc,auto&&!pl.why,chunkWx(a));}
+$('#al-list').innerHTML=ALGS.map((a,i)=>`<div class="acard"><h3>${esc(a.name)} <span class="kind">${a.tag}</span></h3><code>${esc(ALG[a.id])}</code><p>${esc(a.desc)}</p><button class="ghost" data-ai="${i}">Показать на кубике</button></div>`).join('');
+$('#al-list').addEventListener('click',e=>{const b=e.target.closest('[data-ai]');if(!b)return;showAlg(ALGS[+b.dataset.ai],true);$('#v-alg').scrollIntoView({behavior:'smooth'});});
+const al={type:'e',sel:-1};
+function alGrid(){const k=al.type,s=SET[k];$('#al-grid').innerHTML=letters().map((ch,i)=>s.piece[i]===s.bufPiece?'':`<button data-si="${i}" class="${al.sel===i?'on':''}"><b>${esc(ch)}</b><small>${esc(SETUP[k][i]||'без сетапа')}</small></button>`).join('');}
+function showSetup(i){const k=al.type,su=SETUP[k][i],A=k==='e'?'T':'Y',nm=k==='e'?'T-perm':'Y-perm',s=SET[k],sw=k==='e'?L(3):L(15);
+  al.sel=i;alGrid();
+  plLoad(`${k==='e'?'Ребро':'Угол'} ${L(i)}: ${su?su+' · '+nm+' · '+invAlg(su):nm}`,[su,ALG[A],su?invAlg(su):''],[s.L[s.buf],s.L[i]],
+    su?`Жёлтые ходы: сетап, он приводит наклейку ${L(i)} на место ${sw}. Белые: ${nm}. Серые: сетап обратно. Кольцами отмечены буфер и наклейка ${L(i)}.`:`Наклейка ${L(i)} уже на месте обмена, сетап не нужен: сразу ${nm}. Кольцами отмечены буфер и наклейка ${L(i)}.`,!pl.why,setupWx(k,i,su));
+  $('#v-alg').scrollIntoView({behavior:'smooth'});}
+seg('#al-type',al,'type',()=>{al.sel=-1;alGrid();});
+seg('#al-mode',pl,'mode',()=>{try{localStorage.setItem('bld-al-mode',pl.mode);}catch(e){}plPaint();});
+$$('#al-mode button').forEach(b=>b.classList.toggle('on',b.dataset.v===pl.mode));
+$('#al-grid').addEventListener('click',e=>{const b=e.target.closest('[data-si]');if(b)showSetup(+b.dataset.si);});
+$('#al-play').addEventListener('click',()=>{if(pl.play){pl.play=false;plPaint();}else plRun();});
+$('#al-fwd').addEventListener('click',()=>plStep(1));$('#al-back').addEventListener('click',()=>plStep(-1));$('#al-reset').addEventListener('click',plReset);
+$('#al-speed').addEventListener('click',e=>{pl.speed=pl.speed===1?2:pl.speed===2?.5:1;e.currentTarget.textContent=(pl.speed===.5?'0,5':pl.speed)+'×';});
+$('#al-whyb').addEventListener('click',e=>{pl.why=!pl.why;e.currentTarget.setAttribute('aria-pressed',pl.why);e.currentTarget.textContent=pl.why?'Скрыть объяснение':'Почему так';plPaint();});
+$('#al-dim').addEventListener('click',e=>{pl.dim=!pl.dim;e.currentTarget.setAttribute('aria-pressed',pl.dim);e.currentTarget.textContent=pl.dim?'Подсветка: вкл':'Подсветка: выкл';plPaint();});
+$('#al-lab').addEventListener('click',e=>{pl.lab=(pl.lab+1)%3;e.currentTarget.textContent=['Буквы: выкл','Буквы: наклеек','Буквы: мест'][pl.lab];$('#al-labhint').hidden=!pl.lab;$('#al-labhint').textContent=pl.lab===1?'Буквы едут вместе с наклейками: видно, куда алгоритм переносит каждую наклейку.':'Буквы закреплены за местами: видно, какая наклейка сейчас стоит на каком месте.';plPaint();});
+$('#al-view').addEventListener('click',()=>{const c=$('#pcube');if(c)c.style.transition='transform .5s';pl.rx=-30;pl.ry=-40;plRot();setTimeout(()=>{if(c)c.style.transition='';},520);});
+
+/* find-the-setup trainer */
+const fs={type:'e',i:-1,mv:[],res:null,tried:false};
+const SIDE={e:[[1,1,-1],[1,1,1]],c:[[0,1,-1],[-1,1,0]]};
+const locsAt=p=>LOC.map((l,j)=>l.p.join()===p.join()?j:-1).filter(j=>j>=0);
+function fsNew(){const k=fs.type,s=SET[k],pool=[];for(let i=0;i<24;i++)if(s.piece[i]!==s.bufPiece&&SETUP[k][i]&&i!==fs.i)pool.push(i);
+  fs.i=pool[Math.floor(Math.random()*pool.length)];fs.mv=[];fs.res=null;fs.tried=false;fsDraw();}
+function fsDraw(){if(fs.i<0)return;const k=fs.type,sw=k==='e'?3:15;
+  $('#fs-letter').textContent=L(fs.i);
+  $('#fs-goal').innerHTML=`Приведи наклейку <b>${esc(L(fs.i))}</b> на место <b>${esc(L(sw))}</b> (${k==='e'?'верх, ребро UL':'право, угол RDF'}). Не задевай буфер ${k==='e'?'UR и углы UBR, UFR':'ULB и рёбра UB, UL'}.`;
+  $('#fs-seq').innerHTML=fs.mv.length?fs.mv.map(m=>`<span class="mv g0">${esc(m)}</span>`).join(''):'<span class="mute">Набери ходы кнопками ниже</span>';
+  $('#fs-kb').innerHTML=['U','D','L','R','F','B','l','d','M','E'].map(f=>`<button data-f="${f}">${f}</button>`).join('')+`<button class="mod" data-mod="'" aria-label="Против часовой">′</button><button class="mod" data-mod="2" aria-label="Двойной">2</button>`;
+  const r=fs.res;if(!r){$('#fs-res').innerHTML='';return;}
+  const it=(ok,t)=>`<p class="${ok?'okc':'badc'}" style="margin:4px 0">${ok?'✓':'✗'} ${t}</p>`;
+  let h='<div class="res">'+(r.ok?`<h3 class="okc">Верно!</h3>`:`<h3 class="badc">Пока не так</h3>`);
+  h+=it(r.reach,r.reach?`Наклейка ${esc(L(fs.i))} дошла до места обмена`:`Наклейка ${esc(L(fs.i))} не дошла: после твоих ходов она на месте ${place(k,r.now)}`);
+  h+=it(r.buf,r.buf?'Буфер не задет':'Буфер сдвинулся, формула поменяет не ту деталь');
+  h+=it(r.side,r.side?'Детали побочного эффекта не задеты':(k==='e'?'Задеты углы UBR или UFR: побочный эффект T-perm перестанет сокращаться':'Задеты рёбра UB или UL: побочный эффект Y-perm перестанет сокращаться'));
+  if(r.ok)h+=`<p style="margin-top:8px">Полностью: <b>${esc(fs.mv.join(' '))}</b>, ${k==='e'?'T-perm':'Y-perm'}, <b>${esc(invAlg(fs.mv.join(' ')))}</b></p>`;
+  h+=`<details style="margin:8px 0 0;padding:6px 12px;background:var(--bg)"><summary>Вариант из таблицы</summary><p><b>${esc(SETUP[k][fs.i])}</b></p></details>`;
+  h+=`<div class="row"><button class="ghost" data-fs="show">Показать на кубике</button>${r.ok?'<button class="btn" data-fs="next">Следующая буква</button>':''}</div></div>`;
+  $('#fs-res').innerHTML=h;}
+function fsCheck(){if(fs.i<0)return;const k=fs.type,s=SET[k],sw=s.L[k==='e'?3:15];
+  if(!fs.mv.length){$('#fs-res').innerHTML='<p class="mute">Сначала набери хотя бы один ход.</p>';return;}
+  const st=applyAlg(solvedState(),fs.mv.join(' ')),reach=st[sw]===s.L[fs.i],now=st.indexOf(s.L[fs.i]);
+  const buf=locsAt(LOC[s.L[s.buf]].p).every(x=>st[x]===x),side=SIDE[k].every(p=>locsAt(p).every(x=>st[x]===x)),ok=reach&&buf&&side;
+  if(!fs.tried){fs.tried=true;S.fs.a++;if(ok)S.fs.o++;touch();}
+  fs.res={reach,buf,side,ok,now};fsDraw();}
+seg('#fs-type',fs,'type',()=>{fs.i=-1;fsNew();});
+$('#fs-kb').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;fs.res=null;
+  if(b.dataset.f){if(fs.mv.length<10)fs.mv.push(b.dataset.f);}
+  else if(fs.mv.length){const m=fs.mv[fs.mv.length-1],base=m[0],md=b.dataset.mod;fs.mv[fs.mv.length-1]=m.slice(1)===md?base:base+md;}
+  fsDraw();});
+$('#fs-del').addEventListener('click',()=>{fs.mv.pop();fs.res=null;fsDraw();});
+$('#fs-next').addEventListener('click',fsNew);$('#fs-check').addEventListener('click',fsCheck);
+$('#fs-res').addEventListener('click',e=>{const b=e.target.closest('[data-fs]');if(!b)return;
+  if(b.dataset.fs==='next'){fsNew();return;}
+  const k=fs.type,s=SET[k],su=fs.mv.join(' '),nm=k==='e'?'T-perm':'Y-perm',ok=fs.res&&fs.res.ok;
+  plLoad(`Твой сетап для ${L(fs.i)}: ${su}`,ok?[su,ALG[k==='e'?'T':'Y'],invAlg(su)]:[su],[s.L[s.buf],s.L[fs.i]],ok?`Твои ходы, затем ${nm} и твои ходы обратно.`:'Только твои ходы: смотри, куда уезжает наклейка и не задевается ли буфер.',!pl.why,ok?setupWx(k,fs.i,su):null);
+  $('#v-alg').scrollIntoView({behavior:'smooth'});});
+
+/* tabs and keys */
+let cur='scheme';
+function setTab(t){if(!['scheme','trace','solve','alg','prog'].includes(t))t='scheme';cur=t;
+  $$('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+t));$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+  if(t==='trace'&&!tr.st)trNew();if(t==='solve'&&!so.scr)soNew();if(t==='prog')progDraw();if(t==='alg'&&!pl.built){alGrid();showAlg(ALGS[0],false);fsNew();}
+  try{localStorage.setItem('bld-tab',t);}catch(e){}window.scrollTo(0,0);}
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)setTab(b.dataset.t);});
+function refresh(){if(pl.built)alGrid();scDraw();trDraw();if(so.scr&&so.ph==='idle')soDraw();soList();progDraw();}
+document.addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea'))return;
+  if(cur==='solve'&&e.code==='Space'){e.preventDefault();if(so.ph!=='done')soTap();return;}
+  if(cur==='alg'){if(e.code==='Space'){e.preventDefault();$('#al-play').click();}else if(e.key==='ArrowRight')plStep(1);else if(e.key==='ArrowLeft')plStep(-1);return;}
+  const idx=e.key.length===1?letters().findIndex(ch=>ch.toUpperCase()===e.key.toUpperCase()):-1;
+  if(cur==='scheme'&&sc.dir==='f'&&idx>=0)scAnswer(idx===sc.q.i,idx);
+  if(cur==='scheme'&&sc.dir==='p'&&idx>=0)scPair(idx);
+  if(cur==='trace'){if(e.key==='Backspace'){e.preventDefault();trBack();}else if(e.key==='Enter'){e.preventDefault();trCheck();}else if(idx>=0)trType(idx);}});
+
+let start='scheme';try{start=localStorage.getItem('bld-tab')||'scheme';}catch(e){}
+scNext();soList();progDraw();setTab(start);connect();
+}
+</script>
+<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));</script>
+</body>
+</html>
