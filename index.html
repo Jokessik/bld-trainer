@@ -147,7 +147,10 @@ svg.tap rect[data-loc]{cursor:pointer}
 <style>
 .scrbig{font-size:22px;font-weight:500;line-height:1.45;margin:0 0 12px;word-spacing:.18em}
 .pad{width:100%;min-height:250px;border-radius:20px;border:0;background:var(--pan);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:18px;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:background .2s}
-.pad.memo{background:#2b2410}.pad.exec{background:#0f2a1b}.pad.done{cursor:default}
+.pad.memo{background:#2b2410}
+.pad.small{min-height:120px}
+.pad.small b{font-size:clamp(40px,12vw,60px)}
+.mstat{font-size:14px;color:var(--mute);margin:8px 0 0}.pad.exec{background:#0f2a1b}.pad.done{cursor:default}
 .pad b{font-size:clamp(56px,17vw,92px);font-weight:600;font-variant-numeric:tabular-nums;line-height:1}
 .pad span{color:var(--mute);text-align:center;max-width:26em}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
@@ -161,9 +164,21 @@ summary{cursor:pointer;min-height:28px}
 h2{font-size:21px;margin:28px 0 10px;letter-spacing:-.01em}
 </style>
 <section class="view" id="v-solve">
+  <div class="seg" id="so-mode" style="margin-bottom:12px"><button class="on" data-v="mind">Память в уме</button><button data-v="rec">С записью памяти</button></div>
   <div class="row" style="margin:0 0 6px"><span class="mute">Скрамбл (белый сверху, зелёный к себе)</span><button class="ghost" id="so-new">Новый</button></div>
   <p class="scrbig" id="so-scr"></p>
   <button class="pad" id="so-pad"><span id="so-phase"></span><b id="so-time">0,00</b><span id="so-split"></span></button>
+  <div id="so-rec" hidden>
+    <div class="slots">
+      <button class="slot on" id="so-e" data-k="e"><span>Рёбра (буфер UR)</span><b></b></button>
+      <button class="slot" id="so-c" data-k="c"><span>Углы (буфер ULB)</span><b></b></button>
+    </div>
+    <p class="mstat" id="so-mstat"></p>
+    <div class="kb" id="so-kb"></div>
+    <div class="trow"><button class="ghost" id="so-del">Стереть</button><button class="ghost" id="so-chk">Проверить</button><button class="btn" id="so-blind">Повязка</button></div>
+    <div id="so-chkres"></div>
+  </div>
+  <div id="so-review"></div>
   <div id="so-after" hidden>
     <div class="row"><button class="btn" id="so-ok" style="flex:1">Собрал</button><button class="ghost" id="so-dnf" style="flex:1">DNF</button><button class="ghost" id="so-cancel">Не считать</button></div>
     <div id="so-why" hidden>
@@ -511,24 +526,54 @@ $('#tr-back').addEventListener('click',trBack);$('#tr-new').addEventListener('cl
 
 /* timed solve */
 const WHY={memo:'Забыл или перепутал память',trace:'Ошибка в трассировке',setup:'Сетап или его отмена',alg:'Ошибка в алгоритме',parity:'Паритет',lost:'Сбился со счёта',unk:'Не знаю'};
-const so={ph:'idle',scr:'',t0:0,t1:0,t2:0,raf:0,dnf:false,rs:new Set()};
+let sm0='mind';try{sm0=localStorage.getItem('bld-so-mode')||'mind';}catch(e){}
+const so={mode:sm0,ph:'idle',scr:'',t0:0,t1:0,t2:0,raf:0,dnf:false,rs:new Set(),inp:{e:[],c:[]},act:'e',chk:0,chkRes:null};
 function memoHTML(st){const e=trace(st,'e'),c=trace(st,'c');return `<p>Рёбра: <b>${esc(pairs(e)||'на месте')}</b></p><p>Углы: <b>${esc(pairs(c)||'на месте')}</b></p><p class="mute">Паритет: ${e.length%2?'да':'нет'}</p>`;}
-function soNew(){cancelAnimationFrame(so.raf);so.scr=genScramble();so.ph='idle';so.dnf=false;so.rs=new Set();$('#so-memo').open=false;soDraw();}
+function soNew(){cancelAnimationFrame(so.raf);so.scr=genScramble();so.ph='idle';so.dnf=false;so.rs=new Set();so.inp={e:[],c:[]};so.act='e';so.chk=0;so.chkRes=null;$('#so-memo').open=false;soDraw();}
 function tick(){if(so.ph!=='memo'&&so.ph!=='exec')return;const t=performance.now();$('#so-time').textContent=fmt(t-so.t0);$('#so-split').textContent=so.ph==='exec'?'Запоминание '+fmt(so.t1-so.t0):'';so.raf=requestAnimationFrame(tick);}
 function soTap(){const t=performance.now();if(so.ph==='idle'){so.ph='memo';so.t0=t;tick();}else if(so.ph==='memo'){so.ph='exec';so.t1=t;}else if(so.ph==='exec'){so.ph='done';so.t2=t;cancelAnimationFrame(so.raf);}soDraw();}
 function soDraw(){$('#so-scr').textContent=so.scr;const p=$('#so-pad');p.className='pad '+so.ph;
   $('#so-phase').textContent={idle:'Накрути скрамбл и нажми сюда, чтобы начать запоминание',memo:'Запоминание. Нажми, когда наденешь повязку',exec:'Исполнение. Нажми, когда закончишь',done:'Попытка закончена'}[so.ph];
   if(so.ph==='idle'){$('#so-time').textContent='0,00';$('#so-split').textContent='Пробел на клавиатуре тоже работает';}
   if(so.ph==='done'){$('#so-time').textContent=fmt(so.t2-so.t0);$('#so-split').textContent=`Запоминание ${fmt(so.t1-so.t0)}, исполнение ${fmt(so.t2-so.t1)}`;}
+  const rec=so.mode==='rec',rm=rec&&so.ph==='memo';p.classList.toggle('small',rm);
+  if(rm)$('#so-phase').textContent='Запоминание. Набери память ниже, потом «Повязка»';
+  $('#so-mode').classList.toggle('off',so.ph!=='idle');$$('#so-mode button').forEach(b=>b.disabled=so.ph!=='idle');
+  $('#so-rec').hidden=!rm;
+  if(rm){for(const k of 'ec'){const el=$('#so-'+k),b=el.querySelector('b');el.classList.toggle('on',so.act===k);b.textContent=pairs(so.inp[k])||'пусто';b.className=so.inp[k].length?'':'mute';}
+    const pc=k=>new Set(so.inp[k].map(i=>SET[k].piece[i])).size;
+    $('#so-mstat').textContent=`В памяти: рёбер ${pc('e')} из 11, углов ${pc('c')} из 7. Букв на рёбрах ${so.inp.e.length}: ${so.inp.e.length%2?'нечётно, будет паритет':'чётно, паритета нет'}.`;
+    $('#so-kb').innerHTML=keys({});
+    const cr=so.chkRes;$('#so-chkres').innerHTML=cr?`<div class="res"><p class="${cr.e?'okc':'badc'}">Рёбра: ${cr.e?'верно':'есть ошибка'}</p><p class="${cr.c?'okc':'badc'}">Углы: ${cr.c?'верно':'есть ошибка'}</p><p class="mute">Проверок: ${so.chk}. Правильный ответ покажу после попытки.</p></div>`:'';}
+  let rv='';
+  if(rec&&so.ph==='done'){const st=applyAlg(solvedState(),so.scr);rv='<div class="res"><h3 style="margin-top:0">Твоя память</h3>';
+    for(const k of ['e','c']){const ok=verify(st,k,so.inp[k]),ref=trace(st,k),name=k==='e'?'Рёбра':'Углы';
+      rv+=`<p><b class="${ok?'okc':'badc'}">${name}: ${ok?'верно':'с ошибкой'}</b> <span style="white-space:nowrap">${esc(pairs(so.inp[k])||'пусто')}</span></p>`;
+      if(!ok){const j=ref.findIndex((v,n)=>so.inp[k][n]!==v);rv+=`<p class="mute">Эталон: ${esc(pairs(ref)||'всё на месте')}. Расхождение с <span style="white-space:nowrap">${Math.floor((j<0?ref.length:j)/2)+1}-й</span> пары.</p>`;}}
+    const good=verify(st,'e',so.inp.e)&&verify(st,'c',so.inp.c);
+    rv+=`<p style="margin-top:8px">${good?'Память была верной. Если кубик не собрался, ошибка в исполнении: сетап, его отмена, алгоритм или паритет.':'Если кубик не собрался, начни с ошибки в памяти.'}</p></div>`;}
+  $('#so-review').innerHTML=rv;
+  $('#so-memo').hidden=so.ph!=='done';
   $('#so-after').hidden=so.ph!=='done';$('#so-why').hidden=!so.dnf;
   $('#so-chips').innerHTML=Object.entries(WHY).map(([k,v])=>`<button class="chip${so.rs.has(k)?' on':''}" data-w="${k}" aria-pressed="${so.rs.has(k)}">${v}</button>`).join('');
   $('#so-memo-body').innerHTML=memoHTML(applyAlg(solvedState(),so.scr));}
-function soSave(ok){S.sv.unshift({d:Date.now(),s:so.scr,m:Math.round(so.t1-so.t0),x:Math.round(so.t2-so.t1),ok,r:ok?[]:[...so.rs]});S.sv=S.sv.slice(0,300);touch();soNew();soList();progDraw();}
-function soList(){const a=S.sv.slice(0,8);$('#so-list').innerHTML=a.length?a.map(v=>`<div class="sl"><span>${esc(new Date(v.d).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</span><b>${fmt(v.m+v.x)}</b><b class="${v.ok?'okc':'badc'}">${v.ok?'Успех':'DNF'}</b><span class="sub">Запоминание ${fmt(v.m)}, исполнение ${fmt(v.x)}${v.r&&v.r.length?'. '+esc(v.r.map(k=>WHY[k]||k).join(', ')):''}</span></div>`).join(''):'<p class="mute">Пока попыток нет. Первая сборка вслепую обычно занимает несколько минут, это нормально.</p>';}
-$('#so-pad').addEventListener('click',()=>{if(so.ph!=='done')soTap();});
+function soSave(ok){const v={d:Date.now(),s:so.scr,m:Math.round(so.t1-so.t0),x:Math.round(so.t2-so.t1),ok,r:ok?[]:[...so.rs]};
+  if(so.mode==='rec'){const st=applyAlg(solvedState(),so.scr);v.md='rec';v.me=so.inp.e.slice();v.mc=so.inp.c.slice();v.mo=verify(st,'e',so.inp.e)&&verify(st,'c',so.inp.c);v.ck=so.chk;}
+  S.sv.unshift(v);S.sv=S.sv.slice(0,300);touch();soNew();soList();progDraw();}
+function soList(){const a=S.sv.slice(0,8);$('#so-list').innerHTML=a.length?a.map(v=>`<div class="sl"><span>${esc(new Date(v.d).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</span><b>${fmt(v.m+v.x)}</b><b class="${v.ok?'okc':'badc'}">${v.ok?'Успех':'DNF'}</b><span class="sub">${v.md==='rec'?(v.mo?'С записью, память верна. ':'С записью, память с ошибкой. '):''}Запоминание ${fmt(v.m)}, исполнение ${fmt(v.x)}${v.r&&v.r.length?'. '+esc(v.r.map(k=>WHY[k]||k).join(', ')):''}</span></div>`).join(''):'<p class="mute">Пока попыток нет. Первая сборка вслепую обычно занимает несколько минут, это нормально.</p>';}
+$('#so-pad').addEventListener('click',()=>{if(so.ph==='done'||(so.mode==='rec'&&so.ph==='memo'))return;soTap();});
+seg('#so-mode',so,'mode',()=>{try{localStorage.setItem('bld-so-mode',so.mode);}catch(e){}soDraw();});
+$$('#so-mode button').forEach(b=>b.classList.toggle('on',b.dataset.v===so.mode));
+function soType(i){if(so.ph!=='memo'||so.mode!=='rec')return;so.inp[so.act].push(i);so.chkRes=null;soDraw();}
+function soBack(){if(so.ph!=='memo'||so.mode!=='rec')return;so.inp[so.act].pop();so.chkRes=null;soDraw();}
+$('#so-kb').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)soType(+b.dataset.k);});
+$$('#so-rec .slot').forEach(b=>b.addEventListener('click',()=>{so.act=b.dataset.k;soDraw();}));
+$('#so-del').addEventListener('click',soBack);
+$('#so-chk').addEventListener('click',()=>{const st=applyAlg(solvedState(),so.scr);so.chk++;so.chkRes={e:verify(st,'e',so.inp.e),c:verify(st,'c',so.inp.c)};soDraw();});
+$('#so-blind').addEventListener('click',()=>{if(so.ph==='memo')soTap();});
 $('#so-new').addEventListener('click',soNew);
 $('#so-ok').addEventListener('click',()=>soSave(true));
-$('#so-dnf').addEventListener('click',()=>{so.dnf=true;soDraw();});
+$('#so-dnf').addEventListener('click',()=>{so.dnf=true;if(so.mode==='rec'){const st=applyAlg(solvedState(),so.scr);if(!(verify(st,'e',so.inp.e)&&verify(st,'c',so.inp.c)))so.rs.add('trace');}soDraw();});
 $('#so-cancel').addEventListener('click',soNew);
 $('#so-savednf').addEventListener('click',()=>soSave(false));
 $('#so-chips').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;const k=b.dataset.w;so.rs.has(k)?so.rs.delete(k):so.rs.add(k);soDraw();});
@@ -550,6 +595,8 @@ function progDraw(){
   const all=S.sv,ok=all.filter(v=>v.ok),avg=f=>ok.length?fmt(ok.reduce((s,v)=>s+f(v),0)/ok.length):'нет';
   const best=ok.length?fmt(Math.min(...ok.map(v=>v.m+v.x))):'нет',l5=ok.slice(0,5);
   $('#pg-so').innerHTML=tile('Попыток',all.length)+tile('Успешных',ok.length?`${ok.length} (${pct(ok.length,all.length)})`:'0')+tile('Лучшее время',best)+tile('Среднее из 5 последних',l5.length===5?fmt(l5.reduce((s,v)=>s+v.m+v.x,0)/5):'нужно 5')+tile('Запоминание, среднее',avg(v=>v.m))+tile('Исполнение, среднее',avg(v=>v.x));
+  const rc=all.filter(v=>v.md==='rec');
+  if(rc.length)$('#pg-so').innerHTML+=tile('С записью памяти',rc.length)+tile('Память верна',pct(rc.filter(v=>v.mo).length,rc.length))+tile('DNF при верной памяти',rc.filter(v=>v.mo&&!v.ok).length);
   const cnt={};let dn=0;for(const v of all)if(!v.ok){dn++;for(const r of v.r||[])cnt[r]=(cnt[r]||0)+1;}
   const ent=Object.entries(cnt).sort((a,b)=>b[1]-a[1]),mx=ent.length?ent[0][1]:1;
   $('#pg-why').innerHTML=ent.length?`<div class="lbl" style="margin-top:16px">Причины DNF (всего ${dn})</div>`+ent.map(([k,n])=>`<div class="bar"><span>${esc(WHY[k]||k)}</span><i style="width:${n/mx*100}%"></i><b>${n}</b></div>`).join(''):'';
@@ -714,6 +761,7 @@ $('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(
 function refresh(){if(pl.built)alGrid();scDraw();trDraw();if(so.scr&&so.ph==='idle')soDraw();soList();progDraw();}
 document.addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea'))return;
   if(cur==='solve'&&e.code==='Space'){e.preventDefault();if(so.ph!=='done')soTap();return;}
+  if(cur==='solve'&&so.mode==='rec'&&so.ph==='memo'){const ix=e.key.length===1?letters().findIndex(ch=>ch.toUpperCase()===e.key.toUpperCase()):-1;if(e.key==='Backspace'){e.preventDefault();soBack();}else if(ix>=0)soType(ix);return;}
   if(cur==='alg'){if(e.code==='Space'){e.preventDefault();$('#al-play').click();}else if(e.key==='ArrowRight')plStep(1);else if(e.key==='ArrowLeft')plStep(-1);return;}
   const idx=e.key.length===1?letters().findIndex(ch=>ch.toUpperCase()===e.key.toUpperCase()):-1;
   if(cur==='scheme'&&sc.dir==='f'&&idx>=0)scAnswer(idx===sc.q.i,idx);
