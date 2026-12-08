@@ -90,13 +90,14 @@ svg.tap rect[data-loc]{cursor:pointer}
   <div class="ctrls">
     <div class="seg" id="sc-type"><button class="on" data-v="c">Углы</button><button data-v="e">Рёбра</button><button data-v="all">Всё</button></div>
     <div class="seg" id="sc-view"><button class="on" data-v="net">Развёртка</button><button data-v="3d">3D-кубик</button></div>
-    <div class="seg" id="sc-dir"><button class="on" data-v="f">Наклейка → буква</button><button data-v="r">Буква → наклейка</button><button data-v="p">Напарники</button></div>
+    <div class="seg" id="sc-dir"><button class="on" data-v="f">Наклейка → буква</button><button data-v="r">Буква → наклейка</button><button data-v="p">Напарники</button><button data-v="k">Цвета → буква</button></div>
   </div>
   <div class="ask" id="sc-ask"></div>
   <div class="netbox" id="sc-net"></div>
   <div class="netbox" id="sc-3dbox" hidden><div class="scene" id="sc-3d"></div><div class="row" style="margin-top:0"><span class="mute" style="font-size:14px">Крути кубик пальцем или мышью</span><button class="ghost" id="sc-reset">Вид спереди</button></div></div>
   <div class="kb" id="sc-kb"></div>
   <div class="row"><span class="mute" id="sc-score"></span><button class="ghost" id="sc-cheat" aria-pressed="false">Шпаргалка</button></div>
+  <p class="mute" style="font-size:14px" id="sc-khint" hidden>Так выглядит каждый шаг трассировки: на выделенном месте стоит чужая деталь. Записываешь букву того места, где выделенная наклейка живёт в собранном кубике. Иногда деталь стоит на своём месте, но перевёрнута: тогда ответ это её другая буква.</p>
   <p class="mute" style="font-size:14px">Буквы буферных деталей (угол ULB и ребро UR) не спрашиваются: в Old Pochmann их не запоминают. Чаще выпадают буквы, на которых ты ошибаешься или думаешь дольше.</p>
 </section>
 
@@ -440,26 +441,36 @@ let cs=null,ct=null;
 function weight(k,i,pf=''){const r=S.ls[pf+k+i];if(!r)return 2.5;const [a,w,ms]=r,good=a-w,acc=good/a,sp=good?ms/good:5000;return .4+(1-acc)*5+Math.min(sp/2500,2)+(a<4?1:0);}
 function scNext(){const ts=sc.type==='all'?['c','e']:[sc.type],p=[];
   for(const k of ts){const s=SET[k];for(let i=0;i<24;i++)if(s.piece[i]!==s.bufPiece&&!(sc.q&&sc.q.k===k&&sc.q.i===i))p.push([k,i]);}
-  let tot=0;const pf=sc.dir==='p'?'p':'',cum=p.map(([k,i])=>tot+=weight(k,i,pf)),r=Math.random()*tot,j=Math.max(0,cum.findIndex(x=>x>=r));
-  sc.q={k:p[j][0],i:p[j][1],t0:performance.now()};sc.lock=false;sc.res=null;sc.pick=[];scDraw();if(sc.view==='3d'&&sc.dir==='f'&&cs)cs.aim(SET[sc.q.k].L[sc.q.i]);}
+  let tot=0;const pf=sc.dir==='p'?'p':sc.dir==='k'?'k':'',cum=p.map(([k,i])=>tot+=weight(k,i,pf)),r=Math.random()*tot,j=Math.max(0,cum.findIndex(x=>x>=r));
+  sc.q={k:p[j][0],i:p[j][1],t0:performance.now()};
+  if(sc.dir==='k'){const k=sc.q.k,s=SET[k],a=sc.q.i;let at;
+    if(Math.random()<.12)at=s.sib[a][Math.floor(Math.random()*s.sib[a].length)];
+    else{const c=[];for(let x=0;x<24;x++)if(s.piece[x]!==s.bufPiece&&s.piece[x]!==s.piece[a])c.push(x);at=c[Math.floor(Math.random()*c.length)];}
+    const st=solvedState(),o1=s.orbit(at),oa=s.orbit(a);o1.forEach((x,m)=>{st[s.L[x]]=s.L[oa[m]];});
+    if(s.piece[at]!==s.piece[a])oa.forEach((x,m)=>{st[s.L[x]]=s.L[o1[m]];});
+    sc.q.at=at;sc.q.st=st;}
+  sc.lock=false;sc.res=null;sc.pick=[];scDraw();
+  scAim();}
+function scAim(){if(sc.view!=='3d'||!cs||!sc.q)return;if(sc.dir==='f')cs.aim(SET[sc.q.k].L[sc.q.i]);else if(sc.dir==='k'){const s=SET[sc.q.k];cs.aim([sc.q.at,...s.sib[sc.q.at]].map(x=>s.L[x]));}}
 function scDraw(){const q=sc.q;if(!q)return;const loc=SET[q.k].L[q.i],kind=q.k==='c'?'Угол':'Ребро';
-  const mates=SET[q.k].sib[q.i],P=sc.dir==='p';
-  $('#sc-ask').innerHTML=P?`<b class="big">${esc(L(q.i))}</b><span class="kind">${kind}</span><span>${q.k==='e'?'Вторая буква этого ребра?':'Две другие буквы этого угла?'}${q.k==='c'&&sc.pick.length&&!sc.res?' Выбрано: '+esc(sc.pick.map(L).join(' ')):''}</span>`:sc.dir==='f'?`<span class="kind">${kind}</span><span>Какая буква у выделенной наклейки?</span>`:`<b class="big">${esc(L(q.i))}</b><span class="kind">${kind}</span><span>${sc.view==='3d'?'Найди и нажми эту наклейку':'Нажми на эту наклейку'}</span>`;
+  const mates=SET[q.k].sib[q.i],P=sc.dir==='p',K=sc.dir==='k';
+  $('#sc-ask').innerHTML=K?`<span class="kind">${kind}</span><span>Ты на выделенном месте. Какую букву записать?</span>`:P?`<b class="big">${esc(L(q.i))}</b><span class="kind">${kind}</span><span>${q.k==='e'?'Вторая буква этого ребра?':'Две другие буквы этого угла?'}${q.k==='c'&&sc.pick.length&&!sc.res?' Выбрано: '+esc(sc.pick.map(L).join(' ')):''}</span>`:sc.dir==='f'?`<span class="kind">${kind}</span><span>Какая буква у выделенной наклейки?</span>`:`<b class="big">${esc(L(q.i))}</b><span class="kind">${kind}</span><span>${sc.view==='3d'?'Найди и нажми эту наклейку':'Нажми на эту наклейку'}</span>`;
   const lab={};if(sc.cheat)for(const k of sc.type==='all'?['c','e']:[sc.type])SET[k].L.forEach((l,i)=>lab[l]=L(i));
-  if(sc.res){lab[loc]=L(q.i);if(P)mates.forEach(j=>lab[SET[q.k].L[j]]=L(j));}
-  const v3=sc.view==='3d',o={hl:sc.dir==='f'||sc.res?loc:-1,dim:sc.dir==='f'||(P&&!!sc.res),keep:P?mates.map(j=>SET[q.k].L[j]):null,lab,tap:sc.dir==='r'&&!sc.res,ringCol:sc.res?(sc.res.ok?'#2fc46b':'#ff5b4f'):''},fb=sc.res?(sc.res.ok?' good':' bad'):'';
+  if(sc.res&&!K){lab[loc]=L(q.i);if(P)mates.forEach(j=>lab[SET[q.k].L[j]]=L(j));}
+  if(sc.res&&K)lab[SET[q.k].L[q.at]]=L(q.i);
+  const v3=sc.view==='3d',o=K?{st:q.st,hl:SET[q.k].L[q.at],dim:true,keep:[q.at,...SET[q.k].sib[q.at]].map(x=>SET[q.k].L[x]),lab,ringCol:sc.res?(sc.res.ok?'#2fc46b':'#ff5b4f'):''}:{hl:sc.dir==='f'||sc.res?loc:-1,dim:sc.dir==='f'||(P&&!!sc.res),keep:P?mates.map(j=>SET[q.k].L[j]):null,lab,tap:sc.dir==='r'&&!sc.res,ringCol:sc.res?(sc.res.ok?'#2fc46b':'#ff5b4f'):''},fb=sc.res?(sc.res.ok?' good':' bad'):'';
   $('#sc-net').hidden=v3;$('#sc-3dbox').hidden=!v3;
   if(v3){if(!cs)cs=Cube3D($('#sc-3d'),loc=>{if(sc.dir==='r'&&!sc.lock&&sc.q)scAnswer(loc===SET[sc.q.k].L[sc.q.i],null);});cs.paint(o);$('#sc-3dbox').className='netbox'+fb;}
   else{$('#sc-net').innerHTML=net(o);$('#sc-net').className='netbox'+fb;}
   const m={};
   if(P){sc.pick.forEach(j=>m[j]=sc.res?(mates.includes(j)?'ok':'no'):'sel');if(sc.res)mates.forEach(j=>m[j]='ok');}
   else if(sc.res){m[q.i]='ok';if(!sc.res.ok&&sc.res.pick!=null)m[sc.res.pick]='no';}
-  const kb=$('#sc-kb');kb.hidden=sc.dir==='r';kb.innerHTML=keys(m);
+  $('#sc-khint').hidden=!K;const kb=$('#sc-kb');kb.hidden=sc.dir==='r';kb.innerHTML=keys(m);
   $('#sc-score').textContent=sc.n?`Сейчас: ${sc.ok} из ${sc.n}`+(sc.ok?`, ${fmtS(sc.ms/sc.ok)} на ответ`:''):'Ответы сохраняются в прогресс';}
 function scAnswer(ok,pick){if(sc.lock||!sc.q)return;sc.lock=true;
-  const dt=Math.min(performance.now()-sc.q.t0,20000),key=sc.q.k+sc.q.i,r=(S.ls[key]||[0,0,0]).slice();
+  const dt=Math.min(performance.now()-sc.q.t0,20000),key=(sc.dir==='k'?'k':'')+sc.q.k+sc.q.i,r=(S.ls[key]||[0,0,0]).slice();
   r[0]++;if(ok)r[2]+=Math.round(dt);else r[1]++;S.ls[key]=r;sc.n++;if(ok){sc.ok++;sc.ms+=dt;}
-  touch();sc.res={ok,pick};scDraw();if(!ok&&sc.view==='3d'&&sc.dir==='r'&&cs)cs.aim(SET[sc.q.k].L[sc.q.i]);setTimeout(scNext,ok?320:(sc.view==='3d'&&sc.dir==='r'?1900:1300));}
+  touch();sc.res={ok,pick};scDraw();if(!ok&&sc.view==='3d'&&sc.dir==='r'&&cs)cs.aim(SET[sc.q.k].L[sc.q.i]);setTimeout(scNext,ok?320:sc.dir==='k'?2000:(sc.view==='3d'&&sc.dir==='r'?1900:1300));}
 function scPair(j){if(sc.lock||!sc.q||sc.dir!=='p')return;const q=sc.q,mates=SET[q.k].sib[q.i];
   if(sc.pick.includes(j)){sc.pick=sc.pick.filter(x=>x!==j);scDraw();return;}
   sc.pick.push(j);if(sc.pick.length<mates.length){scDraw();return;}
@@ -467,7 +478,7 @@ function scPair(j){if(sc.lock||!sc.q||sc.dir!=='p')return;const q=sc.q,mates=SET
   r[0]++;if(ok)r[2]+=Math.round(dt);else r[1]++;S.ls[key]=r;sc.n++;if(ok){sc.ok++;sc.ms+=dt;}
   touch();sc.res={ok};scDraw();if(sc.view==='3d'&&cs)cs.aim([q.i,...mates].map(x=>SET[q.k].L[x]));setTimeout(scNext,ok?900:2200);}
 seg('#sc-type',sc,'type',()=>{sc.q=null;scNext();});
-seg('#sc-view',sc,'view',()=>{try{localStorage.setItem('bld-view',sc.view);}catch(e){}scDraw();if(sc.view==='3d'&&sc.dir==='f'&&sc.q&&cs)cs.aim(SET[sc.q.k].L[sc.q.i]);});
+seg('#sc-view',sc,'view',()=>{try{localStorage.setItem('bld-view',sc.view);}catch(e){}scDraw();scAim();});
 $$('#sc-view button').forEach(b=>b.classList.toggle('on',b.dataset.v===sc.view));
 $('#sc-reset').addEventListener('click',()=>{if(cs)cs.reset();});
 seg('#sc-dir',sc,'dir',()=>{sc.q=null;scNext();});
@@ -589,8 +600,8 @@ function progDraw(){
   const tried=[];for(const k of 'ce')for(let i=0;i<24;i++){const r=S.ls[k+i];if(r&&r[0]>=3)tried.push([weight(k,i),k,i,r]);}
   tried.sort((a,b)=>b[0]-a[0]);const w=tried.slice(0,5).filter(x=>x[0]>1.2);
   $('#pg-weak').innerHTML=w.length?'Тренировать в первую очередь: '+w.map(([,k,i,r])=>`<b>${esc(L(i))}</b> (${k==='c'?'угол':'ребро'}, ${Math.round((r[0]-r[1])/r[0]*100)}%)`).join(', '):'<span class="mute">Слабые буквы появятся здесь после нескольких ответов на каждую.</span>';
-  const pp=k=>{let a=0,w=0;for(let i=0;i<24;i++){const r=S.ls['p'+k+i];if(r){a+=r[0];w+=r[1];}}return pct(a-w,a);};
-  $('#pg-pair').innerHTML=tile('Напарники рёбер',pp('e'))+tile('Напарники углов',pp('c'));
+  const pp=(k,pf='p')=>{let a=0,w=0;for(let i=0;i<24;i++){const r=S.ls[pf+k+i];if(r){a+=r[0];w+=r[1];}}return pct(a-w,a);};
+  $('#pg-pair').innerHTML=tile('Напарники рёбер',pp('e'))+tile('Напарники углов',pp('c'))+tile('Цвета → буква, рёбра',pp('e','k'))+tile('Цвета → буква, углы',pp('c','k'));
   const T=S.tr;$('#pg-tr').innerHTML=tile('Попыток',T.n)+tile('Рёбра верно',pct(T.eo,T.ea))+tile('Углы верно',pct(T.co,T.ca))+tile('Осмотр верно',pct(T.io,T.ia))+tile('Сетапы сам',pct(S.fs.o,S.fs.a))+tile('Среднее время',T.n?fmtS(T.ms/T.n):'нет данных');
   const all=S.sv,ok=all.filter(v=>v.ok),avg=f=>ok.length?fmt(ok.reduce((s,v)=>s+f(v),0)/ok.length):'нет';
   const best=ok.length?fmt(Math.min(...ok.map(v=>v.m+v.x))):'нет',l5=ok.slice(0,5);
@@ -764,7 +775,7 @@ document.addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('i
   if(cur==='solve'&&so.mode==='rec'&&so.ph==='memo'){const ix=e.key.length===1?letters().findIndex(ch=>ch.toUpperCase()===e.key.toUpperCase()):-1;if(e.key==='Backspace'){e.preventDefault();soBack();}else if(ix>=0)soType(ix);return;}
   if(cur==='alg'){if(e.code==='Space'){e.preventDefault();$('#al-play').click();}else if(e.key==='ArrowRight')plStep(1);else if(e.key==='ArrowLeft')plStep(-1);return;}
   const idx=e.key.length===1?letters().findIndex(ch=>ch.toUpperCase()===e.key.toUpperCase()):-1;
-  if(cur==='scheme'&&sc.dir==='f'&&idx>=0)scAnswer(idx===sc.q.i,idx);
+  if(cur==='scheme'&&(sc.dir==='f'||sc.dir==='k')&&idx>=0)scAnswer(idx===sc.q.i,idx);
   if(cur==='scheme'&&sc.dir==='p'&&idx>=0)scPair(idx);
   if(cur==='trace'){if(e.key==='Backspace'){e.preventDefault();trBack();}else if(e.key==='Enter'){e.preventDefault();trCheck();}else if(idx>=0)trType(idx);}});
 
