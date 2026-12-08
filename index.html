@@ -97,7 +97,7 @@ svg.tap rect[data-loc]{cursor:pointer}
   <div class="netbox" id="sc-3dbox" hidden><div class="scene" id="sc-3d"></div><div class="row" style="margin-top:0"><span class="mute" style="font-size:14px">Крути кубик пальцем или мышью</span><button class="ghost" id="sc-reset">Вид спереди</button></div></div>
   <div class="kb" id="sc-kb"></div>
   <div class="row"><span class="mute" id="sc-score"></span><button class="ghost" id="sc-cheat" aria-pressed="false">Шпаргалка</button></div>
-  <p class="mute" style="font-size:14px" id="sc-khint" hidden>Так выглядит каждый шаг трассировки: на выделенном месте стоит чужая деталь. Записываешь букву того места, где выделенная наклейка живёт в собранном кубике. Иногда деталь стоит на своём месте, но перевёрнута: тогда ответ это её другая буква.</p>
+  <p class="mute" style="font-size:14px" id="sc-khint" hidden>Так выглядит каждый шаг трассировки: кубик перемешан, ты стоишь на выделенном месте. Записываешь букву того места, где выделенная наклейка живёт в собранном кубике. Если на выделенном месте стоит своя деталь, но перевёрнутая, ответ это её другая буква.</p>
   <p class="mute" style="font-size:14px">Буквы буферных деталей (угол ULB и ребро UR) не спрашиваются: в Old Pochmann их не запоминают. Чаще выпадают буквы, на которых ты ошибаешься или думаешь дольше.</p>
 </section>
 
@@ -308,7 +308,7 @@ textarea{width:100%;height:120px;background:var(--pan);color:var(--ink);border:1
     <div class="row"><span class="mute" id="set-msg"></span><span><button class="ghost" id="set-reset">По умолчанию</button> <button class="btn" id="set-save">Сохранить</button></span></div>
     <div class="row"><span class="mute">Все данные (схема, статистика, попытки)</span><button class="ghost" id="set-copy">Скопировать JSON</button></div>
     <textarea id="set-out" hidden readonly></textarea>
-    <p class="mute" style="font-size:13px;margin-top:14px">Версия приложения: 2026-12-08 20:15 UTC</p>
+    <p class="mute" style="font-size:13px;margin-top:14px">Версия приложения: 2026-12-08 22:39 UTC</p>
     <div class="row"><span class="mute">Перенести данные с другого устройства или версии</span><button class="ghost" id="set-imp">Вставить JSON</button></div>
     <div id="set-impbox" hidden>
       <textarea id="set-in" placeholder="Вставь сюда скопированный JSON" style="margin-top:8px"></textarea>
@@ -444,11 +444,8 @@ function scNext(){const ts=sc.type==='all'?['c','e']:[sc.type],p=[];
   for(const k of ts){const s=SET[k];for(let i=0;i<24;i++)if(s.piece[i]!==s.bufPiece&&!(sc.q&&sc.q.k===k&&sc.q.i===i))p.push([k,i]);}
   let tot=0;const pf=sc.dir==='p'?'p':sc.dir==='k'?'k':'',cum=p.map(([k,i])=>tot+=weight(k,i,pf)),r=Math.random()*tot,j=Math.max(0,cum.findIndex(x=>x>=r));
   sc.q={k:p[j][0],i:p[j][1],t0:performance.now()};
-  if(sc.dir==='k'){const k=sc.q.k,s=SET[k],a=sc.q.i;let at;
-    if(Math.random()<.12)at=s.sib[a][Math.floor(Math.random()*s.sib[a].length)];
-    else{const c=[];for(let x=0;x<24;x++)if(s.piece[x]!==s.bufPiece&&s.piece[x]!==s.piece[a])c.push(x);at=c[Math.floor(Math.random()*c.length)];}
-    const st=solvedState(),o1=s.orbit(at),oa=s.orbit(a);o1.forEach((x,m)=>{st[s.L[x]]=s.L[oa[m]];});
-    if(s.piece[at]!==s.piece[a])oa.forEach((x,m)=>{st[s.L[x]]=s.L[o1[m]];});
+  if(sc.dir==='k'){const k=sc.q.k,s=SET[k],a=sc.q.i;let st,at;
+    do{st=applyAlg(solvedState(),genScramble());at=s.idx[st.indexOf(s.L[a])];}while(at===a);
     sc.q.at=at;sc.q.st=st;}
   sc.lock=false;sc.res=null;sc.pick=[];scDraw();
   scAim();}
@@ -459,7 +456,7 @@ function scDraw(){const q=sc.q;if(!q)return;const loc=SET[q.k].L[q.i],kind=q.k==
   const lab={};if(sc.cheat)for(const k of sc.type==='all'?['c','e']:[sc.type])SET[k].L.forEach((l,i)=>lab[l]=L(i));
   if(sc.res&&!K){lab[loc]=L(q.i);if(P)mates.forEach(j=>lab[SET[q.k].L[j]]=L(j));}
   if(sc.res&&K)lab[SET[q.k].L[q.at]]=L(q.i);
-  const v3=sc.view==='3d',o=K?{st:q.st,hl:SET[q.k].L[q.at],dim:true,keep:[q.at,...SET[q.k].sib[q.at]].map(x=>SET[q.k].L[x]),lab,ringCol:sc.res?(sc.res.ok?'#2fc46b':'#ff5b4f'):''}:{hl:sc.dir==='f'||sc.res?loc:-1,dim:sc.dir==='f'||(P&&!!sc.res),keep:P?mates.map(j=>SET[q.k].L[j]):null,lab,tap:sc.dir==='r'&&!sc.res,ringCol:sc.res?(sc.res.ok?'#2fc46b':'#ff5b4f'):''},fb=sc.res?(sc.res.ok?' good':' bad'):'';
+  const v3=sc.view==='3d',o=K?{st:q.st,hl:SET[q.k].L[q.at],dim:false,lab,ringCol:sc.res?(sc.res.ok?'#2fc46b':'#ff5b4f'):''}:{hl:sc.dir==='f'||sc.res?loc:-1,dim:sc.dir==='f'||(P&&!!sc.res),keep:P?mates.map(j=>SET[q.k].L[j]):null,lab,tap:sc.dir==='r'&&!sc.res,ringCol:sc.res?(sc.res.ok?'#2fc46b':'#ff5b4f'):''},fb=sc.res?(sc.res.ok?' good':' bad'):'';
   $('#sc-net').hidden=v3;$('#sc-3dbox').hidden=!v3;
   if(v3){if(!cs)cs=Cube3D($('#sc-3d'),loc=>{if(sc.dir==='r'&&!sc.lock&&sc.q)scAnswer(loc===SET[sc.q.k].L[sc.q.i],null);});cs.paint(o);$('#sc-3dbox').className='netbox'+fb;}
   else{$('#sc-net').innerHTML=net(o);$('#sc-net').className='netbox'+fb;}
