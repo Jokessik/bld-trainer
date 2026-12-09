@@ -68,7 +68,7 @@ svg.tap rect[data-loc]{cursor:pointer}
 .kb .ok{background:var(--ok);border-color:var(--ok);color:#05210f}
 .kb .no{background:var(--bad);border-color:var(--bad)}
 .kb .sel{border-color:var(--acc);color:var(--acc)}
-#sc-dir button{line-height:1.2;padding:4px 6px}
+#sc-dir button,#pg-mode button{line-height:1.2;padding:4px 6px}
 .kb.off{opacity:.4;pointer-events:none}
 .scene{--s:min(56vw,250px);--h:calc(var(--s) / 2);height:calc(var(--s) * 1.7);display:grid;place-items:center;perspective:1000px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
 .cube{width:var(--s);height:var(--s);position:relative;transform-style:preserve-3d;-webkit-transform-style:preserve-3d}
@@ -291,7 +291,9 @@ textarea{width:100%;height:120px;background:var(--pan);color:var(--ink);border:1
 </style>
 <section class="view" id="v-prog">
   <h2 style="margin-top:4px">Буквенная схема</h2>
-  <p class="mute" style="margin:0;font-size:14px">Процент верных ответов по каждой букве.</p>
+  <div class="seg" id="pg-mode" style="margin-top:6px"><button class="on" data-v="">Наклейка → буква</button><button data-v="r">Буква → наклейка</button><button data-v="p">Напарники</button><button data-v="k">Цвета → буква</button></div>
+  <div class="seg" id="pg-metric" style="margin-top:8px"><button class="on" data-v="acc">Точность</button><button data-v="time">Среднее время</button></div>
+  <p class="mute" id="pg-sum" style="margin:10px 0 0;font-size:14px"></p>
   <div class="lbl">Углы</div><div class="heat" id="pg-hc"></div>
   <div class="lbl">Рёбра</div><div class="heat" id="pg-he"></div>
   <p id="pg-weak" style="margin:12px 0 0"></p>
@@ -308,7 +310,7 @@ textarea{width:100%;height:120px;background:var(--pan);color:var(--ink);border:1
     <div class="row"><span class="mute" id="set-msg"></span><span><button class="ghost" id="set-reset">По умолчанию</button> <button class="btn" id="set-save">Сохранить</button></span></div>
     <div class="row"><span class="mute">Все данные (схема, статистика, попытки)</span><button class="ghost" id="set-copy">Скопировать JSON</button></div>
     <textarea id="set-out" hidden readonly></textarea>
-    <p class="mute" style="font-size:13px;margin-top:14px">Версия приложения: 2026-12-08 22:39 UTC</p>
+    <p class="mute" style="font-size:13px;margin-top:14px">Версия приложения: 2026-12-09 00:40 UTC</p>
     <div class="row"><span class="mute">Перенести данные с другого устройства или версии</span><button class="ghost" id="set-imp">Вставить JSON</button></div>
     <div id="set-impbox" hidden>
       <textarea id="set-in" placeholder="Вставь сюда скопированный JSON" style="margin-top:8px"></textarea>
@@ -442,7 +444,7 @@ let cs=null,ct=null;
 function weight(k,i,pf=''){const r=S.ls[pf+k+i];if(!r)return 2.5;const [a,w,ms]=r,good=a-w,acc=good/a,sp=good?ms/good:5000;return .4+(1-acc)*5+Math.min(sp/2500,2)+(a<4?1:0);}
 function scNext(){const ts=sc.type==='all'?['c','e']:[sc.type],p=[];
   for(const k of ts){const s=SET[k];for(let i=0;i<24;i++)if(s.piece[i]!==s.bufPiece&&!(sc.q&&sc.q.k===k&&sc.q.i===i))p.push([k,i]);}
-  let tot=0;const pf=sc.dir==='p'?'p':sc.dir==='k'?'k':'',cum=p.map(([k,i])=>tot+=weight(k,i,pf)),r=Math.random()*tot,j=Math.max(0,cum.findIndex(x=>x>=r));
+  let tot=0;const pf=sc.dir==='p'?'p':sc.dir==='k'?'k':sc.dir==='r'?'r':'',cum=p.map(([k,i])=>tot+=weight(k,i,pf)),r=Math.random()*tot,j=Math.max(0,cum.findIndex(x=>x>=r));
   sc.q={k:p[j][0],i:p[j][1],t0:performance.now()};
   if(sc.dir==='k'){const k=sc.q.k,s=SET[k],a=sc.q.i;let st,at;
     do{st=applyAlg(solvedState(),genScramble());at=s.idx[st.indexOf(s.L[a])];}while(at===a);
@@ -466,7 +468,7 @@ function scDraw(){const q=sc.q;if(!q)return;const loc=SET[q.k].L[q.i],kind=q.k==
   $('#sc-khint').hidden=!K;const kb=$('#sc-kb');kb.hidden=sc.dir==='r';kb.innerHTML=keys(m);
   $('#sc-score').textContent=sc.n?`Сейчас: ${sc.ok} из ${sc.n}`+(sc.ok?`, ${fmtS(sc.ms/sc.ok)} на ответ`:''):'Ответы сохраняются в прогресс';}
 function scAnswer(ok,pick){if(sc.lock||!sc.q)return;sc.lock=true;
-  const dt=Math.min(performance.now()-sc.q.t0,20000),key=(sc.dir==='k'?'k':'')+sc.q.k+sc.q.i,r=(S.ls[key]||[0,0,0]).slice();
+  const dt=Math.min(performance.now()-sc.q.t0,20000),key=(sc.dir==='k'?'k':sc.dir==='r'?'r':'')+sc.q.k+sc.q.i,r=(S.ls[key]||[0,0,0]).slice();
   r[0]++;if(ok)r[2]+=Math.round(dt);else r[1]++;S.ls[key]=r;sc.n++;if(ok){sc.ok++;sc.ms+=dt;}
   touch();sc.res={ok,pick};scDraw();if(!ok&&sc.view==='3d'&&sc.dir==='r'&&cs)cs.aim(SET[sc.q.k].L[sc.q.i]);setTimeout(scNext,ok?320:sc.dir==='k'?2000:(sc.view==='3d'&&sc.dir==='r'?1900:1300));}
 function scPair(j){if(sc.lock||!sc.q||sc.dir!=='p')return;const q=sc.q,mates=SET[q.k].sib[q.i];
@@ -590,14 +592,23 @@ $('#so-chips').addEventListener('click',e=>{const b=e.target.closest('[data-w]')
 /* progress */
 const tile=(a,b)=>`<div class="tile"><span>${a}</span><b>${b}</b></div>`;
 const pct=(a,b)=>b?Math.round(a/b*100)+'%':'нет данных';
+const pg={mode:'',metric:'acc'};
+const plural=(n,f)=>{const a=n%10,h=n%100;return f[a===1&&h!==11?0:a>=2&&a<=4&&(h<12||h>14)?1:2];};
 function progDraw(){
+  const pf=pg.mode,TM=pg.metric==='time',sec=r=>r[0]-r[1]?r[2]/(r[0]-r[1])/1000:null,fs=t=>(t<10?t.toFixed(1).replace('.',','):Math.round(t))+'с';
+  let ta=0,tw=0,tm=0,tn=0;
   for(const k of 'ce'){const s=SET[k];$('#pg-h'+k).innerHTML=letters().map((ch,i)=>{
     if(s.piece[i]===s.bufPiece)return `<div class="hc buf">${esc(ch)}<small>буфер</small></div>`;
-    const r=S.ls[k+i];if(!r)return `<div class="hc">${esc(ch)}<small class="mute">нет</small></div>`;
-    const acc=Math.round((r[0]-r[1])/r[0]*100);return `<div class="hc" style="background:color-mix(in srgb,#1d9a52 ${acc}%,#c93a31)">${esc(ch)}<small>${acc}%</small></div>`;}).join('');}
-  const tried=[];for(const k of 'ce')for(let i=0;i<24;i++){const r=S.ls[k+i];if(r&&r[0]>=3)tried.push([weight(k,i),k,i,r]);}
+    const r=S.ls[pf+k+i];if(!r)return `<div class="hc">${esc(ch)}<small class="mute">нет</small></div>`;
+    ta+=r[0];tw+=r[1];if(r[0]-r[1]){tm+=r[2];tn+=r[0]-r[1];}
+    const acc=Math.round((r[0]-r[1])/r[0]*100),t=sec(r);
+    if(TM){if(t===null)return `<div class="hc" style="background:#c93a31">${esc(ch)}<small>0 из ${r[0]}</small></div>`;
+      const g=Math.round(Math.max(0,Math.min(1,(8-t)/6.5))*100);return `<div class="hc" style="background:color-mix(in srgb,#1d9a52 ${g}%,#c93a31)">${esc(ch)}<small>${fs(t)}</small></div>`;}
+    return `<div class="hc" style="background:color-mix(in srgb,#1d9a52 ${acc}%,#c93a31)">${esc(ch)}<small>${acc}%</small></div>`;}).join('');}
+  $('#pg-sum').textContent=ta?`В этом режиме: ${ta} ${plural(ta,['ответ','ответа','ответов'])}, верно ${Math.round((ta-tw)/ta*100)}%, среднее время верного ответа ${tn?fs(tm/tn/1000).replace('с',' с'):'нет данных'}. ${TM?'Зелёный: быстрее 1,5 с, красный: дольше 8 с.':'Процент верных ответов по каждой букве.'}`:'В этом режиме пока нет ответов.';
+  const tried=[];for(const k of 'ce')for(let i=0;i<24;i++){const r=S.ls[pf+k+i];if(r&&r[0]>=3)tried.push([weight(k,i,pf),k,i,r]);}
   tried.sort((a,b)=>b[0]-a[0]);const w=tried.slice(0,5).filter(x=>x[0]>1.2);
-  $('#pg-weak').innerHTML=w.length?'Тренировать в первую очередь: '+w.map(([,k,i,r])=>`<b>${esc(L(i))}</b> (${k==='c'?'угол':'ребро'}, ${Math.round((r[0]-r[1])/r[0]*100)}%)`).join(', '):'<span class="mute">Слабые буквы появятся здесь после нескольких ответов на каждую.</span>';
+  $('#pg-weak').innerHTML=w.length?'Тренировать в первую очередь: '+w.map(([,k,i,r])=>`<b>${esc(L(i))}</b> (${k==='c'?'угол':'ребро'}, ${TM&&sec(r)!==null?fs(sec(r)):Math.round((r[0]-r[1])/r[0]*100)+'%'})`).join(', '):'<span class="mute">Слабые буквы появятся здесь после нескольких ответов на каждую.</span>';
   const pp=(k,pf='p')=>{let a=0,w=0;for(let i=0;i<24;i++){const r=S.ls[pf+k+i];if(r){a+=r[0];w+=r[1];}}return pct(a-w,a);};
   $('#pg-pair').innerHTML=tile('Напарники рёбер',pp('e'))+tile('Напарники углов',pp('c'))+tile('Цвета → буква, рёбра',pp('e','k'))+tile('Цвета → буква, углы',pp('c','k'));
   const T=S.tr;$('#pg-tr').innerHTML=tile('Попыток',T.n)+tile('Рёбра верно',pct(T.eo,T.ea))+tile('Углы верно',pct(T.co,T.ca))+tile('Осмотр верно',pct(T.io,T.ia))+tile('Сетапы сам',pct(S.fs.o,S.fs.a))+tile('Среднее время',T.n?fmtS(T.ms/T.n):'нет данных');
@@ -610,6 +621,7 @@ function progDraw(){
   const ent=Object.entries(cnt).sort((a,b)=>b[1]-a[1]),mx=ent.length?ent[0][1]:1;
   $('#pg-why').innerHTML=ent.length?`<div class="lbl" style="margin-top:16px">Причины DNF (всего ${dn})</div>`+ent.map(([k,n])=>`<div class="bar"><span>${esc(WHY[k]||k)}</span><i style="width:${n/mx*100}%"></i><b>${n}</b></div>`).join(''):'';
   if(document.activeElement!==$('#set-sch'))$('#set-sch').value=S.scheme;}
+seg('#pg-mode',pg,'mode',()=>progDraw());seg('#pg-metric',pg,'metric',()=>progDraw());
 $('#set-save').addEventListener('click',()=>{const v=Array.from($('#set-sch').value.replace(/\s+/g,'').toUpperCase());
   if(v.length!==24){$('#set-msg').textContent=`Нужно ровно 24 буквы, сейчас ${v.length}`;return;}
   if(new Set(v).size!==24){$('#set-msg').textContent='Буквы не должны повторяться';return;}
