@@ -62,6 +62,15 @@ svg.net{display:block;width:100%;height:auto}
 svg.net text{font:600 46px Rubik,sans-serif;text-anchor:middle;dominant-baseline:central;fill:#fff;paint-order:stroke;stroke:#000;stroke-width:10px;pointer-events:none}
 svg.tap rect[data-loc]{cursor:pointer}
 .ring{animation:pulse 1.3s ease-in-out infinite}
+.ptg{display:grid;grid-template-columns:repeat(auto-fill,minmax(10.5em,1fr));gap:8px}
+.pcard{background:var(--pan);border-radius:12px;padding:10px}
+.pcard.buf{opacity:.55}
+.pls{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.pls b{display:inline-flex;align-items:center;gap:5px;font-size:22px;font-weight:600}
+.pls i{width:14px;height:14px;border-radius:4px;display:inline-block;box-shadow:0 0 0 1px rgba(0,0,0,.5)}
+.pcard input{width:100%;margin-top:8px;font:500 16px Rubik,sans-serif;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.psug{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.psug button{min-height:32px;padding:0 10px;border-radius:16px;border:1px solid var(--line);background:none;font-size:14px;color:var(--mute)}
 .netbox.veil{position:relative}.netbox.veil>*{visibility:hidden}
 .netbox.veil::after{content:'Вспомни по буквам. Кубик покажет деталь после ответа';position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--mute);font-size:16px}
 @keyframes pulse{50%{opacity:.35}}
@@ -102,6 +111,11 @@ svg.tap rect[data-loc]{cursor:pointer}
   <div class="netbox" id="sc-3dbox" hidden><div class="scene" id="sc-3d"></div><div class="row" style="margin-top:0"><span class="mute" style="font-size:14px">Крути кубик пальцем или мышью</span><button class="ghost" id="sc-reset">Вид спереди</button></div></div>
   <div class="kb" id="sc-kb"></div>
   <div class="row"><span class="mute" id="sc-score"></span><span><button class="ghost" id="sc-pcube" hidden>Кубик: после ответа</button> <button class="ghost" id="sc-cheat" aria-pressed="false">Шпаргалка</button></span></div>
+  <div id="sc-ptab" hidden>
+    <h2 style="margin-top:22px">Таблица напарников</h2>
+    <p class="mute" style="margin:0 0 10px;font-size:15px">Каждая деталь это группа букв. Запомни группу как одно слово, тогда напарники вспоминаются сразу, без кубика в голове. Нажми на подсказку или впиши своё слово.</p>
+    <div id="pt-list"></div>
+  </div>
   <p class="mute" style="font-size:14px" id="sc-khint" hidden>Так выглядит каждый шаг трассировки: кубик перемешан, ты стоишь на выделенном месте. Записываешь букву того места, где выделенная наклейка живёт в собранном кубике. Если на выделенном месте стоит своя деталь, но перевёрнутая, ответ это её другая буква.</p>
   <p class="mute" style="font-size:14px">Буквы буферных деталей (угол ULB и ребро UR) не спрашиваются: в Old Pochmann их не запоминают. Чаще выпадают буквы, на которых ты ошибаешься или думаешь дольше.</p>
   </div>
@@ -429,7 +443,7 @@ textarea{width:100%;height:120px;background:var(--pan);color:var(--ink);border:1
     <div class="row"><span class="mute" id="set-msg"></span><span><button class="ghost" id="set-reset">По умолчанию</button> <button class="btn" id="set-save">Сохранить</button></span></div>
     <div class="row"><span class="mute">Все данные (схема, статистика, попытки)</span><button class="ghost" id="set-copy">Скопировать JSON</button></div>
     <textarea id="set-out" hidden readonly></textarea>
-    <p class="mute" style="font-size:13px;margin-top:14px">Версия приложения: 2026-12-11 11:53 UTC</p>
+    <p class="mute" style="font-size:13px;margin-top:14px">Версия приложения: 2026-12-11 11:59 UTC</p>
     <div class="row"><span class="mute">Перенести данные с другого устройства или версии</span><button class="ghost" id="set-imp">Вставить JSON</button></div>
     <div id="set-impbox" hidden>
       <textarea id="set-in" placeholder="Вставь сюда скопированный JSON" style="margin-top:8px"></textarea>
@@ -511,7 +525,7 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DEF='АБВГДЕЖЗИКЛМНОПРСТУФХЦЧШ',LSK='bld-trainer-v1';
 const COL=['#f5f4ef','#e4322b','#15a34a','#ffd31a','#ff8a1f','#2563d9'];
-const blank=()=>({v:1,scheme:DEF,ls:{},tr:{n:0,ea:0,eo:0,ca:0,co:0,ms:0,ia:0,io:0,h:[]},sv:[],fs:{a:0,o:0},ex:{n:0,ok:0,lt:0,ms:0},dl:{},img:{},stg:[],days:{},fix:{},fixm:{},best:0,upd:0});
+const blank=()=>({v:1,scheme:DEF,ls:{},tr:{n:0,ea:0,eo:0,ca:0,co:0,ms:0,ia:0,io:0,h:[]},sv:[],fs:{a:0,o:0},ex:{n:0,ok:0,lt:0,ms:0},pw:{},dl:{},img:{},stg:[],days:{},fix:{},fixm:{},best:0,upd:0});
 let S=blank();
 function adopt(d){if(!d||d.v!==1)return false;const b=blank(),x=JSON.parse(JSON.stringify(d));S=Object.assign(b,x);S.tr=Object.assign(blank().tr,x.tr||{});if(typeof S.scheme!=='string'||Array.from(S.scheme).length!==24)S.scheme=DEF;if(!Array.isArray(S.sv))S.sv=[];S.fs=Object.assign({a:0,o:0},x.fs||{});return true;}
 try{adopt(JSON.parse(localStorage.getItem(LSK)));}catch(e){}
@@ -613,7 +627,8 @@ function scDraw(){const q=sc.q;if(!q)return;const loc=SET[q.k].L[q.i],kind=q.k==
   if(P){sc.pick.forEach(j=>m[j]=sc.res?(mates.includes(j)?'ok':'no'):'sel');if(sc.res)mates.forEach(j=>m[j]='ok');}
   else if(sc.res){m[q.i]='ok';if(!sc.res.ok&&sc.res.pick!=null)m[sc.res.pick]='no';}
   $('#sc-khint').hidden=!K;const kb=$('#sc-kb');kb.hidden=sc.dir==='r';kb.innerHTML=keys(m);
-  $('#sc-score').textContent=sc.n?`Сейчас: ${sc.ok} из ${sc.n}`+(sc.ok?`, ${fmtS(sc.ms/sc.ok)} на ответ`:''):'Ответы сохраняются в прогресс';}
+  $('#sc-score').textContent=sc.n?`Сейчас: ${sc.ok} из ${sc.n}`+(sc.ok?`, ${fmtS(sc.ms/sc.ok)} на ответ`:''):'Ответы сохраняются в прогресс';
+  const pk=sc.dir+sc.type+S.scheme;if(sc.ptk!==pk){sc.ptk=pk;ptDraw();}}
 function scAnswer(ok,pick){if(sc.lock||!sc.q)return;sc.lock=true;
   const dt=Math.min(performance.now()-sc.q.t0,20000),key=(sc.dir==='k'?'k':sc.dir==='r'?'r':'')+sc.q.k+sc.q.i,r=(S.ls[key]||[0,0,0]).slice();
   r[0]++;if(ok)r[2]+=Math.round(dt);else r[1]++;S.ls[key]=r;sc.n++;if(ok){sc.ok++;sc.ms+=dt;}
@@ -633,6 +648,18 @@ $('#sc-kb').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if
 $('#sc-net').addEventListener('click',e=>{if(sc.dir!=='r')return;const r=e.target.closest('[data-loc]');if(r)scAnswer(+r.dataset.loc===SET[sc.q.k].L[sc.q.i],null);});
 $('#sc-pcube').addEventListener('click',()=>{sc.pcube=!sc.pcube;try{localStorage.setItem('bld-pcube',sc.pcube?'1':'0');}catch(e){}scDraw();});
 $('#sc-cheat').addEventListener('click',e=>{sc.cheat=!sc.cheat;e.currentTarget.setAttribute('aria-pressed',sc.cheat);e.currentTarget.textContent=sc.cheat?'Скрыть шпаргалку':'Шпаргалка';scDraw();});
+
+/* partner table: each piece as a group of letters, remembered as one word */
+const GWORDS={"АДТ": ["адвокат", "аудит"], "БОС": ["бокс", "босс"], "ВКН": ["вулкан", "викинг"], "ГЕИ": ["гений", "героиня"], "ЖМХ": ["жмых"], "ЗУШ": ["золушка", "заглушка"], "ЛРЦ": ["ларец", "лакрица"], "ПФЧ": [], "АС": ["адрес", "арест"], "БН": ["банк", "башня"], "ВИ": ["вид", "видео"], "ГД": ["год", "город"], "ЕМ": ["время", "земля"], "ЖШ": ["женьшень"], "ЗТ": ["золото", "защита"], "КР": ["круг", "кровь"], "ЛХ": ["слух"], "ОФ": ["офис", "кофе"], "ПЦ": ["птица", "принц"], "УЧ": ["учитель", "удача"]};
+function ptDraw(){const box=$('#sc-ptab');box.hidden=sc.dir!=='p';if(box.hidden)return;if(!S.pw)S.pw={};const def=S.scheme===DEF;
+  $('#pt-list').innerHTML=(sc.type==='all'?['c','e']:[sc.type]).map(k=>{const s=SET[k],seen=new Set(),cards=[];
+    for(let i=0;i<24;i++){if(seen.has(s.piece[i]))continue;seen.add(s.piece[i]);const g=[i,...s.sib[i]].sort((a,b)=>a-b),id=k+':'+g.join(','),lt=g.map(L).join(''),buf=s.piece[i]===s.bufPiece;
+      const sug=def?(GWORDS[lt]||[]):[],mine=S.pw[id]||'';
+      cards.push(`<div class="pcard${buf?' buf':''}"><div class="pls">${g.map(j=>`<b><i style="background:${COL[LOC[s.L[j]].fi]}"></i>${esc(L(j))}</b>`).join('')}${buf?'<span class="kind">буфер</span>':''}</div>`+
+        (buf?'':`<input data-pw="${id}" value="${esc(mine)}" placeholder="своё слово" autocomplete="off" aria-label="Слово для ${esc(lt)}">`+(sug.length?`<div class="psug">${sug.map(w=>`<button data-pws="${id}" data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div>`:'')) +'</div>');}
+    return `<p class="lbl">${k==='c'?'Углы':'Рёбра'}</p><div class="ptg">${cards.join('')}</div>`;}).join('');}
+$('#pt-list').addEventListener('input',e=>{const t=e.target.closest('[data-pw]');if(!t)return;if(!S.pw)S.pw={};const v=t.value.trim();if(v)S.pw[t.dataset.pw]=v;else delete S.pw[t.dataset.pw];touch();});
+$('#pt-list').addEventListener('click',e=>{const b=e.target.closest('[data-pws]');if(!b)return;if(!S.pw)S.pw={};S.pw[b.dataset.pws]=b.dataset.w;touch();const inp=$(`[data-pw="${b.dataset.pws}"]`);if(inp)inp.value=b.dataset.w;});
 
 /* tracing */
 let tv0='net';try{tv0=localStorage.getItem('bld-tr-view')||'net';}catch(e){}
@@ -898,12 +925,11 @@ function imgLine(arr){const ps=pairs(arr).split(' ').filter(Boolean);if(!ps.some
 /* today: stages and plan */
 const STAGES=[
   {id:'s1',name:'Буквы по цветам',what:'«Цвета → буква»: по цветам наклейки на размешанном кубике назвать её букву',key:'k',acc:90,min:80},
-  {id:'s2',name:'Напарники',what:'«Напарники»',key:'p',acc:98,sec:2,min:60},
   {id:'s3',name:'Цвета → буква быстро',what:'«Цвета → буква» без раздумий',key:'k',acc:98,sec:3,min:100},
   {id:'s4',name:'Трассировка',what:'трассировка с первой проверки',key:'tr',acc:80,min:10},
   {id:'s5',name:'Образы',what:'образы для 100 самых частых пар (около трети всех пар в сборках) и тренировка',key:'im',acc:90,min:60,imgs:100},
   {id:'s6',name:'Первая сборка вслепую',what:'одна успешная сборка',key:'sv',succ:1}];
-const PLAN={s1:[['k',40],['f',20]],s2:[['p',30],['k',20]],s3:[['k',40],['p',15]],s4:[['tr',5],['k',30],['ex',20]],s5:[['imn',10],['im',30],['tr',3]],s6:[['sv',2],['ex',20],['im',20]],done:[['sv',3],['ex',20],['im',20]]};
+const PLAN={s1:[['k',40],['f',20]],s3:[['k',40],['tr',3]],s4:[['tr',5],['k',30],['ex',20]],s5:[['imn',10],['im',30],['tr',3]],s6:[['sv',2],['ex',20],['im',20]],done:[['sv',3],['ex',20],['im',20]]};
 const BNAME={f:'Наклейка → буква',r:'Буква → наклейка',p:'Напарники',k:'Цвета → буква',tr:'Трассировка',sv:'Сборка с записью памяти',im:'Образы: тренировка',imn:'Новые образы',ex:'Исполнение на время'};
 const BUNIT={tr:'скрамблов',sv:'попыток',imn:'образов',ex:'букв'};
 function stCrit(g){const w=win(g.key),a=w[0],acc=a?Math.round(w[1]/a*100):0,sec=w[1]?w[2]/w[1]/1000:null,rows=[];
@@ -1202,7 +1228,7 @@ function setTab(t){if(t!=='solve'&&typeof scanClose==='function'&&!$('#scan').hi
   if(t==='trace'&&!tr.st)trNew();if(t==='solve'&&!so.st)soNew();if(t==='prog')progDraw();if(t==='alg'&&!pl.built){alGrid();showAlg(ALGS[0],false);fsNew();}
   try{localStorage.setItem('bld-tab',t);}catch(e){}window.scrollTo(0,0);}
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)setTab(b.dataset.t);});
-function refresh(){if(pl.built)alGrid();if(sc.sect==='img')imDraw();scDraw();trDraw();if(so.st&&so.ph==='idle')soDraw();soList();progDraw();}
+function refresh(){sc.ptk=null;if(pl.built)alGrid();if(sc.sect==='img')imDraw();scDraw();trDraw();if(so.st&&so.ph==='idle')soDraw();soList();progDraw();}
 document.addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea'))return;
   if(cur==='solve'&&e.code==='Space'){e.preventDefault();if(so.ph!=='done')soTap();return;}
   if(cur==='solve'&&so.mode==='rec'&&so.ph==='memo'){const ix=e.key.length===1?letters().findIndex(ch=>ch.toUpperCase()===e.key.toUpperCase()):-1;if(e.key==='Backspace'){e.preventDefault();soBack();}else if(ix>=0)soType(ix);return;}
