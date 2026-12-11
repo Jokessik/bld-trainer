@@ -135,6 +135,19 @@ svg.tap rect[data-loc]{cursor:pointer}
 .pad{width:100%;min-height:250px;border-radius:20px;border:0;background:var(--pan);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:18px;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:background .2s}
 .pad.memo{background:#2b2410}
 .pad.small{min-height:120px}
+.cam{position:relative;width:min(100%,420px);aspect-ratio:1/1;margin:0 auto;border-radius:16px;overflow:hidden;background:#000;touch-action:none}
+.cam video,.cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cgrid{position:absolute;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));border:2px solid #fff;border-radius:8px;pointer-events:none;box-shadow:0 0 0 1px #000}
+.cgrid i{border:1px solid rgba(255,255,255,.55);position:relative}
+.cgrid i::after{content:'';position:absolute;inset:30%;border:1px dashed rgba(255,255,255,.7)}
+.sfaces{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:12px}
+.sf{border:1px solid var(--line);border-radius:8px;padding:4px;background:var(--pan);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}
+.sf.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.sf i{aspect-ratio:1/1;border-radius:2px;background:#2a2d35}
+.sf small{grid-column:1/-1;font-size:11px;text-align:center;color:var(--mute);line-height:1.3}
+.pal{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}
+.pal[hidden]{display:none}
+.pal button{width:46px;height:46px;border-radius:10px;border:2px solid var(--line)}
 .pad.small b{font-size:clamp(40px,12vw,60px)}
 .mstat{font-size:14px;color:var(--mute);margin:8px 0 0}.pad.exec{background:#0f2a1b}.pad.done{cursor:default}
 .pad b{font-size:clamp(56px,17vw,92px);font-weight:600;font-variant-numeric:tabular-nums;line-height:1}
@@ -151,7 +164,25 @@ h2{font-size:21px;margin:28px 0 10px;letter-spacing:-.01em}
 </style>
 <section class="view" id="v-solve">
   <div class="seg" id="so-mode" style="margin-bottom:12px"><button class="on" data-v="mind">Память в уме</button><button data-v="rec">С записью памяти</button></div>
-  <div class="row" style="margin:0 0 6px"><span class="mute">Скрамбл (белый сверху, зелёный к себе)</span><button class="ghost" id="so-new">Новый</button></div>
+  <div id="scan" hidden>
+    <div class="row" style="margin:0 0 8px"><b id="scan-step" style="font-size:18px"></b><button class="ghost" id="scan-x">Отмена</button></div>
+    <div id="scan-cap">
+      <p id="scan-hint" style="margin:0 0 10px"></p>
+      <div class="cam" id="scan-cam"><video id="scan-vid" playsinline muted autoplay></video><canvas id="scan-img" width="600" height="600" hidden></canvas><div class="cgrid" id="scan-grid"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+      <div class="row" id="scan-photo" hidden><span class="mute" style="font-size:14px">Сдвинь сетку пальцем на грань, размер ползунком</span><input type="range" id="scan-size" min="30" max="100" value="80" aria-label="Размер сетки" style="flex:1 1 8em"></div>
+      <div class="row"><label class="ghost" style="display:inline-flex;align-items:center;cursor:pointer">Из фото<input type="file" accept="image/*" capture="environment" id="scan-file" hidden></label><button class="btn" id="scan-shot">Снять грань</button></div>
+      <div id="scan-msg"></div>
+    </div>
+    <div class="sfaces" id="scan-faces"></div>
+    <div id="scan-review" hidden>
+      <p id="scan-status" style="margin:12px 0 8px"></p>
+      <div class="netbox" id="scan-net"></div>
+      <div class="pal" id="scan-pal" hidden></div>
+      <div class="row"><button class="ghost" id="scan-again">Переснять всё</button><button class="btn" id="scan-use">Использовать этот кубик</button></div>
+    </div>
+  </div>
+  <div id="so-main">
+  <div class="row" style="margin:0 0 6px"><span class="mute">Скрамбл (белый сверху, зелёный к себе)</span><span><button class="ghost" id="so-scan">Сканировать кубик</button> <button class="ghost" id="so-new">Новый</button></span></div>
   <p class="scrbig" id="so-scr"></p>
   <button class="pad" id="so-pad"><span id="so-phase"></span><b id="so-time">0,00</b><span id="so-split"></span></button>
   <div id="so-rec" hidden>
@@ -176,6 +207,7 @@ h2{font-size:21px;margin:28px 0 10px;letter-spacing:-.01em}
   <details id="so-memo"><summary>Правильная память для этого скрамбла</summary><div id="so-memo-body"></div></details>
   <h2>Последние попытки</h2>
   <div id="so-list"></div>
+  </div>
 </section>
 
 <style>
@@ -355,7 +387,9 @@ async function connect(){sync('Подключаюсь…');let api=null;
 const OFF={U:[3,0],L:[0,3],F:[3,3],R:[6,3],B:[9,3],D:[3,6]};
 function net(o){let h='<svg viewBox="-12 -12 1224 924" class="net'+(o.tap?' tap':'')+'" role="img" aria-label="Развёртка кубика">',ring='',tx='';
   for(let i=0;i<54;i++){const l=LOC[i],[ox,oy]=OFF[l.f],x=(ox+l.c)*100,y=(oy+l.r)*100,ctr=l.r===1&&l.c===1;
-    const id=o.st?o.st[i]:i,op=(o.dim&&i!==o.hl&&!ctr&&!(o.keep&&o.keep.includes(i)))||(o.mark&&!o.mark.has(id)&&!ctr)?.26:1,col=COL[LOC[id].fi];
+    const id=o.st?o.st[i]:i,op=o.cols?1:(o.dim&&i!==o.hl&&!ctr&&!(o.keep&&o.keep.includes(i)))||(o.mark&&!o.mark.has(id)&&!ctr)?.26:1,col=o.cols?COL[o.cols[i]]:COL[LOC[id].fi];
+    if(o.bad&&o.bad.includes(i))ring+=`<rect x="${x-2}" y="${y-2}" width="104" height="104" rx="16" fill="none" stroke="#ff5b4f" stroke-width="10"/>`;
+    if(o.sel===i)ring+=`<rect x="${x-2}" y="${y-2}" width="104" height="104" rx="16" fill="none" stroke="#ffd31a" stroke-width="10"/>`;
     if(o.rings&&o.rings.includes(id))ring+=`<rect x="${x-2}" y="${y-2}" width="104" height="104" rx="16" fill="none" stroke="#000" stroke-width="18"/><rect x="${x-2}" y="${y-2}" width="104" height="104" rx="16" fill="none" stroke="#fff" stroke-width="9"/>`;
     h+=`<rect data-loc="${i}" x="${x+5}" y="${y+5}" width="90" height="90" rx="12" fill="${col}" opacity="${op}"/>`;
     if(i===o.hl)ring=`<rect x="${x-2}" y="${y-2}" width="104" height="104" rx="16" fill="none" stroke="#000" stroke-width="18"/><rect class="${o.ringCol?'':'ring'}" x="${x-2}" y="${y-2}" width="104" height="104" rx="16" fill="none" stroke="${o.ringCol||'#fff'}" stroke-width="9"/>`;}
@@ -486,10 +520,10 @@ const WHY={memo:'Забыл или перепутал память',trace:'Ош�
 let sm0='mind';try{sm0=localStorage.getItem('bld-so-mode')||'mind';}catch(e){}
 const so={mode:sm0,ph:'idle',scr:'',t0:0,t1:0,t2:0,raf:0,dnf:false,rs:new Set(),inp:{e:[],c:[]},act:'e',chk:0,chkRes:null};
 function memoHTML(st){const e=trace(st,'e'),c=trace(st,'c');return `<p>Рёбра: <b>${esc(pairs(e)||'на месте')}</b></p><p>Углы: <b>${esc(pairs(c)||'на месте')}</b></p><p class="mute">Паритет: ${e.length%2?'да':'нет'}</p>`;}
-function soNew(){cancelAnimationFrame(so.raf);so.scr=genScramble();so.ph='idle';so.dnf=false;so.rs=new Set();so.inp={e:[],c:[]};so.act='e';so.chk=0;so.chkRes=null;$('#so-memo').open=false;soDraw();}
+function soNew(){cancelAnimationFrame(so.raf);so.scr=genScramble();so.st=applyAlg(solvedState(),so.scr);so.src='gen';so.ph='idle';so.dnf=false;so.rs=new Set();so.inp={e:[],c:[]};so.act='e';so.chk=0;so.chkRes=null;$('#so-memo').open=false;soDraw();}
 function tick(){if(so.ph!=='memo'&&so.ph!=='exec')return;const t=performance.now();$('#so-time').textContent=fmt(t-so.t0);$('#so-split').textContent=so.ph==='exec'?'Запоминание '+fmt(so.t1-so.t0):'';so.raf=requestAnimationFrame(tick);}
 function soTap(){const t=performance.now();if(so.ph==='idle'){so.ph='memo';so.t0=t;tick();}else if(so.ph==='memo'){so.ph='exec';so.t1=t;}else if(so.ph==='exec'){so.ph='done';so.t2=t;cancelAnimationFrame(so.raf);}soDraw();}
-function soDraw(){$('#so-scr').textContent=so.scr;const p=$('#so-pad');p.className='pad '+so.ph;
+function soDraw(){$('#so-scr').textContent=so.src==='scan'?'Отсканированный кубик: просто начинай запоминание':so.scr;const p=$('#so-pad');p.className='pad '+so.ph;
   $('#so-phase').textContent={idle:'Накрути скрамбл и нажми сюда, чтобы начать запоминание',memo:'Запоминание. Нажми, когда наденешь повязку',exec:'Исполнение. Нажми, когда закончишь',done:'Попытка закончена'}[so.ph];
   if(so.ph==='idle'){$('#so-time').textContent='0,00';$('#so-split').textContent='Пробел на клавиатуре тоже работает';}
   if(so.ph==='done'){$('#so-time').textContent=fmt(so.t2-so.t0);$('#so-split').textContent=`Запоминание ${fmt(so.t1-so.t0)}, исполнение ${fmt(so.t2-so.t1)}`;}
@@ -503,7 +537,7 @@ function soDraw(){$('#so-scr').textContent=so.scr;const p=$('#so-pad');p.classNa
     $('#so-kb').innerHTML=keys({});
     const cr=so.chkRes;$('#so-chkres').innerHTML=cr?`<div class="res"><p class="${cr.e?'okc':'badc'}">Рёбра: ${cr.e?'верно':'есть ошибка'}</p><p class="${cr.c?'okc':'badc'}">Углы: ${cr.c?'верно':'есть ошибка'}</p><p class="mute">Проверок: ${so.chk}. Правильный ответ покажу после попытки.</p></div>`:'';}
   let rv='';
-  if(rec&&so.ph==='done'){const st=applyAlg(solvedState(),so.scr);rv='<div class="res"><h3 style="margin-top:0">Твоя память</h3>';
+  if(rec&&so.ph==='done'){const st=so.st;rv='<div class="res"><h3 style="margin-top:0">Твоя память</h3>';
     for(const k of ['e','c']){const ok=verify(st,k,so.inp[k]),ref=trace(st,k),name=k==='e'?'Рёбра':'Углы';
       rv+=`<p><b class="${ok?'okc':'badc'}">${name}: ${ok?'верно':'с ошибкой'}</b> <span style="white-space:nowrap">${esc(pairs(so.inp[k])||'пусто')}</span></p>`;
       if(!ok){const j=ref.findIndex((v,n)=>so.inp[k][n]!==v);rv+=`<p class="mute">Эталон: ${esc(pairs(ref)||'всё на месте')}. Расхождение с <span style="white-space:nowrap">${Math.floor((j<0?ref.length:j)/2)+1}-й</span> пары.</p>`;}}
@@ -513,9 +547,9 @@ function soDraw(){$('#so-scr').textContent=so.scr;const p=$('#so-pad');p.classNa
   $('#so-memo').hidden=so.ph!=='done';
   $('#so-after').hidden=so.ph!=='done';$('#so-why').hidden=!so.dnf;
   $('#so-chips').innerHTML=Object.entries(WHY).map(([k,v])=>`<button class="chip${so.rs.has(k)?' on':''}" data-w="${k}" aria-pressed="${so.rs.has(k)}">${v}</button>`).join('');
-  $('#so-memo-body').innerHTML=memoHTML(applyAlg(solvedState(),so.scr));}
-function soSave(ok){const v={d:Date.now(),s:so.scr,m:Math.round(so.t1-so.t0),x:Math.round(so.t2-so.t1),ok,r:ok?[]:[...so.rs]};
-  if(so.mode==='rec'){const st=applyAlg(solvedState(),so.scr);v.md='rec';v.me=so.inp.e.slice();v.mc=so.inp.c.slice();v.mo=verify(st,'e',so.inp.e)&&verify(st,'c',so.inp.c);v.ck=so.chk;}
+  $('#so-memo-body').innerHTML=memoHTML(so.st);}
+function soSave(ok){const v={d:Date.now(),s:so.src==='scan'?'скан':so.scr,m:Math.round(so.t1-so.t0),x:Math.round(so.t2-so.t1),ok,r:ok?[]:[...so.rs]};
+  if(so.mode==='rec'){const st=so.st;v.md='rec';v.me=so.inp.e.slice();v.mc=so.inp.c.slice();v.mo=verify(st,'e',so.inp.e)&&verify(st,'c',so.inp.c);v.ck=so.chk;}
   S.sv.unshift(v);S.sv=S.sv.slice(0,300);touch();soNew();soList();progDraw();}
 function soList(){const a=S.sv.slice(0,8);$('#so-list').innerHTML=a.length?a.map(v=>`<div class="sl"><span>${esc(new Date(v.d).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</span><b>${fmt(v.m+v.x)}</b><b class="${v.ok?'okc':'badc'}">${v.ok?'Успех':'DNF'}</b><span class="sub">${v.md==='rec'?(v.mo?'С записью, память верна. ':'С записью, память с ошибкой. '):''}Запоминание ${fmt(v.m)}, исполнение ${fmt(v.x)}${v.r&&v.r.length?'. '+esc(v.r.map(k=>WHY[k]||k).join(', ')):''}</span></div>`).join(''):'<p class="mute">Пока попыток нет. Первая сборка вслепую обычно занимает несколько минут, это нормально.</p>';}
 $('#so-pad').addEventListener('click',()=>{if(so.ph==='done'||(so.mode==='rec'&&so.ph==='memo'))return;soTap();});
@@ -526,14 +560,87 @@ function soBack(){if(so.ph!=='memo'||so.mode!=='rec')return;so.inp[so.act].pop()
 $('#so-kb').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)soType(+b.dataset.k);});
 $$('#so-rec .slot').forEach(b=>b.addEventListener('click',()=>{so.act=b.dataset.k;soDraw();}));
 $('#so-del').addEventListener('click',soBack);
-$('#so-chk').addEventListener('click',()=>{const st=applyAlg(solvedState(),so.scr);so.chk++;so.chkRes={e:verify(st,'e',so.inp.e),c:verify(st,'c',so.inp.c)};soDraw();});
+$('#so-chk').addEventListener('click',()=>{const st=so.st;so.chk++;so.chkRes={e:verify(st,'e',so.inp.e),c:verify(st,'c',so.inp.c)};soDraw();});
 $('#so-blind').addEventListener('click',()=>{if(so.ph==='memo')soTap();});
 $('#so-new').addEventListener('click',soNew);
 $('#so-ok').addEventListener('click',()=>soSave(true));
-$('#so-dnf').addEventListener('click',()=>{so.dnf=true;if(so.mode==='rec'){const st=applyAlg(solvedState(),so.scr);if(!(verify(st,'e',so.inp.e)&&verify(st,'c',so.inp.c)))so.rs.add('trace');}soDraw();});
+$('#so-dnf').addEventListener('click',()=>{so.dnf=true;if(so.mode==='rec'){const st=so.st;if(!(verify(st,'e',so.inp.e)&&verify(st,'c',so.inp.c)))so.rs.add('trace');}soDraw();});
 $('#so-cancel').addEventListener('click',soNew);
 $('#so-savednf').addEventListener('click',()=>soSave(false));
 $('#so-chips').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;const k=b.dataset.w;so.rs.has(k)?so.rs.delete(k):so.rs.add(k);soDraw();});
+
+/* cube scanner */
+const SCAN=[['U','Белый центр к камере, синий центр сверху'],['F','Зелёный центр к камере, белый сверху'],['R','Красный центр к камере, белый сверху'],['B','Синий центр к камере, белый сверху'],['L','Оранжевый центр к камере, белый сверху'],['D','Жёлтый центр к камере, зелёный сверху']];
+const CNAME=['белый','красный','зелёный','жёлтый','оранжевый','синий'];
+const REF=[[235,235,230],[200,35,35],[25,155,75],[235,205,35],[250,120,25],[30,85,200]];
+const sc2={step:0,smp:new Array(54).fill(null),rgb:new Array(54).fill(null),stream:null,photo:false,g:{x:10,y:10,s:80},fc:null,sel:-1,pend:null};
+function lab(r,g,b){const f=c=>{c/=255;return c>.04045?((c+.055)/1.055)**2.4:c/12.92;};const R=f(r),G=f(g),B=f(b);
+  let X=(R*.4124+G*.3576+B*.1805)/.95047,Y=R*.2126+G*.7152+B*.0722,Z=(R*.0193+G*.1192+B*.9505)/1.08883;const h=t=>t>.008856?Math.cbrt(t):7.787*t+16/116;
+  X=h(X);Y=h(Y);Z=h(Z);return [116*Y-16,500*(X-Y),200*(Y-Z)];}
+const dE=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+function hungarian(a){const n=a.length,INF=1e18,u=new Array(n+1).fill(0),v=new Array(n+1).fill(0),p=new Array(n+1).fill(0),way=new Array(n+1).fill(0);
+  for(let i=1;i<=n;i++){p[0]=i;let j0=0;const minv=new Array(n+1).fill(INF),used=new Array(n+1).fill(false);
+    do{used[j0]=true;const i0=p[j0];let d=INF,j1=0;for(let j=1;j<=n;j++)if(!used[j]){const cur=a[i0-1][j-1]-u[i0]-v[j];if(cur<minv[j]){minv[j]=cur;way[j]=j0;}if(minv[j]<d){d=minv[j];j1=j;}}
+      for(let j=0;j<=n;j++)if(used[j]){u[p[j]]+=d;v[j]-=d;}else minv[j]-=d;j0=j1;}while(p[j0]!==0);
+    do{const j1=way[j0];p[j0]=p[j1];j0=j1;}while(j0);}
+  const ans=new Array(n);for(let j=1;j<=n;j++)ans[p[j]-1]=j-1;return ans;}
+function classify(){let pr=[0,1,2,3,4,5].map(f=>sc2.smp[f*9+4]);let fc=null;
+  for(let it=0;it<3;it++){const cost=[];for(let i=0;i<54;i++){const row=[];const ctr=i%9===4;for(let j=0;j<54;j++){const k=Math.floor(j/9);row.push(ctr?(k===Math.floor(i/9)?0:1e6):dE(sc2.smp[i],pr[k]));}cost.push(row);}
+    const as=hungarian(cost);fc=as.map(j=>Math.floor(j/9));
+    pr=[0,1,2,3,4,5].map(k=>{const m=[0,0,0];let n=0;fc.forEach((c,i)=>{if(c===k){m[0]+=sc2.smp[i][0];m[1]+=sc2.smp[i][1];m[2]+=sc2.smp[i][2];n++;}});return m.map(x=>x/n);});}
+  return fc;}
+function scanState(fc){const grp={};LOC.forEach((l,i)=>{const k=l.p.join();(grp[k]=grp[k]||[]).push(i);});const st=solvedState(),used=new Set(),bad=[];
+  const cnt=[0,0,0,0,0,0];fc.forEach(c=>cnt[c]++);if(cnt.some(c=>c!==9))return {ok:false,bad:[],msg:'Каждого цвета должно быть ровно 9 наклеек: '+cnt.map((c,k)=>CNAME[k]+' '+c).filter((_,k)=>cnt[k]!==9).join(', ')+'.'};
+  for(const k in grp){const g=grp[k];if(g.length<2)continue;const want=g.map(i=>fc[i]).sort().join();
+    const home=Object.keys(grp).find(h=>grp[h].length===g.length&&!used.has(h)&&grp[h].map(i=>LOC[i].fi).sort().join()===want);
+    if(!home){bad.push(...g);continue;}used.add(home);g.forEach(i=>{st[i]=grp[home].find(j=>LOC[j].fi===fc[i]);});}
+  if(bad.length)return {ok:false,bad,msg:'Детали в красных рамках не существуют или повторяются. Если рамка одна-две, нажми на наклейку и выбери правильный цвет. Если рамок много, скорее всего грань снята повёрнутой: нажми на её превью сверху и пересними.'};
+  const e=trace(st,'e'),c=trace(st,'c');
+  if(!verify(st,'e',e)||!verify(st,'c',c)||e.length%2!==c.length%2)return {ok:false,bad:[],msg:'Такой кубик собрать нельзя: скорее всего, одна грань снята повёрнутой или перепутаны цвета у одной детали. Проверь по развёртке или пересними грань.'};
+  return {ok:true,st,bad:[],msg:'Кубик распознан. Сверь развёртку со своим кубиком: если где-то цвет не тот, нажми на наклейку и исправь.'};}
+function camStop(){if(sc2.stream){sc2.stream.getTracks().forEach(t=>t.stop());sc2.stream=null;}}
+async function camStart(){sc2.photo=false;$('#scan-img').hidden=true;$('#scan-vid').hidden=false;$('#scan-photo').hidden=true;gridPos();
+  try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw 0;sc2.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:1280}},audio:false});
+    const v=$('#scan-vid');v.srcObject=sc2.stream;await v.play().catch(()=>{});$('#scan-shot').disabled=false;}
+  catch(e){$('#scan-vid').hidden=true;$('#scan-shot').disabled=true;$('#scan-msg').innerHTML='<p class="mute">Камера здесь недоступна. Нажми «Из фото» и сфотографируй грань. В веб-приложении с экрана «Домой» работает и живая камера.</p>';}}
+function gridPos(){const g=sc2.photo?sc2.g:{x:10,y:10,s:80},el=$('#scan-grid');el.style.left=g.x+'%';el.style.top=g.y+'%';el.style.width=g.s+'%';el.style.height=g.s+'%';}
+function scanOpen(){sc2.step=0;sc2.smp.fill(null);sc2.rgb.fill(null);sc2.fc=null;sc2.sel=-1;sc2.pend=null;$('#so-main').hidden=true;$('#scan').hidden=false;$('#scan-cap').hidden=false;$('#scan-review').hidden=true;$('#scan-msg').innerHTML='';scanDraw();camStart();}
+function scanClose(){camStop();$('#scan').hidden=true;$('#so-main').hidden=false;}
+function scanDraw(){const [f,h]=SCAN[sc2.step]||['',''];$('#scan-step').textContent=sc2.fc?'Проверка':`Грань ${sc2.step+1} из 6`;$('#scan-hint').textContent=h+'. Совмести грань с сеткой.';
+  $('#scan-faces').innerHTML=SCAN.map(([F],n)=>{const fi=FACES.indexOf(F);return `<button class="sf${n===sc2.step&&!sc2.fc?' on':''}" data-sf="${n}" aria-label="Грань ${n+1}">`+[0,1,2,3,4,5,6,7,8].map(j=>{const c=sc2.rgb[fi*9+j];return `<i style="${c?`background:rgb(${c.join(',')})`:''}"></i>`;}).join('')+`<small>${['бел','кр','зел','жёл','ор','син'][fi]}</small></button>`;}).join('');}
+function sample(src,w,h){const cv=document.createElement('canvas'),N=300;cv.width=cv.height=N;const cx=cv.getContext('2d',{willReadFrequently:true});const m=Math.min(w,h);cx.drawImage(src,(w-m)/2,(h-m)/2,m,m,0,0,N,N);
+  const g=sc2.photo?sc2.g:{x:10,y:10,s:80},out=[];
+  for(let r=0;r<3;r++)for(let c=0;c<3;c++){const cs=g.s/3,x0=(g.x+cs*(c+.3))/100*N,y0=(g.y+cs*(r+.3))/100*N,sz=cs*.4/100*N;
+    const d=cx.getImageData(Math.round(x0),Math.round(y0),Math.max(1,Math.round(sz)),Math.max(1,Math.round(sz))).data,R=[],G=[],B=[];
+    for(let k=0;k<d.length;k+=4){R.push(d[k]);G.push(d[k+1]);B.push(d[k+2]);}const med=a=>{a.sort((p,q)=>p-q);return a[a.length>>1];};out.push([med(R),med(G),med(B)]);}
+  return out;}
+function scanCapture(){let cells;if(sc2.photo){const cv=$('#scan-img');cells=sample(cv,cv.width,cv.height);}else{const v=$('#scan-vid');if(!v.videoWidth)return;cells=sample(v,v.videoWidth,v.videoHeight);}
+  const fi=FACES.indexOf(SCAN[sc2.step][0]),ctr=lab(...cells[4]),near=REF.map(c=>dE(lab(...c),ctr)).reduce((b,d,k,a)=>d<a[b]?k:b,0);
+  if(near!==fi&&!(near===1&&fi===4)&&!(near===4&&fi===1)){sc2.pend=cells;$('#scan-msg').innerHTML=`<div class="res"><p class="badc">Центр похож на ${CNAME[near]}, а нужен ${CNAME[fi]}. Не та грань?</p><div class="row"><button class="ghost" data-sk="keep">Оставить как есть</button></div></div>`;return;}
+  scanStore(cells);}
+function scanStore(cells){const fi=FACES.indexOf(SCAN[sc2.step][0]);cells.forEach((c,j)=>{sc2.rgb[fi*9+j]=c;sc2.smp[fi*9+j]=lab(...c);});sc2.pend=null;$('#scan-msg').innerHTML='';
+  const next=SCAN.findIndex(([F],n)=>n>sc2.step&&!sc2.smp[FACES.indexOf(F)*9])  ,any=SCAN.findIndex(([F])=>!sc2.smp[FACES.indexOf(F)*9]);
+  if(any<0){camStop();sc2.fc=classify();scanReview();}else{sc2.step=next>=0?next:any;scanDraw();}}
+function scanReview(){$('#scan-cap').hidden=true;$('#scan-review').hidden=false;const r=scanState(sc2.fc);sc2.res=r;scanDraw();
+  $('#scan-status').innerHTML=`<span class="${r.ok?'okc':'badc'}">${r.msg}</span>`;
+  $('#scan-net').innerHTML=net({cols:sc2.fc,hl:-1,bad:r.bad,sel:sc2.sel,tap:true});$('#scan-use').disabled=!r.ok;
+  const pal=$('#scan-pal');pal.hidden=sc2.sel<0;pal.innerHTML=[0,1,2,3,4,5].map(k=>`<button data-pc="${k}" style="background:${COL[k]}" aria-label="${CNAME[k]}"></button>`).join('');}
+$('#so-scan').addEventListener('click',scanOpen);$('#scan-x').addEventListener('click',scanClose);
+$('#scan-shot').addEventListener('click',scanCapture);
+$('#scan-msg').addEventListener('click',e=>{if(e.target.closest('[data-sk]')&&sc2.pend)scanStore(sc2.pend);});
+$('#scan-faces').addEventListener('click',e=>{const b=e.target.closest('[data-sf]');if(!b)return;sc2.step=+b.dataset.sf;if(sc2.fc){sc2.fc=null;$('#scan-cap').hidden=false;$('#scan-review').hidden=true;camStart();}scanDraw();});
+$('#scan-file').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>{const cv=$('#scan-img'),cx=cv.getContext('2d'),m=Math.min(img.width,img.height);
+    cx.drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,600,600);URL.revokeObjectURL(img.src);camStop();sc2.photo=true;cv.hidden=false;$('#scan-vid').hidden=true;$('#scan-photo').hidden=false;$('#scan-shot').disabled=false;$('#scan-msg').innerHTML='';gridPos();};
+  img.src=URL.createObjectURL(f);e.target.value='';});
+$('#scan-size').addEventListener('input',e=>{const s=+e.target.value,g=sc2.g;g.s=s;g.x=Math.min(g.x,100-s);g.y=Math.min(g.y,100-s);gridPos();});
+{let dr=null;const cam=$('#scan-cam');
+  cam.addEventListener('pointerdown',e=>{if(!sc2.photo)return;const r=cam.getBoundingClientRect();dr={x:e.clientX,y:e.clientY,gx:sc2.g.x,gy:sc2.g.y,w:r.width};try{cam.setPointerCapture(e.pointerId);}catch(_){}});
+  cam.addEventListener('pointermove',e=>{if(!dr)return;const g=sc2.g;g.x=Math.max(0,Math.min(100-g.s,dr.gx+(e.clientX-dr.x)/dr.w*100));g.y=Math.max(0,Math.min(100-g.s,dr.gy+(e.clientY-dr.y)/dr.w*100));gridPos();});
+  cam.addEventListener('pointerup',()=>{dr=null;});cam.addEventListener('pointercancel',()=>{dr=null;});}
+$('#scan-net').addEventListener('click',e=>{const r=e.target.closest('[data-loc]');if(!r)return;const i=+r.dataset.loc;if(i%9===4)return;sc2.sel=sc2.sel===i?-1:i;scanReview();});
+$('#scan-pal').addEventListener('click',e=>{const b=e.target.closest('[data-pc]');if(!b||sc2.sel<0)return;sc2.fc[sc2.sel]=+b.dataset.pc;sc2.sel=-1;scanReview();});
+$('#scan-again').addEventListener('click',()=>{scanClose();scanOpen();});
+$('#scan-use').addEventListener('click',()=>{if(!sc2.res||!sc2.res.ok)return;cancelAnimationFrame(so.raf);so.st=sc2.res.st;so.scr='';so.src='scan';so.ph='idle';so.dnf=false;so.rs=new Set();so.inp={e:[],c:[]};so.act='e';so.chk=0;so.chkRes=null;$('#so-memo').open=false;scanClose();soDraw();});
 
 /* progress */
 const tile=(a,b)=>`<div class="tile"><span>${a}</span><b>${b}</b></div>`;
@@ -720,12 +827,12 @@ $('#fs-res').addEventListener('click',e=>{const b=e.target.closest('[data-fs]');
 
 /* tabs and keys */
 let cur='scheme';
-function setTab(t){if(!['scheme','trace','solve','alg','prog'].includes(t))t='scheme';cur=t;
+function setTab(t){if(t!=='solve'&&typeof scanClose==='function'&&!$('#scan').hidden)scanClose();if(!['scheme','trace','solve','alg','prog'].includes(t))t='scheme';cur=t;
   $$('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+t));$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
-  if(t==='trace'&&!tr.st)trNew();if(t==='solve'&&!so.scr)soNew();if(t==='prog')progDraw();if(t==='alg'&&!pl.built){alGrid();showAlg(ALGS[0],false);fsNew();}
+  if(t==='trace'&&!tr.st)trNew();if(t==='solve'&&!so.st)soNew();if(t==='prog')progDraw();if(t==='alg'&&!pl.built){alGrid();showAlg(ALGS[0],false);fsNew();}
   try{localStorage.setItem('bld-tab',t);}catch(e){}window.scrollTo(0,0);}
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)setTab(b.dataset.t);});
-function refresh(){if(pl.built)alGrid();scDraw();trDraw();if(so.scr&&so.ph==='idle')soDraw();soList();progDraw();}
+function refresh(){if(pl.built)alGrid();scDraw();trDraw();if(so.st&&so.ph==='idle')soDraw();soList();progDraw();}
 document.addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea'))return;
   if(cur==='solve'&&e.code==='Space'){e.preventDefault();if(so.ph!=='done')soTap();return;}
   if(cur==='solve'&&so.mode==='rec'&&so.ph==='memo'){const ix=e.key.length===1?letters().findIndex(ch=>ch.toUpperCase()===e.key.toUpperCase()):-1;if(e.key==='Backspace'){e.preventDefault();soBack();}else if(ix>=0)soType(ix);return;}
