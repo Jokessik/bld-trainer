@@ -448,7 +448,7 @@ textarea{width:100%;height:120px;background:var(--pan);color:var(--ink);border:1
     <label class="lbl" for="set-sch" style="display:block">Буквенная схема: 24 буквы по порядку Speffz (грани U, L, F, R, B, D; на каждой по часовой стрелке от левого верхнего угла и от верхнего ребра)</label>
     <input id="set-sch" autocomplete="off" autocapitalize="characters" spellcheck="false">
     <div class="row"><span class="mute" id="set-msg"></span><span><button class="ghost" id="set-reset">По умолчанию</button> <button class="btn" id="set-save">Сохранить</button></span></div>
-    <div class="row"><span class="mute" style="flex:1 1 12em">Телефон как кубик: поворачиваешь телефон, и 3D-кубики поворачиваются в ту же сторону, но сильнее. Примерно 30° показывают боковую грань, около 55° заднюю. Вернул телефон, и кубик вернулся. Медленный уход датчика и дрожь руки не учитываются, «Вид спереди» заново выставляет прямое положение.</span><button class="ghost" id="set-tilt" aria-pressed="false">Наклон: выкл</button></div>
+    <div class="row"><span class="mute" style="flex:1 1 12em">Наклон телефона поворачивает 3D-кубики: верх к себе или от себя поворачивает кубик вверх или вниз, наклон вбок, как руль, показывает боковые грани, около 55° заднюю. Ходьба и повороты корпусом не учитываются. Вернул телефон, и кубик вернулся. Медленный уход датчика и дрожь руки не учитываются, «Вид спереди» заново выставляет прямое положение.</span><button class="ghost" id="set-tilt" aria-pressed="false">Наклон: выкл</button></div>
     <p class="mute" id="set-tiltmsg" style="font-size:14px;margin:6px 0 0" hidden></p>
     <div class="row"><span class="mute">Все данные (схема, статистика, попытки)</span><button class="ghost" id="set-copy">Скопировать JSON</button></div>
     <textarea id="set-out" hidden readonly></textarea>
@@ -536,21 +536,28 @@ function seg(id,obj,key,cb){$(id).addEventListener('click',e=>{const b=e.target.
 const Q={mul:(a,b)=>[a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3],a[0]*b[1]+a[1]*b[0]+a[2]*b[3]-a[3]*b[2],a[0]*b[2]-a[1]*b[3]+a[2]*b[0]+a[3]*b[1],a[0]*b[3]+a[1]*b[2]-a[2]*b[1]+a[3]*b[0]],
   conj:a=>[a[0],-a[1],-a[2],-a[3]],ax:(i,deg)=>{const h=deg*Math.PI/360,q=[Math.cos(h),0,0,0];q[i]=Math.sin(h);return q;},
   norm:a=>{const l=Math.hypot(...a)||1;return a.map(v=>v/l);}};
+let PSX=1,PSY=-1;
 const Tilt={gain:2,on:false,q0:null,qt:[1,0,0,0],qc:[1,0,0,0],css:'',subs:new Set(),seen:false,raf:0,
-  zero(){this.q0=null;this.f=null;},
+  zero(){this.g0=null;this.f=null;},
   tick(){let t=this.qt;if(t[0]*this.qc[0]+t[1]*this.qc[1]+t[2]*this.qc[2]+t[3]*this.qc[3]<0)t=t.map(v=>-v);
     this.qc=t;const [w,x,y,z]=this.qc;
     /* rotation matrix in phone axes (x right, y up, z towards you), then flipped to CSS axes (y down) */
     const R=[[1-2*(y*y+z*z),2*(x*y-w*z),2*(x*z+w*y)],[2*(x*y+w*z),1-2*(x*x+z*z),2*(y*z-w*x)],[2*(x*z-w*y),2*(y*z+w*x),1-2*(x*x+y*y)]],sg=[1,-1,1],M=(r,c)=>(R[r][c]*sg[r]*sg[c]).toFixed(5);
     this.css=Math.abs(w)>.99999?'':`matrix3d(${M(0,0)},${M(1,0)},${M(2,0)},0,${M(0,1)},${M(1,1)},${M(2,1)},0,${M(0,2)},${M(1,2)},${M(2,2)},0,0,0,0,1) `;
     this.subs.forEach(f=>f());this.raf=0;},
-  onEv(e){if(!this.on||e.beta==null)return;this.seen=true;
-    let q=Q.mul(Q.mul(Q.ax(3,e.alpha||0),Q.ax(1,e.beta)),Q.ax(2,e.gamma||0));
+  onEv(e){if(!this.on||e.beta==null)return;this.seen=true;this.useQ(Q.mul(Q.mul(Q.ax(3,e.alpha||0),Q.ax(1,e.beta)),Q.ax(2,e.gamma||0)));},
+  /* only the tilt against gravity counts: walking, turning your body or the compass drifting change nothing.
+     Tilting the top towards or away from you turns the cube up or down; leaning the phone left or right
+     (like a steering wheel, or sideways when it lies flat) turns the cube to show its side and back faces */
+  useQ(q){const rot=(r,v)=>Q.mul(Q.mul(r,[0,...v]),Q.conj(r)).slice(1),g=rot(Q.conj(q),[0,0,-1]);
     const now=performance.now(),dt=this.tp?Math.min(.2,(now-this.tp)/1000):0;this.tp=now;
-    if(!this.q0)this.q0=q;else{let a=q;const dd=a[0]*this.q0[0]+a[1]*this.q0[1]+a[2]*this.q0[2]+a[3]*this.q0[3];if(dd<0)a=a.map(v=>-v);
+    /* pitch: top of the phone towards or away from you; lean: sideways like a steering wheel (or sideways when flat) */
+    const pit=Math.atan2(g[2],-g[1]),lean=Math.atan2(g[0],Math.hypot(g[1],g[2]));
+    if(!this.g0)this.g0=[pit,lean];else{let dp=pit-this.g0[0];dp=Math.atan2(Math.sin(dp),Math.cos(dp));const dev=Math.hypot(dp,lean-this.g0[1])*180/Math.PI;
       /* only small deviations are pulled back; while you deliberately look at another face the straight position stays put */
-      const dev=2*Math.acos(Math.min(1,Math.abs(dd)))*180/Math.PI;if(dev<12){const k=1-Math.exp(-dt/3);this.q0=Q.norm(this.q0.map((v,i)=>v+(a[i]-v)*k));}}
-    let d=Q.mul(Q.conj(this.q0),q);if(d[0]<0)d=d.map(v=>-v);
+      if(dev<12){const k=1-Math.exp(-dt/3);this.g0=[this.g0[0]+dp*k,this.g0[1]+(lean-this.g0[1])*k];}}
+    let dp=pit-this.g0[0];dp=Math.atan2(Math.sin(dp),Math.cos(dp));const cv=[PSX*dp,PSY*(lean-this.g0[1]),0],ca=Math.hypot(...cv);
+    let d=ca>1e-9?[Math.cos(ca/2),...cv.map(x=>x/ca*Math.sin(ca/2))]:[1,0,0,0];
     /* sensor noise filter (One Euro): strong smoothing while the phone is almost still, almost none during a fast turn,
        so the cube neither shakes nor lags */
     {const w0=Math.min(1,d[0]),a0=2*Math.acos(w0),s1=Math.sin(a0/2)||1,rv=a0>1e-6?d.slice(1).map(v=>v/s1*a0*180/Math.PI):[0,0,0];
@@ -1275,7 +1282,7 @@ function exBuild(){const n=+ex.len/2;if(ex.type!=='all')return mirror(exHalf(ex.
 const exHow=(k,i)=>{const su=SETUP[k][i],nm=k==='e'?'T-perm':'Y-perm';return su?`${su} · ${nm} · ${invAlg(su)}`:`${nm}, без сетапа`;};
 function exTick(){if(ex.ph!=='run')return;const e=$('#ex-clock');if(e)e.textContent=fmt(performance.now()-ex.t0);ex.raf=requestAnimationFrame(exTick);}
 let evc=null;
-window.__bld={get tilt(){return Tilt;},get ex(){return ex;},get evc(){return evc;},applyAlg,solvedState,LOC,COL};
+window.__bld={get tilt(){return Tilt;},Q,get ex(){return ex;},get evc(){return evc;},applyAlg,solvedState,LOC,COL};
 const exSetupOk=(k,i,mv)=>{const s=SET[k],sw=s.L[k==='e'?3:15],st=applyAlg(solvedState(),mv.join(' '));return st[sw]===s.L[i]&&locsAt(LOC[s.L[s.buf]].p).every(x=>st[x]===x)&&SIDE[k].every(p=>locsAt(p).every(x=>st[x]===x));};
 function evDraw(sync=true){const V=ex.cube==='virt'&&ex.ph==='run';$('#ex-virt').hidden=!V;$('#ex-pad').hidden=V;if(!V)return;
   const [k,i]=ex.seq[ex.pos],nx=ex.seq[ex.pos+1],show=ex.hint||ex.help.includes(ex.pos);
