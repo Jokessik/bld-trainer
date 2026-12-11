@@ -79,6 +79,8 @@ async def main():
         check('Шаг 1' in await pg.inner_text('.pvcap'),'path viewer shows the first step')
         await pg.click('[data-pv="end"]')
         check('на местах' in await pg.inner_text('.pvcap'),'reference path ends with everything solved')
+        await pg.click('#pv-v [data-v="3d"]');await pg.wait_for_timeout(150)
+        check(await pg.evaluate("document.querySelectorAll('#pv-ov > path').length")>3,'path arrows drawn on the 3D cube')
         check(not errs,'no JS errors '+str(errs))
         await b.close()
 asyncio.run(main())
