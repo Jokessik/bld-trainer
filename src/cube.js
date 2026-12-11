@@ -37,6 +37,15 @@ function trace(st,k){const s=SET[k],seen=new Set([s.bufPiece]),memo=[];let cur=s
 function verify(st,k,memo){const s=SET[k];st=st.slice();const bo=s.orbit(s.buf);
  for(const t of memo){if(s.piece[t]===s.bufPiece)return false;const to=s.orbit(t);for(let m=0;m<bo.length;m++){const a=s.L[bo[m]],b=s.L[to[m]];[st[a],st[b]]=[st[b],st[a]];}}
  return s.L.every(loc=>st[loc]===loc);}
+/* one memo letter: swap the buffer piece with the target piece, as the solve does */
+function swapStep(st,k,t){const s=SET[k],bo=s.orbit(s.buf),to=s.orbit(t);st=st.slice();for(let m=0;m<bo.length;m++){const a=s.L[bo[m]],b=s.L[to[m]];[st[a],st[b]]=[st[b],st[a]];}return st;}
+/* first wrong letter: every correct letter shortens the remaining memo by exactly one */
+function firstBad(st,k,memo){const s=SET[k];let o=trace(st,k).length;
+ for(let j=0;j<memo.length;j++){const t=memo[j],h=st[s.L[s.buf]],x=s.idx[h],exp=s.piece[x]===s.bufPiece?-1:x;
+  if(o===0)return {j,left:0,exp,extra:true};
+  if(s.piece[t]===s.bufPiece)return {j,left:o,exp};
+  const n=swapStep(st,k,t),o2=trace(n,k).length;if(o2!==o-1)return {j,left:o,exp};st=n;o=o2;}
+ return {j:-1,left:o,exp:-1};}
 /* whole-cube rotations: bring a cube with displaced centres back to white on top, green in front */
 MDEF.x=[NORM.R,()=>true];MDEF.y=[NORM.U,()=>true];MDEF.z=[NORM.F,()=>true];
 for(const m of 'xyz'){const [n,pr]=MDEF[m],P=[];for(let i=0;i<54;i++){const L=LOC[i];P[i]=KEY[rotCW(L.p,n).concat(rotCW(L.n,n)).join()];}PERM[m]=P;}

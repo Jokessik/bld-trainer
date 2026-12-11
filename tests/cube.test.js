@@ -1,7 +1,7 @@
 // Проверки логики приложения: node tests/cube.test.js
 const fs=require('fs'),path=require('path');
 const R=path.join(__dirname,'..','src');
-const C=new Function(fs.readFileSync(path.join(R,'cube.js'),'utf8')+';return {applyAlg,solvedState,genScramble,trace,verify,invAlg,SET,LOC,PERM,ROTS,normCenters};')();
+const C=new Function(fs.readFileSync(path.join(R,'cube.js'),'utf8')+';return {applyAlg,solvedState,genScramble,trace,verify,invAlg,SET,LOC,PERM,ROTS,normCenters,swapStep,firstBad};')();
 const {applyAlg,solvedState,genScramble,trace,verify,invAlg,SET}=C;
 const html=fs.readFileSync(path.join(R,'index.src.html'),'utf8');
 let fails=0,checks=0;
@@ -43,5 +43,18 @@ const mir=h=>h.concat(h.slice().reverse());
 for(let n=0;n<300;n++){for(const t of ['e','c','all'])for(const len of [6,10,16]){const h=len/2,a=Math.ceil(h/2);
   const seq=t==='all'?mir(half('e',a)).concat(mir(half('c',h-a))):mir(half(t,h));
   ok(solved(applyAlg(solvedState(),seq.map(([k,i])=>doL(k,i)).join(''))),`execution series ${t} ${len} returns to solved`);}}
+// 6. поиск первой ошибочной буквы
+// независимая трассировка по состоянию со случайными разрывами циклов (любая наклейка любой несобранной детали)
+const rndTrace=(st,k)=>{const s=SET[k],m=[],solvedP=(st,i)=>[i,...s.sib[i]].every(j=>st[s.L[j]]===s.L[j]);
+  for(let g=0;g<80;g++){const un=[];for(let i=0;i<24;i++)if(s.piece[i]!==s.bufPiece&&!solvedP(st,i))un.push(i);if(!un.length)break;
+    const x=s.idx[st[s.L[s.buf]]],t=s.piece[x]!==s.bufPiece?x:un[Math.floor(Math.random()*un.length)];m.push(t);st=C.swapStep(st,k,t);}return m;};
+for(let n=0;n<1500;n++){const st=applyAlg(solvedState(),genScramble());for(const k of 'ec'){const ref=trace(st,k);
+  let f=C.firstBad(st,k,ref);ok(f.j===-1&&f.left===0,'reference memo has no error');
+  const alt=rndTrace(st,k);ok(verify(st,k,alt),'random-break memo is valid');f=C.firstBad(st,k,alt);ok(f.j===-1&&f.left===0&&alt.length===ref.length,'random-break memo accepted, same length');
+  if(ref.length){const j=Math.floor(Math.random()*ref.length),bad=ref.slice();let t;do{t=Math.floor(Math.random()*24);}while(t===ref[j]);bad[j]=t;
+    f=C.firstBad(st,k,bad);ok(f.j>=0||verify(st,k,bad),'corrupted memo is flagged unless still valid');ok(f.j===-1||f.j>=j||f.j<j&&false,'error never flagged before the changed letter');
+    if(f.j===-1)ok(verify(st,k,bad),'unflagged memo verifies');
+    const sh=ref.slice(0,-1);f=C.firstBad(st,k,sh);ok(f.j===-1&&f.left===1,'short memo: one letter missing');
+    f=C.firstBad(st,k,ref.concat([ref[0]]));ok(f.j===ref.length&&f.extra,'extra letter flagged');}}}
 console.log(`${checks} проверок, ошибок: ${fails} (полных сборок ${N}, с паритетом ${par})`);
 process.exit(fails?1:0);
