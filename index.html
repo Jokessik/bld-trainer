@@ -465,9 +465,10 @@ textarea{width:100%;height:120px;background:var(--pan);color:var(--ink);border:1
     <div class="row"><span class="mute" id="set-msg"></span><span><button class="ghost" id="set-reset">По умолчанию</button> <button class="btn" id="set-save">Сохранить</button></span></div>
     <div class="row"><span class="mute" style="flex:1 1 12em">Наклон телефона поворачивает 3D-кубики: верх к себе или от себя поворачивает кубик вверх или вниз, наклон вбок, как руль, показывает боковые грани, около 55° заднюю. Ходьба и повороты корпусом не учитываются. Вернул телефон, и кубик вернулся. Медленный уход датчика и дрожь руки не учитываются, «Вид спереди» заново выставляет прямое положение.</span><button class="ghost" id="set-tilt" aria-pressed="false">Наклон: выкл</button></div>
     <p class="mute" id="set-tiltmsg" style="font-size:14px;margin:6px 0 0" hidden></p>
+    <div class="row"><span class="mute" style="flex:1 1 10em">Если кубик крутится не в ту сторону</span><span><button class="ghost" id="set-tinvy">Вбок: прямо</button> <button class="ghost" id="set-tinvx">Вперёд: прямо</button></span></div>
     <div class="row"><span class="mute">Все данные (схема, статистика, попытки)</span><button class="ghost" id="set-copy">Скопировать JSON</button></div>
     <textarea id="set-out" hidden readonly></textarea>
-    <p class="mute" style="font-size:13px;margin-top:14px">Версия приложения: 2026-12-11 14:47 UTC</p>
+    <p class="mute" style="font-size:13px;margin-top:14px">Версия приложения: 2026-12-11 14:52 UTC</p>
     <div class="row"><span class="mute">Перенести данные с другого устройства или версии</span><button class="ghost" id="set-imp">Вставить JSON</button></div>
     <div id="set-impbox" hidden>
       <textarea id="set-in" placeholder="Вставь сюда скопированный JSON" style="margin-top:8px"></textarea>
@@ -604,7 +605,7 @@ function seg(id,obj,key,cb){$(id).addEventListener('click',e=>{const b=e.target.
 const Q={mul:(a,b)=>[a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3],a[0]*b[1]+a[1]*b[0]+a[2]*b[3]-a[3]*b[2],a[0]*b[2]-a[1]*b[3]+a[2]*b[0]+a[3]*b[1],a[0]*b[3]+a[1]*b[2]-a[2]*b[1]+a[3]*b[0]],
   conj:a=>[a[0],-a[1],-a[2],-a[3]],ax:(i,deg)=>{const h=deg*Math.PI/360,q=[Math.cos(h),0,0,0];q[i]=Math.sin(h);return q;},
   norm:a=>{const l=Math.hypot(...a)||1;return a.map(v=>v/l);}};
-let PSX=1,PSY=-1;
+let PSX=1,PSY=1;try{const v=JSON.parse(localStorage.getItem('bld-tinv')||'{}');if(v.x)PSX=-1;if(v.y)PSY=-1;}catch(e){}
 const Tilt={gain:2,on:false,q0:null,qt:[1,0,0,0],qc:[1,0,0,0],css:'',subs:new Set(),seen:false,raf:0,
   zero(){this.g0=null;this.f=null;},
   tick(){let t=this.qt;if(t[0]*this.qc[0]+t[1]*this.qc[1]+t[2]*this.qc[2]+t[3]*this.qc[3]<0)t=t.map(v=>-v);
@@ -1425,6 +1426,9 @@ function setTab(t){if(t!=='solve'&&typeof scanClose==='function'&&!$('#scan').hi
   if(t==='trace'&&!tr.st)trNew();if(t==='solve'&&!so.st)soNew();if(t==='prog')progDraw();if(t==='alg'&&!pl.built){alGrid();showAlg(ALGS[0],false);fsNew();}
   try{localStorage.setItem('bld-tab',t);}catch(e){}window.scrollTo(0,0);}
 $('#set-tilt').addEventListener('click',tiltToggle);
+function tinvDraw(){$('#set-tinvy').textContent=PSY<0?'Вбок: наоборот':'Вбок: прямо';$('#set-tinvx').textContent=PSX<0?'Вперёд: наоборот':'Вперёд: прямо';}
+function tinvSave(){try{localStorage.setItem('bld-tinv',JSON.stringify({x:PSX<0,y:PSY<0}));}catch(e){}tinvDraw();Tilt.zero();}
+$('#set-tinvy').addEventListener('click',()=>{PSY=-PSY;tinvSave();});$('#set-tinvx').addEventListener('click',()=>{PSX=-PSX;tinvSave();});tinvDraw();
 tiltBtn();
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)setTab(b.dataset.t);});
 function refresh(){sc.ptk=null;if(pl.built)alGrid();if(sc.sect==='img')imDraw();scDraw();trDraw();if(so.st&&so.ph==='idle')soDraw();soList();progDraw();}
