@@ -158,10 +158,21 @@ svg.tap rect[data-loc]{cursor:pointer}
 .res h3:first-child{margin-top:0}
 </style>
 <section class="view" id="v-trace">
+  <div class="seg" id="tr-sect" style="margin-bottom:8px"><button class="on" data-v="trace">Трассировка</button><button data-v="brk">Найди разрыв</button></div>
   <div class="ctrls trc">
     <div class="seg" id="tr-mode"><button class="on" data-v="both">Всё</button><button data-v="e">Рёбра</button><button data-v="c">Углы</button></div>
     <div class="seg" id="tr-view"><button class="on" data-v="net" aria-label="Развёртка">2D</button><button data-v="3d" aria-label="3D-кубик">3D</button></div>
   </div>
+  <div id="brk" hidden>
+    <p class="mute" id="bk-intro" style="margin:0 2px 8px;font-size:15px">Цикл только что замкнулся. Нажми на любую деталь, которая <b style="color:var(--ink)">не на месте</b> и <b style="color:var(--ink)">ещё не была в памяти</b>: с неё начнётся новый цикл. Удобнее всего каждый раз искать по одному маршруту.</p>
+    <div class="acard" id="bk-memo"></div>
+    <div class="netbox" id="bk-net"></div>
+    <div class="netbox" id="bk-3dbox" hidden><div class="scene" id="bk-3d"></div><div class="row" style="margin-top:0"><span class="mute" style="font-size:14px">Белый сверху, зелёный к тебе</span><button class="ghost" id="bk-reset">Вид спереди</button></div></div>
+    <div id="bk-res"></div>
+    <div class="row"><span class="mute" id="bk-score" style="font-size:14px"></span><span><button class="ghost" id="bk-route" aria-pressed="false">Маршрут</button> <button class="btn" id="bk-next">Дальше</button></span></div>
+    <details style="margin-top:12px"><summary>Маршрут осмотра</summary><p class="mute" style="font-size:15px;margin:8px 0 0">Ищи всегда в одном порядке, тогда искать не нужно: идёшь по маршруту до первой подходящей детали. <b style="color:var(--ink)">Рёбра:</b> верхний слой по кругу (перед, право, зад, лево), потом средний слой (перед-право, зад-право, зад-лево, перед-лево), потом нижний так же. <b style="color:var(--ink)">Углы:</b> верхний слой (перед-право, зад-право, перед-лево), потом нижний (перед-право, зад-право, зад-лево, перед-лево). Кнопка «Маршрут» пишет номера прямо на кубике.</p></details>
+  </div>
+  <div id="tr-main">
   <div class="row" style="margin:0 0 6px;align-items:flex-start"><p class="scr" id="tr-scr" style="flex:1 1 12em;margin:0"></p><button class="ghost" id="tr-scan">Сканировать кубик</button></div>
   <div class="netbox" id="tr-net"></div>
   <div class="netbox" id="tr-3dbox" hidden><div class="scene" id="tr-3d"></div><div class="row" style="margin-top:0"><span class="mute" style="font-size:14px">Белый сверху, зелёный к тебе. Крути пальцем</span><button class="ghost" id="tr-reset">Вид спереди</button></div></div>
@@ -179,6 +190,7 @@ svg.tap rect[data-loc]{cursor:pointer}
   </div>
   </div>
   <div id="tr-res"></div>
+  </div>
 </section>
 
 <style>
@@ -483,7 +495,7 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DEF='АБВГДЕЖЗИКЛМНОПРСТУФХЦЧШ',LSK='bld-trainer-v1';
 const COL=['#f5f4ef','#e4322b','#15a34a','#ffd31a','#ff8a1f','#2563d9'];
-const blank=()=>({v:1,scheme:DEF,ls:{},tr:{n:0,ea:0,eo:0,ca:0,co:0,ms:0,ia:0,io:0,h:[]},sv:[],fs:{a:0,o:0},ex:{n:0,ok:0,lt:0,ms:0},pw:{},dl:{},img:{},stg:[],days:{},fix:{},fixm:{},best:0,upd:0});
+const blank=()=>({v:1,scheme:DEF,ls:{},tr:{n:0,ea:0,eo:0,ca:0,co:0,ms:0,ia:0,io:0,h:[]},sv:[],fs:{a:0,o:0},ex:{n:0,ok:0,lt:0,ms:0},bk:{n:0,ok:0,ms:0},pw:{},dl:{},img:{},stg:[],days:{},fix:{},fixm:{},best:0,upd:0});
 let S=blank();
 function adopt(d){if(!d||d.v!==1)return false;const b=blank(),x=JSON.parse(JSON.stringify(d));S=Object.assign(b,x);S.tr=Object.assign(blank().tr,x.tr||{});if(typeof S.scheme!=='string'||Array.from(S.scheme).length!==24)S.scheme=DEF;if(!Array.isArray(S.sv))S.sv=[];S.fs=Object.assign({a:0,o:0},x.fs||{});return true;}
 try{adopt(JSON.parse(localStorage.getItem(LSK)));}catch(e){}
@@ -770,6 +782,45 @@ function census(st,k){const s=SET[k],seen=new Set([s.bufPiece]),out={s:[],f:[]};
   for(let i=0;i<24;i++){const pc=s.piece[i];if(seen.has(pc))continue;seen.add(pc);const ls=[i,...s.sib[i]],lab=ls.map(L).join('/');
     if(ls.every(j=>st[s.L[j]]===s.L[j]))out.s.push(lab);else if(ls.every(j=>ls.some(x=>st[s.L[j]]===s.L[x])))out.f.push(lab);}
   return out;}
+/* «Найди разрыв»: a cube right at the moment a cycle closes; tap a piece that is not solved and not yet in the memo */
+const ROUTE={e:[[0,1,1],[1,1,0],[0,1,-1],[-1,1,0],[1,0,1],[1,0,-1],[-1,0,-1],[-1,0,1],[0,-1,1],[1,-1,0],[0,-1,-1],[-1,-1,0]],c:[[1,1,1],[1,1,-1],[-1,1,-1],[-1,1,1],[1,-1,1],[1,-1,-1],[-1,-1,-1],[-1,-1,1]]};
+const bk={q:null,res:null,route:false,n:0,ok:0,ms:0};let cbk=null;
+const bkRoute=k=>{const s=SET[k];return ROUTE[k].filter(p=>{const i=s.idx[bkPrimary(k,p)];return i!==undefined&&s.piece[i]!==s.bufPiece;});};
+function bkPrimary(k,p){const s=SET[k];/* the sticker we number: top or bottom face, else front or back */
+  const ls=LOC.map((l,i)=>l.p.join()===p.join()?i:-1).filter(i=>i>=0&&s.idx[i]!==undefined);return ls.find(i=>LOC[i].n[1]!==0)??ls.find(i=>LOC[i].n[2]!==0)??ls[0];}
+function bkNew(){for(let g=0;g<80;g++){const k=tr.mode==='both'?(Math.random()<.5?'e':'c'):tr.mode,st=applyAlg(solvedState(),genScramble()),ref=trace(st,k),{steps}=pathSteps(st,k,ref);
+    const br=steps.map((x,j)=>x.brk&&j>0?j:-1).filter(j=>j>0);if(!br.length)continue;const j=br[Math.floor(Math.random()*br.length)];
+    bk.q={k,st,pre:ref.slice(0,j),t0:performance.now()};bk.res=null;bkDraw();return;}}
+function bkValid(q,t){return firstBad(q.st,q.k,q.pre.concat([t])).j===-1;}
+function bkDraw(){const q=bk.q;if(!q)return;const s=SET[q.k],lab={},v3=tr.view==='3d';
+  $('#bk-memo').innerHTML=`<span class="kind">${q.k==='e'?'рёбра':'углы'}</span> Память до разрыва: <b style="font-size:20px;letter-spacing:.04em">${esc(pairs(q.pre))}</b>`+imgLine(q.pre);
+  if(bk.route&&!bk.res)bkRoute(q.k).forEach((p,n)=>{lab[bkPrimary(q.k,p)]=String(n+1);});
+  let hl=-1,rc='';if(bk.res){const R=bk.res;hl=s.L[R.t];rc=R.ok?'#2fc46b':'#ff5b4f';
+    for(let i=0;i<24;i++)if(s.piece[i]!==s.bufPiece&&bkValid(q,i))lab[s.L[i]]='✓';}
+  const mark=new Set(s.L);
+  $('#bk-net').hidden=v3;$('#bk-3dbox').hidden=!v3;
+  if(v3){if(!cbk)cbk=Cube3D($('#bk-3d'),loc=>bkTap(loc));cbk.paint({st:q.st,hl,ringCol:rc,lab});}
+  else $('#bk-net').innerHTML=net({st:q.st,hl,ringCol:rc,lab,mark,tap:!bk.res});
+  $('#bk-score').textContent=bk.n?`Сейчас: ${bk.ok} из ${bk.n}`+(bk.ok?`, ${fmtS(bk.ms/bk.ok)} на поиск`:''):'';
+  $('#bk-route').classList.toggle('on',bk.route);$('#bk-route').setAttribute('aria-pressed',bk.route);
+  const R=bk.res;if(!R){$('#bk-res').innerHTML='';return;}
+  const firstR=bkRoute(q.k).findIndex(p=>bkValid(q,s.idx[bkPrimary(q.k,p)]));
+  $('#bk-res').innerHTML=`<div class="res"><p class="${R.ok?'okc':'badc'}"><b>${R.ok?'Верно':'Не та деталь'}</b>, ${fmtS(R.ms)}. ${R.why}</p>`+
+    `<p class="mute" style="font-size:14px">Галочки: все детали, с которых можно начать новый цикл.${firstR>=0?` По маршруту первая подходящая: номер ${firstR+1}.`:''}</p></div>`;}
+function bkTap(loc){if(bk.res||!bk.q)return;const q=bk.q,s=SET[q.k],t=s.idx[loc];if(t===undefined)return;
+  const ms=Math.min(performance.now()-q.t0,30000),ok=s.piece[t]!==s.bufPiece&&bkValid(q,t);let why='';
+  if(s.piece[t]===s.bufPiece)why='Это буферная деталь, с неё цикл не начинают.';
+  else if(pieceSolved(q.st,q.k,t))why='Эта деталь уже стоит на месте.';
+  else if(q.pre.some(x=>s.piece[x]===s.piece[t]))why=`Эта деталь уже была в памяти: буква ${esc(L(q.pre.find(x=>s.piece[x]===s.piece[t])))}.`;
+  else if(ok)why=`Начинаем новый цикл с буквы ${esc(L(t))}.`;
+  bk.n++;if(ok){bk.ok++;bk.ms+=ms;}if(!S.bk)S.bk={n:0,ok:0,ms:0};S.bk.n++;if(ok){S.bk.ok++;S.bk.ms+=Math.round(ms);}dlog('brk',ok,ms);touch();
+  bk.res={t,ok,ms,why};bkDraw();}
+function trSect(v){segSet('#tr-sect',v);$('#brk').hidden=v!=='brk';$('#tr-main').hidden=v==='brk';if(v==='brk'){if(!bk.q)bkNew();else bkDraw();}}
+$('#tr-sect').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)trSect(b.dataset.v);});
+$('#bk-net').addEventListener('click',e=>{const r=e.target.closest('[data-loc]');if(r)bkTap(+r.dataset.loc);});
+$('#bk-next').addEventListener('click',bkNew);$('#bk-reset').addEventListener('click',()=>{if(cbk)cbk.reset();});
+$('#bk-route').addEventListener('click',()=>{bk.route=!bk.route;bkDraw();});
+
 /* path viewer: the memo drawn as arrows on the scrambled cube, step by step */
 function pathSteps(st,k,memo){const s=SET[k],bl=s.L[s.buf],fb=firstBad(st,k,memo),out=[];let cur=st,prev=bl,start=-1;
   for(let j=0;j<memo.length;j++){const t=memo[j],x=s.idx[cur[bl]],forced=s.piece[x]!==s.bufPiece?x:-1,brk=forced<0;
@@ -816,10 +867,10 @@ function pvStop(){clearInterval(pvTimer);pvTimer=0;if(tr.pv)tr.pv.play=false;}
 function pvPlay(){if(!tr.pv)return;if(tr.pv.play){pvStop();pvDraw();return;}const memoN=()=>{const k=tr.pv.k;return pathSteps(tr.st,k,tr.pv.src==='ref'?trace(tr.st,k):tr.inp[k]).steps.length;};
   if(tr.pv.j>=memoN()-1)tr.pv.j=-1;tr.pv.play=true;pvDraw();pvTimer=setInterval(()=>{if(!tr.pv){pvStop();return;}if(tr.pv.j>=memoN()-1){pvStop();pvDraw();return;}tr.pv.j++;pvDraw();},1400);}
 function trCont(){if(!tr.res)return;const R=tr.res;tr.act=R.e&&!R.e.ok?'e':R.c&&!R.c.ok?'c':tr.act;tr.res=null;trDraw();}
-seg('#tr-mode',tr,'mode',trNew);
+seg('#tr-mode',tr,'mode',()=>{trNew();if(!$('#brk').hidden)bkNew();});
 $('#tr-insp-body').addEventListener('click',e=>{const b=e.target.closest('[data-ik]');if(!b||!tr.ins)return;const k=b.dataset.ik,f=b.dataset.if,v=tr.ins[k],mx=k==='e'?11:7,o=f==='s'?'f':'s';
   v[f]=Math.max(0,Math.min(mx-v[o],v[f]+ +b.dataset.d));trDraw();});
-seg('#tr-view',tr,'view',()=>{try{localStorage.setItem('bld-tr-view',tr.view);}catch(e){}trDraw();});
+seg('#tr-view',tr,'view',()=>{try{localStorage.setItem('bld-tr-view',tr.view);}catch(e){}trDraw();if(!$('#brk').hidden)bkDraw();});
 $$('#tr-view button').forEach(b=>b.classList.toggle('on',b.dataset.v===tr.view));
 $('#tr-reset').addEventListener('click',()=>{if(ct)ct.reset();});
 $('#tr-kb').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)trType(+b.dataset.k);});
@@ -1046,8 +1097,8 @@ const STAGES=[
   {id:'s4',name:'Трассировка',what:'трассировка с первой проверки',key:'tr',acc:80,min:10},
   {id:'s5',name:'Образы',what:'образы для 100 самых частых пар (около трети всех пар в сборках) и тренировка',key:'im',acc:90,min:60,imgs:100},
   {id:'s6',name:'Первая сборка вслепую',what:'одна успешная сборка',key:'sv',succ:1}];
-const PLAN={s1:[['k',40],['f',20]],s3:[['k',40],['tr',3]],s4:[['tr',5],['k',30],['ex',20]],s5:[['imn',10],['im',30],['tr',3]],s6:[['sv',2],['ex',20],['im',20]],done:[['sv',3],['ex',20],['im',20]]};
-const BNAME={f:'Наклейка → буква',r:'Буква → наклейка',p:'Напарники',k:'Цвета → буква',tr:'Трассировка',sv:'Сборка с записью памяти',im:'Образы: тренировка',imn:'Новые образы',ex:'Исполнение на время'};
+const PLAN={s1:[['k',40],['f',20]],s3:[['k',40],['tr',3]],s4:[['tr',5],['brk',15],['ex',20]],s5:[['imn',10],['im',30],['tr',3]],s6:[['sv',2],['ex',20],['im',20]],done:[['sv',3],['ex',20],['im',20]]};
+const BNAME={f:'Наклейка → буква',r:'Буква → наклейка',p:'Напарники',k:'Цвета → буква',tr:'Трассировка',sv:'Сборка с записью памяти',im:'Образы: тренировка',imn:'Новые образы',ex:'Исполнение на время',brk:'Найди разрыв'};
 const BUNIT={tr:'скрамблов',sv:'попыток',imn:'образов',ex:'букв'};
 function stCrit(g){const w=win(g.key),a=w[0],acc=a?Math.round(w[1]/a*100):0,sec=w[1]?w[2]/w[1]/1000:null,rows=[];
   if(g.succ){const n=S.sv.filter(v=>v.ok).length;rows.push(['Успешных',`${n} из ${g.succ}`,Math.min(1,n/g.succ)]);return rows;}
@@ -1090,10 +1141,11 @@ function todayDraw(){streakDraw();const g=curStage(),n=g?STAGES.indexOf(g)+1:STA
   $('#td-list').innerHTML=STAGES.map((x,i)=>{const done=S.stg.includes(x.id),cur=g&&g.id===x.id;return `<div class="stl"><b class="${done?'okc':cur?'':'mute'}">${done?'✓':i+1}</b><span class="${done||cur?'':'mute'}">${x.name}: ${x.what}${x.sec?`, ${x.acc}% и до ${String(x.sec).replace('.',',')} с`:x.acc?`, ${x.acc}%`:''}</span></div>`;}).join('');}
 function segSet(id,v){$$(id+' button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));}
 function goBlock(k){if('frpk'.includes(k)&&k.length===1){setTab('scheme');scSect('letters');sc.dir=k;segSet('#sc-dir',k);sc.q=null;scNext();}
-  else if(k==='tr')setTab('trace');
+  else if(k==='tr'){setTab('trace');trSect('trace');}
   else if(k==='sv'){setTab('solve');if(so.ph==='idle'){so.mode='rec';segSet('#so-mode','rec');soDraw();}}
   else if(k==='im'||k==='imn'){setTab('scheme');scSect('img');imMode(k==='imn'?'base':'drill');}
-  else if(k==='ex'){setTab('alg');alSect('ex');}}
+  else if(k==='ex'){setTab('alg');alSect('ex');}
+  else if(k==='brk'){setTab('trace');trSect('brk');}}
 $('#td-plan').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)goBlock(b.dataset.go);});
 
 /* progress */
@@ -1118,7 +1170,7 @@ function progDraw(){todayDraw();
   $('#pg-weak').innerHTML=w.length?'Тренировать в первую очередь: '+w.map(([,k,i,r])=>`<b>${esc(L(i))}</b> (${k==='c'?'угол':'ребро'}, ${TM&&sec(r)!==null?fs(sec(r)):Math.round((r[0]-r[1])/r[0]*100)+'%'})`).join(', '):'<span class="mute">Слабые буквы появятся здесь после нескольких ответов на каждую.</span>';
   const pp=(k,pf='p')=>{let a=0,w=0;for(let i=0;i<24;i++){const r=S.ls[pf+k+i];if(r){a+=r[0];w+=r[1];}}return pct(a-w,a);};
   $('#pg-pair').innerHTML=tile('Напарники рёбер',pp('e'))+tile('Напарники углов',pp('c'))+tile('Цвета → буква, рёбра',pp('e','k'))+tile('Цвета → буква, углы',pp('c','k'));
-  const T=S.tr;$('#pg-tr').innerHTML=tile('Попыток',T.n)+tile('Рёбра верно',pct(T.eo,T.ea))+tile('Углы верно',pct(T.co,T.ca))+tile('Осмотр верно',pct(T.io,T.ia))+tile('Сетапы сам',pct(S.fs.o,S.fs.a))+tile('Среднее время',T.n?fmtS(T.ms/T.n):null);
+  const T=S.tr;$('#pg-tr').innerHTML=tile('Попыток',T.n)+tile('Рёбра верно',pct(T.eo,T.ea))+tile('Углы верно',pct(T.co,T.ca))+tile('Осмотр верно',pct(T.io,T.ia))+tile('Сетапы сам',pct(S.fs.o,S.fs.a))+tile('Найди разрыв',S.bk&&S.bk.n?`${pct(S.bk.ok,S.bk.n)}`+(S.bk.ok?`, ${fmtS(S.bk.ms/S.bk.ok)}`:''):null)+tile('Среднее время',T.n?fmtS(T.ms/T.n):null);
   const all=S.sv,ok=all.filter(v=>v.ok),avg=f=>ok.length?fmt(ok.reduce((s,v)=>s+f(v),0)/ok.length):null;
   const best=ok.length?fmt(Math.min(...ok.map(v=>v.m+v.x))):null,l5=ok.slice(0,5);
   $('#pg-so').innerHTML=tile('Попыток',all.length)+tile('Успешных',ok.length?`${ok.length} (${pct(ok.length,all.length)})`:'0')+tile('Лучшее время',best)+tile('Среднее из 5 последних',l5.length===5?fmt(l5.reduce((s,v)=>s+v.m+v.x,0)/5):null)+tile('Запоминание, среднее',avg(v=>v.m))+tile('Исполнение, среднее',avg(v=>v.x));
@@ -1131,7 +1183,7 @@ function progDraw(){todayDraw();
   $('#pg-ex').innerHTML=tile('Серий',X.n)+tile('Кубик собран в конце',X.n?`${X.ok} (${pct(X.ok,X.n)})`:null)+tile('Среднее на букву',X.lt?fmtS(X.ms/X.lt):null);
   const xs=[];for(const k of 'ce')for(let i=0;i<24;i++){const r=S.ls['x'+k+i];if(r&&r[0]-r[1]>=2)xs.push([r[2]/(r[0]-r[1]),i,k]);}
   xs.sort((a,b)=>b[0]-a[0]);$('#pg-exslow').innerHTML=xs.length>=3?'Самые долгие буквы: '+xs.slice(0,5).map(([t,i,k])=>`<b>${esc(L(i))}</b> (${k==='c'?'угол':'ребро'}, ${fmtS(t)})`).join(', '):'';
-  const hasL=Object.keys(S.ls).some(x=>/^[rpk]?[ce]\d+$/.test(x)),hasT=!!(T.n||S.fs.a),hasS=!!all.length,hasX=!!X.n;
+  const hasL=Object.keys(S.ls).some(x=>/^[rpk]?[ce]\d+$/.test(x)),hasT=!!(T.n||S.fs.a||(S.bk&&S.bk.n)),hasS=!!all.length,hasX=!!X.n;
   $('#pg-let').hidden=!hasL;$('#pg-trw').hidden=!hasT;$('#pg-sow').hidden=!hasS;$('#pg-exw').hidden=!hasX;$('#pg-none').hidden=hasL||hasT||hasS||hasX;
   if(document.activeElement!==$('#set-sch'))$('#set-sch').value=S.scheme;}
 seg('#pg-mode',pg,'mode',()=>progDraw());seg('#pg-metric',pg,'metric',()=>progDraw());

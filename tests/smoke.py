@@ -81,6 +81,13 @@ async def main():
         check('на местах' in await pg.inner_text('.pvcap'),'reference path ends with everything solved')
         await pg.click('#pv-v [data-v="3d"]');await pg.wait_for_timeout(150)
         check(await pg.evaluate("document.querySelectorAll('#pv-ov > path').length")>3,'path arrows drawn on the 3D cube')
+        # find the break drill
+        await pg.click('#tabs [data-t="trace"]');await pg.click('#tr-view [data-v="net"]');await pg.click('#tr-sect [data-v="brk"]');await pg.wait_for_timeout(150)
+        check('Память до разрыва' in await pg.inner_text('#bk-memo'),'find-the-break question shown')
+        good=await pg.evaluate("(()=>{for(let i=0;i<54;i++){const r=document.querySelector('#bk-net rect[data-loc=\"'+i+'\"]');if(r&&r.getAttribute('opacity')==='1'&&i%9!==4){const b=r.getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2];}}})()")
+        await pg.mouse.click(good[0],good[1]);await pg.wait_for_timeout(100)
+        check(await pg.inner_text('#bk-res')!='','find-the-break answer checked')
+        await pg.click('#tr-sect [data-v="trace"]')
         check(not errs,'no JS errors '+str(errs))
         await b.close()
 asyncio.run(main())
