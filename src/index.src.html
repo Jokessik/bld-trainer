@@ -182,6 +182,7 @@ svg.tap rect[data-loc]{cursor:pointer}
 .pad{width:100%;min-height:250px;border-radius:20px;border:0;background:var(--pan);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:18px;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:background .2s}
 .pad.memo{background:#2b2410}
 .pad.small{min-height:120px}
+#ex-pad[hidden]{display:none}#ev-3d{--s:min(44vw,190px)}
 #ex-pad{min-height:300px}#ex-pad b{font-size:clamp(80px,26vw,130px);color:var(--acc)}#ex-pad.idle b{color:var(--ink);font-size:clamp(44px,13vw,64px)}
 #ex-pad .how{font:500 19px/1.4 Rubik,sans-serif;color:var(--ink);word-spacing:.12em}
 #ex-ctl{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -316,11 +317,21 @@ h2{font-size:21px;margin:28px 0 10px;letter-spacing:-.01em}
   <div class="seg" id="al-sect" style="margin-bottom:12px"><button class="on" data-v="ref">Справочник</button><button data-v="ex">Исполнение на время</button></div>
   <div id="al-ex" hidden>
     <p class="mute" id="ex-intro" style="margin:0 2px 10px;font-size:15px">Возьми <b style="color:var(--ink)">собранный</b> кубик: белый сверху, зелёный к себе. Для каждой буквы сделай сетап, формулу и сетап обратно, потом нажми на карточку. Вторая половина серии повторяет буквы в обратном порядке, поэтому в конце кубик снова собран. Это и есть проверка.</p>
+    <p class="mute" id="ex-intro2" hidden style="margin:0 2px 10px;font-size:15px">Кубика нет под рукой? Набирай только сетап кнопками и жми «Готово». Приложение проверит, что сетап привёл наклейку на место обмена и не задел буфер, а формулу и сетап обратно сделает само.</p>
     <div class="ctrls trc">
       <div class="seg" id="ex-type"><button data-v="e">Рёбра</button><button data-v="c">Углы</button><button data-v="all">Всё</button></div>
       <div class="seg" id="ex-len"><button data-v="6">6</button><button data-v="10">10</button><button data-v="16">16</button></div>
     </div>
+    <div class="seg" id="ex-cube" style="margin-bottom:10px"><button data-v="real">Настоящий кубик</button><button data-v="virt">Кубик на экране</button></div>
     <button class="pad" id="ex-pad"><span id="ex-top"></span><b id="ex-big"></b><span id="ex-sub"></span></button>
+    <div id="ex-virt" hidden>
+      <div class="fsq"><b class="big" id="ev-letter"></b><p id="ev-info"></p></div>
+      <div class="netbox" style="margin-top:8px"><div class="scene" id="ev-3d"></div></div>
+      <div class="fsseq" id="ev-seq"></div>
+      <div class="mkb" id="ev-kb"></div>
+      <div class="trow"><button class="ghost" id="ev-del">Стереть</button><button class="ghost" id="ev-clr">Сбросить</button><button class="btn" id="ev-ok">Готово</button></div>
+      <div id="ev-msg"></div>
+    </div>
     <div class="trow" id="ex-ctl"><button class="ghost" id="ex-hint" aria-pressed="false">Подсказки</button><button class="ghost" id="ex-help">Не помню</button><button class="ghost" id="ex-stop">Прервать</button></div>
     <div id="ex-res"></div>
   </div>
@@ -1102,9 +1113,9 @@ $('#fs-res').addEventListener('click',e=>{const b=e.target.closest('[data-fs]');
   $('#v-alg').scrollIntoView({behavior:'smooth'});});
 
 /* execution drill: letters on a real cube; the second half mirrors the first, so a correct series ends solved */
-const ex={type:'e',len:'10',hint:false,ph:'idle',seq:[],pos:0,t0:0,tl:0,times:[],help:[],raf:0,saved:true,res:null};
-try{const o=JSON.parse(localStorage.getItem('bld-ex')||'{}');if(['e','c','all'].includes(o.type))ex.type=o.type;if(['6','10','16'].includes(o.len))ex.len=o.len;ex.hint=!!o.hint;}catch(e){}
-const exKeep=()=>{try{localStorage.setItem('bld-ex',JSON.stringify({type:ex.type,len:ex.len,hint:ex.hint}));}catch(e){}};
+const ex={cube:'real',vst:null,mv:[],bad:[],msg:'',type:'e',len:'10',hint:false,ph:'idle',seq:[],pos:0,t0:0,tl:0,times:[],help:[],raf:0,saved:true,res:null};
+try{const o=JSON.parse(localStorage.getItem('bld-ex')||'{}');if(['e','c','all'].includes(o.type))ex.type=o.type;if(['6','10','16'].includes(o.len))ex.len=o.len;ex.hint=!!o.hint;if(o.cube==='virt')ex.cube='virt';}catch(e){}
+const exKeep=()=>{try{localStorage.setItem('bld-ex',JSON.stringify({type:ex.type,len:ex.len,hint:ex.hint,cube:ex.cube}));}catch(e){}};
 function exWeight(k,i){const r=S.ls['x'+k+i];if(!r)return 2.2;const [a,w,ms]=r,g=a-w;return .5+(w/a)*4+Math.min((g?ms/g:8000)/4000,2.5)+(a<3?1:0);}
 function exHalf(k,n){const s=SET[k],out=[];for(let j=0;j<n;j++){const prev=out.length?out[out.length-1]:-1,pool=[];
     for(let i=0;i<24;i++)if(s.piece[i]!==s.bufPiece&&SETUP[k][i]!=null&&!out.includes(i)&&(prev<0||s.piece[i]!==s.piece[prev]))pool.push([exWeight(k,i),i]);
@@ -1114,7 +1125,27 @@ const mirror=h=>h.concat(h.slice().reverse());
 function exBuild(){const n=+ex.len/2;if(ex.type!=='all')return mirror(exHalf(ex.type,n));const a=Math.ceil(n/2);return mirror(exHalf('e',a)).concat(mirror(exHalf('c',n-a)));}
 const exHow=(k,i)=>{const su=SETUP[k][i],nm=k==='e'?'T-perm':'Y-perm';return su?`${su} · ${nm} · ${invAlg(su)}`:`${nm}, без сетапа`;};
 function exTick(){if(ex.ph!=='run')return;const e=$('#ex-clock');if(e)e.textContent=fmt(performance.now()-ex.t0);ex.raf=requestAnimationFrame(exTick);}
-function exDraw(){const pad=$('#ex-pad');$('#ex-intro').hidden=ex.ph!=='idle'||!!ex.res;pad.className='pad'+(ex.ph==='run'?' exec':ex.ph==='end'?' done':' idle');
+let evc=null;
+const exSetupOk=(k,i,mv)=>{const s=SET[k],sw=s.L[k==='e'?3:15],st=applyAlg(solvedState(),mv.join(' '));return st[sw]===s.L[i]&&locsAt(LOC[s.L[s.buf]].p).every(x=>st[x]===x)&&SIDE[k].every(p=>locsAt(p).every(x=>st[x]===x));};
+function evDraw(){const V=ex.cube==='virt'&&ex.ph==='run';$('#ex-virt').hidden=!V;$('#ex-pad').hidden=V;if(!V)return;
+  const [k,i]=ex.seq[ex.pos],nx=ex.seq[ex.pos+1],show=ex.hint||ex.help.includes(ex.pos);
+  $('#ev-letter').textContent=L(i);
+  $('#ev-info').innerHTML=`<span class="kind">${k==='e'?'ребро':'угол'}</span> Буква ${ex.pos+1} из ${ex.seq.length}`+(nx?`, дальше ${esc(L(nx[1]))}`:', последняя')+`<br><span id="ex-clock">${fmt(performance.now()-ex.t0)}</span>`+(show?`<br><b style="color:var(--acc)">${esc(SETUP[k][i]||'без сетапа')}</b>`:'');
+  if(!evc)evc=Cube3D($('#ev-3d'),null);evc.paint({st:applyAlg(ex.vst,ex.mv.join(' ')),hl:show?SET[k].L[i]:-1});
+  $('#ev-seq').innerHTML=ex.mv.length?ex.mv.map(m=>`<span class="mv g0">${esc(m)}</span>`).join(''):`<span class="mute">${SETUP[k][i]===''?'Сетап не нужен: сразу «Готово»':'Набери сетап кнопками ниже'}</span>`;
+  $('#ev-msg').innerHTML=ex.msg;}
+function evOk(){if(ex.ph!=='run'||ex.cube!=='virt')return;const now=performance.now(),[k,i]=ex.seq[ex.pos],ok=exSetupOk(k,i,ex.mv),su=ok?ex.mv.join(' '):SETUP[k][i];
+  ex.times.push(now-ex.tl);ex.tl=now;if(!ok){ex.bad.push(ex.pos);if(!ex.help.includes(ex.pos))ex.help.push(ex.pos);}
+  ex.msg=ok?'':`<div class="res" style="margin-top:10px"><p class="badc">Сетап для ${esc(L(i))} не тот${ex.mv.length?`: ${esc(ex.mv.join(' '))}`:''}.</p><p>Правильно: <b>${esc(SETUP[k][i]||'без сетапа')}</b>. Приложение сделало его за тебя, продолжай.</p></div>`;
+  ex.vst=applyAlg(ex.vst,(su?su+' ':'')+ALG[k==='e'?'T':'Y']+(su?' '+invAlg(su):''));ex.mv=[];ex.pos++;
+  if(ex.pos>=ex.seq.length){ex.ph='end';cancelAnimationFrame(ex.raf);ex.total=now-ex.t0;ex.res={seq:ex.seq,times:ex.times,help:ex.help,bad:ex.bad,virt:true,total:ex.total,saved:false,ok:false};ex.msg='';exSave(ex.bad.length===0);return;}
+  exDraw();}
+$('#ev-kb').innerHTML=['U','D','L','R','F','B','l','d','M','E'].map(f=>`<button data-f="${f}">${f}</button>`).join('')+`<button class="mod" data-mod="'" aria-label="Против часовой">′</button><button class="mod" data-mod="2" aria-label="Двойной">2</button>`;
+$('#ev-kb').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||ex.ph!=='run')return;
+  if(b.dataset.f){if(ex.mv.length<12)ex.mv.push(b.dataset.f);}else if(ex.mv.length){const m=ex.mv[ex.mv.length-1],base=m[0],md=b.dataset.mod;ex.mv[ex.mv.length-1]=m.slice(1)===md?base:base+md;}
+  evDraw();});
+$('#ev-del').addEventListener('click',()=>{ex.mv.pop();evDraw();});$('#ev-clr').addEventListener('click',()=>{ex.mv=[];evDraw();});$('#ev-ok').addEventListener('click',evOk);
+function exDraw(){const pad=$('#ex-pad');$('#ex-intro').hidden=ex.ph!=='idle'||!!ex.res||ex.cube==='virt';$('#ex-intro2').hidden=ex.ph!=='idle'||!!ex.res||ex.cube!=='virt';evDraw();pad.className='pad'+(ex.ph==='run'?' exec':ex.ph==='end'?' done':' idle');
   $('#ex-help').disabled=ex.ph!=='run';$('#ex-stop').disabled=ex.ph!=='run';
   $('#ex-hint').classList.toggle('on',ex.hint);$('#ex-hint').setAttribute('aria-pressed',ex.hint);
   if(ex.ph==='run'){const [k,i]=ex.seq[ex.pos],nx=ex.seq[ex.pos+1],show=ex.hint||ex.help.includes(ex.pos);
@@ -1128,30 +1159,32 @@ function exDraw(){const pad=$('#ex-pad');$('#ex-intro').hidden=ex.ph!=='idle'||!
 function exRes(){const R=ex.res;if(!R){$('#ex-res').innerHTML='';return;}
   const n=R.seq.length,avg=R.total/n,ord=R.times.map((t,j)=>[t,j]).sort((a,b)=>b[0]-a[0]),slow=new Set(ord.slice(0,3).map(x=>x[1]));
   let h=`<div class="res"><h3>${fmt(R.total)} за ${n} ${plural(n,['букву','буквы','букв'])}, в среднем ${fmtS(avg)} на букву</h3>`;
-  if(!R.saved)h+=`<p style="margin-top:6px"><b>Кубик снова собран?</b></p><div class="row" id="ex-ask" style="margin:6px 0 10px"><button class="btn" data-ex="ok" style="flex:1">Да, собран</button><button class="ghost" data-ex="no" style="flex:1">Нет, сбился</button></div>`;
+  if(R.virt)h+=R.bad.length?`<p class="badc" style="margin-top:6px">Ошибки в сетапах: ${R.bad.map(j=>esc(L(R.seq[j][1]))).join(', ')}. Эти буквы будут выпадать чаще.</p>`:`<p class="okc" style="margin-top:6px">Все сетапы верные. Записано.</p>`;
+  else if(!R.saved)h+=`<p style="margin-top:6px"><b>Кубик снова собран?</b></p><div class="row" id="ex-ask" style="margin:6px 0 10px"><button class="btn" data-ex="ok" style="flex:1">Да, собран</button><button class="ghost" data-ex="no" style="flex:1">Нет, сбился</button></div>`;
   else if(R.ok)h+=`<p class="okc" style="margin-top:6px">Записано. Долгие буквы будут выпадать чаще.</p>`;
   else h+=`<p style="margin-top:6px">Не страшно: собери кубик обычным способом. Чтобы найти ошибку, пройди долгие буквы с подсказками или посмотри их в «Справочнике».</p>`;
   h+='<div class="exl">'+R.seq.map(([k,i],j)=>`<span class="${R.help.includes(j)?'h':slow.has(j)?'slow':''}"><b>${esc(L(i))}</b> ${fmtS(R.times[j]).replace(' с','')}</span>`).join('')+'</div>';
-  h+=`<p class="mute" style="font-size:14px">Время каждой буквы в секундах по порядку. Коричневые: три самые долгие${R.help.length?', красная рамка: подсмотрел':''}.</p>`;
+  h+=`<p class="mute" style="font-size:14px">Время каждой буквы в секундах по порядку. Коричневые: три самые долгие${R.help.length?`, красная рамка: ${R.virt?'ошибся или подсмотрел':'подсмотрел'}`:''}.</p>`;
   $('#ex-res').innerHTML=h+'</div>';}
-function exTap(){const now=performance.now();if(ex.ph==='end')return;
-  if(ex.ph==='idle'){ex.seq=exBuild();ex.pos=0;ex.t0=ex.tl=now;ex.times=[];ex.help=[];ex.res=null;ex.ph='run';exDraw();cancelAnimationFrame(ex.raf);exTick();return;}
+function exTap(){const now=performance.now();if(ex.ph==='end'||(ex.ph==='run'&&ex.cube==='virt'))return;
+  if(ex.ph==='idle'){ex.seq=exBuild();ex.pos=0;ex.t0=ex.tl=now;ex.times=[];ex.help=[];ex.bad=[];ex.mv=[];ex.msg='';ex.vst=solvedState();ex.res=null;ex.ph='run';exDraw();cancelAnimationFrame(ex.raf);exTick();return;}
   ex.times.push(now-ex.tl);ex.tl=now;ex.pos++;
   if(ex.pos>=ex.seq.length){ex.ph='end';cancelAnimationFrame(ex.raf);ex.total=now-ex.t0;ex.res={seq:ex.seq,times:ex.times,help:ex.help,total:ex.total,saved:false,ok:false};}
   exDraw();if(ex.ph==='end'){const a=$('#ex-ask');if(a)a.scrollIntoView({behavior:'smooth',block:'center'});}}
 function exSave(ok){const R=ex.res;if(!R||R.saved)return;R.saved=true;R.ok=ok;if(!S.ex)S.ex={n:0,ok:0,lt:0,ms:0};S.ex.n++;if(ok)S.ex.ok++;
-  R.seq.forEach(([k,i],j)=>{const t=Math.min(R.times[j],60000),h=R.help.includes(j),good=ok&&!h;
-    if(ok||h){const key='x'+k+i,r=(S.ls[key]||[0,0,0]).slice();r[0]++;if(good)r[2]+=Math.round(t);else r[1]++;S.ls[key]=r;}
-    if(good){S.ex.lt++;S.ex.ms+=Math.round(t);}dlog('ex',good,t);});
+  R.seq.forEach(([k,i],j)=>{const t=Math.min(R.times[j],60000),h=R.help.includes(j),good=(ok||R.virt)&&!h,key='x'+k+i;
+    if(h||(ok&&!R.virt)){const r=(S.ls[key]||[0,0,0]).slice();r[0]++;if(good)r[2]+=Math.round(t);else r[1]++;S.ls[key]=r;}
+    if(good&&!R.virt){S.ex.lt++;S.ex.ms+=Math.round(t);}dlog('ex',good,t);});
   touch();ex.ph='idle';exDraw();}
 function alSect(v){segSet('#al-sect',v);$('#al-ex').hidden=v!=='ex';$('#al-ref').hidden=v==='ex';if(v==='ex')exDraw();}
 $('#al-sect').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)alSect(b.dataset.v);});
-segSet('#ex-type',ex.type);segSet('#ex-len',ex.len);
+segSet('#ex-type',ex.type);segSet('#ex-len',ex.len);segSet('#ex-cube',ex.cube);
+seg('#ex-cube',ex,'cube',()=>{exKeep();if(ex.ph==='run'){cancelAnimationFrame(ex.raf);ex.ph='idle';ex.res=null;}exDraw();});
 seg('#ex-type',ex,'type',()=>{exKeep();if(ex.ph==='idle')exDraw();});seg('#ex-len',ex,'len',()=>{exKeep();if(ex.ph==='idle')exDraw();});
 $('#ex-pad').addEventListener('click',exTap);
 $('#ex-hint').addEventListener('click',()=>{ex.hint=!ex.hint;exKeep();exDraw();});
 $('#ex-help').addEventListener('click',()=>{if(ex.ph==='run'&&!ex.help.includes(ex.pos)){ex.help.push(ex.pos);exDraw();}});
-$('#ex-stop').addEventListener('click',()=>{if(ex.ph!=='run')return;cancelAnimationFrame(ex.raf);ex.ph='idle';ex.res=null;exDraw();$('#ex-res').innerHTML='<p class="mute" style="margin-top:10px">Серия прервана и не записана. Кубик, скорее всего, разобран: собери его обычным способом.</p>';});
+$('#ex-stop').addEventListener('click',()=>{if(ex.ph!=='run')return;cancelAnimationFrame(ex.raf);ex.ph='idle';ex.res=null;ex.msg='';exDraw();$('#ex-res').innerHTML=`<p class="mute" style="margin-top:10px">Серия прервана и не записана.${ex.cube==='virt'?'':' Кубик, скорее всего, разобран: собери его обычным способом.'}</p>`;});
 $('#ex-res').addEventListener('click',e=>{const b=e.target.closest('[data-ex]');if(b)exSave(b.dataset.ex==='ok');});
 
 /* tabs and keys */
@@ -1165,7 +1198,7 @@ function refresh(){sc.ptk=null;if(pl.built)alGrid();if(sc.sect==='img')imDraw();
 document.addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea'))return;
   if(cur==='solve'&&e.code==='Space'){e.preventDefault();if(so.ph!=='done')soTap();return;}
   if(cur==='solve'&&so.mode==='rec'&&so.ph==='memo'){const ix=e.key.length===1?letters().findIndex(ch=>ch.toUpperCase()===e.key.toUpperCase()):-1;if(e.key==='Backspace'){e.preventDefault();soBack();}else if(ix>=0)soType(ix);return;}
-  if(cur==='alg'&&!$('#al-ex').hidden){if(e.code==='Space'){e.preventDefault();exTap();}return;}
+  if(cur==='alg'&&!$('#al-ex').hidden){if(e.code==='Space'||e.key==='Enter'){e.preventDefault();if(ex.cube==='virt'&&ex.ph==='run')evOk();else exTap();}return;}
   if(cur==='alg'){if(e.code==='Space'){e.preventDefault();$('#al-play').click();}else if(e.key==='ArrowRight')plStep(1);else if(e.key==='ArrowLeft')plStep(-1);return;}
   const idx=e.key.length===1?letters().findIndex(ch=>ch.toUpperCase()===e.key.toUpperCase()):-1;
   if(cur==='scheme'&&(sc.dir==='f'||sc.dir==='k')&&idx>=0)scAnswer(idx===sc.q.i,idx);
