@@ -5,7 +5,11 @@
 artifact.html  версия для артефакта Claude (синхронизация через db)
 index.html, sw.js, manifest.webmanifest  офлайн-версия для GitHub Pages
 """
-import os,hashlib
+import os,hashlib,subprocess,sys
+_t=subprocess.run(['node',os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'tests','cube.test.js')],capture_output=True,text=True,env={**os.environ,'N':os.environ.get('N','1000')})
+print(_t.stdout.strip() or _t.stderr.strip()[-800:])
+if _t.returncode!=0:
+    sys.exit('Тесты не прошли, сборка остановлена')
 R=os.path.dirname(os.path.abspath(__file__));ROOT=os.path.dirname(R)
 src=open(os.path.join(R,'index.src.html'),encoding='utf-8').read()
 import datetime

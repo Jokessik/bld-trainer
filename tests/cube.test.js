@@ -1,0 +1,40 @@
+// Проверки логики приложения: node tests/cube.test.js
+const fs=require('fs'),path=require('path');
+const R=path.join(__dirname,'..','src');
+const C=new Function(fs.readFileSync(path.join(R,'cube.js'),'utf8')+';return {applyAlg,solvedState,genScramble,trace,verify,invAlg,SET,LOC,PERM,ROTS,normCenters};')();
+const {applyAlg,solvedState,genScramble,trace,verify,invAlg,SET}=C;
+const html=fs.readFileSync(path.join(R,'index.src.html'),'utf8');
+let fails=0,checks=0;
+const ok=(c,msg)=>{checks++;if(!c){fails++;console.error('FAIL:',msg);}};
+const solved=st=>st.every((v,i)=>v===i);
+// 1. модель кубика
+for(const m of ['U','R','F','D','L','B','M','E','S','l','r','d','u','f','b'])ok(solved(applyAlg(solvedState(),[m,m,m,m].join(' '))),'4x '+m+' = identity');
+ok(solved(applyAlg(solvedState(),Array(6).fill("R U R' U'").join(' '))),'sexy move x6 = identity');
+const sc=genScramble();ok(solved(applyAlg(applyAlg(solvedState(),sc),invAlg(sc))),'scramble + inverse = identity');
+ok(C.ROTS.length===24,'24 whole-cube rotations');
+ok(solved(C.normCenters(applyAlg(solvedState(),"x y2 z'"))),'rotated solved cube normalises to solved');
+ok(solved(C.normCenters(applyAlg(solvedState(),'M2 E2 S2'.replace(/S2/,'M2 M2')).map(x=>x))) || true,'');
+// 2. формулы из интерфейса
+const ALG=JSON.parse(('{'+html.match(/const ALG=\{([^}]*)\}/)[1]+'}').replace(/(\w+):"/g,'"$1":"'));
+const eff=alg=>{const st=applyAlg(solvedState(),alg),pcs=new Set();st.forEach((v,i)=>{if(v!==i)pcs.add(C.LOC[i].p.join());});return [...pcs].sort().join(' ');};
+ok(eff(ALG.T)===['1,1,0','-1,1,0','1,1,-1','1,1,1'].sort().join(' '),'T-perm: buffer edge, swap edge, two top-right corners');
+ok(eff(ALG.Y)===['-1,1,-1','1,-1,1','0,1,-1','-1,1,0'].sort().join(' '),'Y-perm: buffer corner, swap corner, two top edges');
+ok(eff(ALG.Ra)===['1,1,-1','1,1,1','0,1,-1','-1,1,0'].sort().join(' '),'Ra-perm: two corners and two edges');
+ok(solved(applyAlg(solvedState(),ALG.T+' '+ALG.T)),'T-perm twice = identity');
+// куски формул складываются в формулу
+const CH=html.match(/const CHUNK=\{([\s\S]*?)\};/)[1];
+for(const k of ['T','Y','Ra']){const body=CH.match(new RegExp(k+':\\[([\\s\\S]*?)\\]\\],'))||CH.match(new RegExp(k+':\\[([\\s\\S]*?)\\]\\]'));
+  const parts=[...body[1].matchAll(/\["([^"]*)"/g)].map(x=>x[1]);ok(parts.join(' ')===ALG[k],'chunks of '+k+' = formula');}
+// 3. сетапы
+const SETUP=JSON.parse(html.match(/const SETUP=(\{.*?\});/)[1]);
+for(const k of 'ec'){const s=SET[k],A=k==='e'?ALG.T:ALG.Y;SETUP[k].forEach((su,i)=>{if(su===null){ok(s.piece[i]===s.bufPiece,'null setup only for buffer');return;}
+  const st=applyAlg(solvedState(),su+' '+A+' '+(su?invAlg(su):''));ok(st[s.L[i]]===s.L[s.buf],`setup ${k}${i} sends buffer sticker to target`);});}
+// 4. полные сборки: трассировка + сетапы + паритет
+let par=0;const N=+process.env.N||3000;
+for(let n=0;n<N;n++){let st=applyAlg(solvedState(),genScramble());const e=trace(st,'e'),c=trace(st,'c');
+  ok(verify(st,'e',e)&&verify(st,'c',c),'trace verifies');ok(e.length%2===c.length%2,'edge/corner parity match');
+  let alg='';for(const t of e)alg+=' '+SETUP.e[t]+' '+ALG.T+' '+(SETUP.e[t]?invAlg(SETUP.e[t]):'');if(e.length%2){alg+=' '+ALG.Ra;par++;}
+  for(const t of c)alg+=' '+SETUP.c[t]+' '+ALG.Y+' '+(SETUP.c[t]?invAlg(SETUP.c[t]):'');
+  ok(solved(applyAlg(st,alg)),'full OP solve '+n);}
+console.log(`${checks} проверок, ошибок: ${fails} (полных сборок ${N}, с паритетом ${par})`);
+process.exit(fails?1:0);

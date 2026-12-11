@@ -72,6 +72,8 @@ svg.tap rect[data-loc]{cursor:pointer}
 </header>
 
 <section class="view" id="v-scheme">
+  <div class="seg" id="sc-sect" style="margin-bottom:8px"><button class="on" data-v="letters">Буквы</button><button data-v="img">Образы для пар</button></div>
+  <div id="sc-letters">
   <div class="ctrls">
     <div class="seg" id="sc-type"><button class="on" data-v="c">Углы</button><button data-v="e">Рёбра</button><button data-v="all">Всё</button></div>
     <div class="seg" id="sc-view"><button class="on" data-v="net">Развёртка</button><button data-v="3d">3D-кубик</button></div>
@@ -84,6 +86,24 @@ svg.tap rect[data-loc]{cursor:pointer}
   <div class="row"><span class="mute" id="sc-score"></span><button class="ghost" id="sc-cheat" aria-pressed="false">Шпаргалка</button></div>
   <p class="mute" style="font-size:14px" id="sc-khint" hidden>Так выглядит каждый шаг трассировки: кубик перемешан, ты стоишь на выделенном месте. Записываешь букву того места, где выделенная наклейка живёт в собранном кубике. Если на выделенном месте стоит своя деталь, но перевёрнутая, ответ это её другая буква.</p>
   <p class="mute" style="font-size:14px">Буквы буферных деталей (угол ULB и ребро UR) не спрашиваются: в Old Pochmann их не запоминают. Чаще выпадают буквы, на которых ты ошибаешься или думаешь дольше.</p>
+  </div>
+  <div id="sc-img" hidden>
+    <div class="seg" id="im-mode"><button class="on" data-v="drill">Тренировка</button><button data-v="base">База образов</button></div>
+    <div id="im-drill">
+      <div class="imcard"><b class="big" id="im-pair"></b><p id="im-q"></p><div id="im-a"></div></div>
+      <div class="row" id="im-btns"></div>
+      <p class="mute" id="im-score" style="font-size:14px"></p>
+    </div>
+    <div id="im-base" hidden>
+      <p id="im-stat" style="margin:12px 0 0"></p>
+      <div class="imcard"><b class="big" id="ib-pair">?</b><p class="mute" id="ib-hint" style="margin:0">Нажми одну или две буквы ниже</p><div id="ib-ed"></div></div>
+      <div class="kb" id="ib-kb"></div>
+      <div class="row"><button class="ghost" id="ib-clear">Удалить образ</button><button class="btn" id="ib-save">Сохранить</button></div>
+      <p class="lbl">Самые частые пары без образа</p><div class="chips" id="ib-next"></div>
+      <details style="margin-top:14px"><summary id="ib-sum">Все образы</summary><div id="ib-list"></div></details>
+    </div>
+    <p class="mute" style="font-size:14px;margin-top:14px">Образ: слово на эти две буквы, лучше яркий предмет, человек или действие. Пары идут по тому, как часто они встречаются в памяти: 100 самых частых покрывают около трети пар в реальных сборках, 200 примерно половину, 400 почти все.</p>
+  </div>
 </section>
 
 <style>
@@ -178,12 +198,15 @@ h2{font-size:21px;margin:28px 0 10px;letter-spacing:-.01em}
       <p id="scan-status" style="margin:12px 0 8px"></p>
       <div class="netbox" id="scan-net"></div>
       <div class="pal" id="scan-pal" hidden></div>
-      <div class="row"><button class="ghost" id="scan-again">Переснять всё</button><span><button class="btn" id="scan-trace">Трассировать</button> <button class="btn" id="scan-use">Собирать на время</button></span></div>
+      <div class="row"><button class="ghost" id="scan-again">Переснять всё</button><button class="btn" id="scan-use">Готово</button></div>
     </div>
   </div>
   <div id="so-main">
   <div class="row" style="margin:0 0 6px"><span class="mute">Скрамбл (белый сверху, зелёный к себе)</span><span><button class="ghost" id="so-scan">Сканировать кубик</button> <button class="ghost" id="so-new">Новый</button></span></div>
   <p class="scrbig" id="so-scr"></p>
+  <div class="seg" id="so-cv" style="margin-bottom:10px"><button class="on" data-v="hide">Без кубика</button><button data-v="net">Развёртка</button><button data-v="3d">3D-кубик</button></div>
+  <div class="netbox" id="so-net" hidden style="margin-bottom:10px"></div>
+  <div class="netbox" id="so-3dbox" hidden style="margin-bottom:10px"><div class="scene" id="so-3d"></div><div class="row" style="margin-top:0"><span class="mute" style="font-size:14px">Так кубик выглядит в начале попытки</span><button class="ghost" id="so-reset">Вид спереди</button></div></div>
   <button class="pad" id="so-pad"><span id="so-phase"></span><b id="so-time">0,00</b><span id="so-split"></span></button>
   <div id="so-rec" hidden>
     <div class="slots">
@@ -203,6 +226,8 @@ h2{font-size:21px;margin:28px 0 10px;letter-spacing:-.01em}
       <div class="chips" id="so-chips"></div>
       <div class="row"><button class="btn" id="so-savednf">Сохранить DNF</button></div>
     </div>
+    <div class="row"><span class="mute" style="font-size:14px">Сбился и не понимаешь где?</span><button class="ghost" id="so-diagbtn">Найти ошибку сканом</button></div>
+    <div id="so-diag"></div>
   </div>
   <details id="so-memo"><summary>Правильная память для этого скрамбла</summary><div id="so-memo-body"></div></details>
   <h2>Последние попытки</h2>
@@ -291,6 +316,21 @@ h2{font-size:21px;margin:28px 0 10px;letter-spacing:-.01em}
 </section>
 
 <style>
+.imcard{background:var(--pan);border-radius:14px;padding:16px;margin-top:12px;text-align:center}
+.imcard p{margin:8px 0 0}
+.imword{font-size:26px;font-weight:600;color:var(--acc)}
+.iminp{width:100%;font:500 18px Rubik,sans-serif;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);margin-top:10px}
+.imrow{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+.crit{display:grid;grid-template-columns:minmax(0,7em) minmax(0,1fr) auto;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+.crit i{height:10px;border-radius:5px;background:var(--line);overflow:hidden;display:block}
+.crit i b{display:block;height:100%;background:var(--acc)}
+.crit i b.done{background:var(--ok)}
+.blk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;background:var(--pan);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.blk p{margin:0}
+.blk .bar{grid-column:1/-1;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.blk .bar b{display:block;height:100%;background:var(--acc)}
+.blk.done .bar b{background:var(--ok)}
+.stl{display:flex;gap:10px;align-items:baseline;margin:6px 0;font-size:15px}
 .heat{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px}
 .hc{border-radius:8px;padding:6px 0 5px;text-align:center;font-weight:600;font-size:19px;background:var(--line);line-height:1.2}
 .hc small{display:block;font-size:12px;font-weight:400}
@@ -307,7 +347,11 @@ h2{font-size:21px;margin:28px 0 10px;letter-spacing:-.01em}
 textarea{width:100%;height:120px;background:var(--pan);color:var(--ink);border:1px solid var(--line);border-radius:10px;font:13px/1.4 ui-monospace,monospace}
 </style>
 <section class="view" id="v-prog">
-  <h2 style="margin-top:4px">Буквенная схема</h2>
+  <h2 style="margin-top:4px">Сегодня</h2>
+  <div class="acard" id="td-stage"></div>
+  <div id="td-plan"></div>
+  <details class="acard" id="td-all"><summary>Все ступени</summary><div id="td-list"></div></details>
+  <h2>Буквенная схема</h2>
   <div class="seg" id="pg-mode" style="margin-top:6px"><button class="on" data-v="">Наклейка → буква</button><button data-v="r">Буква → наклейка</button><button data-v="p">Напарники</button><button data-v="k">Цвета → буква</button></div>
   <div class="seg" id="pg-metric" style="margin-top:8px"><button class="on" data-v="acc">Точность</button><button data-v="time">Среднее время</button></div>
   <p class="mute" id="pg-sum" style="margin:10px 0 0;font-size:14px"></p>
@@ -344,7 +388,7 @@ textarea{width:100%;height:120px;background:var(--pan);color:var(--ink);border:1
 .tabs button.on{color:var(--acc);font-weight:600}
 </style>
 <nav class="tabs" id="tabs">
-  <button data-t="scheme">Схема</button><button data-t="trace">Трассировка</button><button data-t="solve">Сборка</button><button data-t="alg">Формулы</button><button data-t="prog">Прогресс</button>
+  <button data-t="prog">Сегодня</button><button data-t="scheme">Схема</button><button data-t="trace">Трассировка</button><button data-t="solve">Сборка</button><button data-t="alg">Формулы</button>
 </nav>
 
 <script>
@@ -354,11 +398,16 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DEF='АБВГДЕЖЗИКЛМНОПРСТУФХЦЧШ',LSK='bld-trainer-v1';
 const COL=['#f5f4ef','#e4322b','#15a34a','#ffd31a','#ff8a1f','#2563d9'];
-const blank=()=>({v:1,scheme:DEF,ls:{},tr:{n:0,ea:0,eo:0,ca:0,co:0,ms:0,ia:0,io:0,h:[]},sv:[],fs:{a:0,o:0},upd:0});
+const blank=()=>({v:1,scheme:DEF,ls:{},tr:{n:0,ea:0,eo:0,ca:0,co:0,ms:0,ia:0,io:0,h:[]},sv:[],fs:{a:0,o:0},dl:{},img:{},stg:[],upd:0});
 let S=blank();
 function adopt(d){if(!d||d.v!==1)return false;const b=blank(),x=JSON.parse(JSON.stringify(d));S=Object.assign(b,x);S.tr=Object.assign(blank().tr,x.tr||{});if(typeof S.scheme!=='string'||Array.from(S.scheme).length!==24)S.scheme=DEF;if(!Array.isArray(S.sv))S.sv=[];S.fs=Object.assign({a:0,o:0},x.fs||{});return true;}
 try{adopt(JSON.parse(localStorage.getItem(LSK)));}catch(e){}
 const letters=()=>Array.from(S.scheme),L=i=>letters()[i];
+const dkey=(t=new Date())=>t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
+function dlog(key,ok,ms){if(typeof S.dl!=='object'||!S.dl)S.dl={};const d=dkey(),D=S.dl[d]||(S.dl[d]={}),r=D[key]||(D[key]=[0,0,0]);r[0]++;if(ok){r[1]++;r[2]+=Math.round(ms||0);}
+  const ks=Object.keys(S.dl).sort();while(ks.length>90)delete S.dl[ks.shift()];}
+function win(key,days=7){const r=[0,0,0],now=new Date();for(let i=0;i<days;i++){const t=new Date(now);t.setDate(now.getDate()-i);const v=S.dl&&S.dl[dkey(t)]&&S.dl[dkey(t)][key];if(v){r[0]+=v[0];r[1]+=v[1];r[2]+=v[2];}}return r;}
+const today=key=>{const v=S.dl&&S.dl[dkey()]&&S.dl[dkey()][key];return v?v[0]:0;};
 function pairs(a){const o=[];for(let j=0;j<a.length;j+=2)o.push(a.slice(j,j+2).map(L).join(''));return o.join(' ');}
 function fmt(ms){const cs=Math.floor(ms/10),m=Math.floor(cs/6000),s=Math.floor(cs/100)%60,c=cs%100;return (m?m+':'+String(s).padStart(2,'0'):s)+','+String(c).padStart(2,'0');}
 const fmtS=ms=>(ms/1000).toFixed(1).replace('.',',')+' с';
@@ -420,7 +469,7 @@ function Cube3D(box,onTap){const c={rx:-34,ry:-45},T={F:'',B:'rotateY(180deg) ',
       el.style.background=o.dim&&i!==o.hl&&!ctr&&!(o.keep&&o.keep.includes(i))?`color-mix(in srgb,${col} 30%,#16181e)`:col;
       el.classList.toggle('hl',i===o.hl);el.classList.toggle('pulse',i===o.hl&&!o.ringCol);el.style.setProperty('--rc',o.ringCol||'#fff');
       el.textContent=o.lab&&o.lab[i]!=null?o.lab[i]:'';});}};}
-let cs=null,ct=null;
+let cs=null,ct=null,cso=null;
 function weight(k,i,pf=''){const r=S.ls[pf+k+i];if(!r)return 2.5;const [a,w,ms]=r,good=a-w,acc=good/a,sp=good?ms/good:5000;return .4+(1-acc)*5+Math.min(sp/2500,2)+(a<4?1:0);}
 function scNext(){const ts=sc.type==='all'?['c','e']:[sc.type],p=[];
   for(const k of ts){const s=SET[k];for(let i=0;i<24;i++)if(s.piece[i]!==s.bufPiece&&!(sc.q&&sc.q.k===k&&sc.q.i===i))p.push([k,i]);}
@@ -450,13 +499,13 @@ function scDraw(){const q=sc.q;if(!q)return;const loc=SET[q.k].L[q.i],kind=q.k==
 function scAnswer(ok,pick){if(sc.lock||!sc.q)return;sc.lock=true;
   const dt=Math.min(performance.now()-sc.q.t0,20000),key=(sc.dir==='k'?'k':sc.dir==='r'?'r':'')+sc.q.k+sc.q.i,r=(S.ls[key]||[0,0,0]).slice();
   r[0]++;if(ok)r[2]+=Math.round(dt);else r[1]++;S.ls[key]=r;sc.n++;if(ok){sc.ok++;sc.ms+=dt;}
-  touch();sc.res={ok,pick};scDraw();if(!ok&&sc.view==='3d'&&sc.dir==='r'&&cs)cs.aim(SET[sc.q.k].L[sc.q.i]);setTimeout(scNext,ok?320:sc.dir==='k'?2000:(sc.view==='3d'&&sc.dir==='r'?1900:1300));}
+  dlog(sc.dir,ok,dt);touch();sc.res={ok,pick};scDraw();if(!ok&&sc.view==='3d'&&sc.dir==='r'&&cs)cs.aim(SET[sc.q.k].L[sc.q.i]);setTimeout(scNext,ok?320:sc.dir==='k'?2000:(sc.view==='3d'&&sc.dir==='r'?1900:1300));}
 function scPair(j){if(sc.lock||!sc.q||sc.dir!=='p')return;const q=sc.q,mates=SET[q.k].sib[q.i];
   if(sc.pick.includes(j)){sc.pick=sc.pick.filter(x=>x!==j);scDraw();return;}
   sc.pick.push(j);if(sc.pick.length<mates.length){scDraw();return;}
   sc.lock=true;const ok=sc.pick.every(x=>mates.includes(x)),dt=Math.min(performance.now()-q.t0,20000),key='p'+q.k+q.i,r=(S.ls[key]||[0,0,0]).slice();
   r[0]++;if(ok)r[2]+=Math.round(dt);else r[1]++;S.ls[key]=r;sc.n++;if(ok){sc.ok++;sc.ms+=dt;}
-  touch();sc.res={ok};scDraw();if(sc.view==='3d'&&cs)cs.aim([q.i,...mates].map(x=>SET[q.k].L[x]));setTimeout(scNext,ok?900:2200);}
+  dlog('p',ok,dt);touch();sc.res={ok};scDraw();if(sc.view==='3d'&&cs)cs.aim([q.i,...mates].map(x=>SET[q.k].L[x]));setTimeout(scNext,ok?900:2200);}
 seg('#sc-type',sc,'type',()=>{sc.q=null;scNext();});
 seg('#sc-view',sc,'view',()=>{try{localStorage.setItem('bld-view',sc.view);}catch(e){}scDraw();scAim();});
 $$('#sc-view button').forEach(b=>b.classList.toggle('on',b.dataset.v===sc.view));
@@ -481,7 +530,7 @@ function trDraw(){if(!tr.st)return;$('#tr-scr').textContent=tr.src==='scan'?'О�
   if(!tr.res){$('#tr-res').innerHTML='';return;}
   const R=tr.res;let h='<div class="res">';
   for(const k of ['e','c']){const x=R[k];if(!x)continue;const name=k==='e'?'Рёбра':'Углы';
-    const et=`Эталон: <b>${esc(pairs(x.ref)||'все детали на месте')}</b>`;
+    const et=`Эталон: <b>${esc(pairs(x.ref)||'все детали на месте')}</b>`+imgLine(x.ref);
     h+=`<h3 class="${x.ok?'okc':'badc'}">${name}: ${x.ok?'верно':'есть ошибка'}</h3>`+(x.ok?`<p>${et}</p>`:`<details style="margin:6px 0;padding:6px 12px;background:var(--bg)"><summary>Показать эталон</summary><p>${et}</p></details>`);
     if(x.ok&&!x.same)h+='<p class="mute">Твой вариант тоже верный, просто другой разрыв цикла.</p>';
     if(R.ins&&R.ins[k]){const I=R.ins[k],fl=k==='e'?'перевёрнуто':'повёрнуто',ln=(lbl,n,arr)=>`${lbl} ${n===arr.length?'<b class="okc">'+n+' верно</b>':'<b class="badc">'+n+'</b>, на самом деле '+arr.length}${arr.length?' ('+esc(arr.join(', '))+')':''}`;
@@ -497,7 +546,7 @@ function trCheck(){if(tr.res||!tr.st)return;const dt=performance.now()-tr.t0,ks=
   tr.tries++;const first=tr.tries===1;
   if($('#tr-insp').open){R.ins={};let all=true;for(const k of ks){const c=census(tr.st,k),v=tr.ins[k];R.ins[k]={s:v.s,f:v.f,cs:c.s,cf:c.f};if(v.s!==c.s.length||v.f!==c.f.length)all=false;}if(first){S.tr.ia++;if(all)S.tr.io++;}}
   for(const k of ks){const ref=trace(tr.st,k),ok=verify(tr.st,k,tr.inp[k]);R[k]={ok,ref,same:ok&&ref.join()===tr.inp[k].join()};if(first){S.tr[k+'a']++;if(ok)S.tr[k+'o']++;}}
-  if(first){S.tr.n++;S.tr.ms+=Math.round(dt);S.tr.h.unshift({d:Date.now(),ms:Math.round(dt),e:R.e?R.e.ok:null,c:R.c?R.c.ok:null});S.tr.h=S.tr.h.slice(0,30);touch();}
+  if(first){dlog('tr',ks.every(k=>R[k].ok),dt);S.tr.n++;S.tr.ms+=Math.round(dt);S.tr.h.unshift({d:Date.now(),ms:Math.round(dt),e:R.e?R.e.ok:null,c:R.c?R.c.ok:null});S.tr.h=S.tr.h.slice(0,30);touch();}
   tr.res=R;trDraw();progDraw();}
 function census(st,k){const s=SET[k],seen=new Set([s.bufPiece]),out={s:[],f:[]};
   for(let i=0;i<24;i++){const pc=s.piece[i];if(seen.has(pc))continue;seen.add(pc);const ls=[i,...s.sib[i]],lab=ls.map(L).join('/');
@@ -518,9 +567,10 @@ $('#tr-back').addEventListener('click',trBack);$('#tr-new').addEventListener('cl
 /* timed solve */
 const WHY={memo:'Забыл или перепутал память',trace:'Ошибка в трассировке',setup:'Сетап или его отмена',alg:'Ошибка в алгоритме',parity:'Паритет',lost:'Сбился со счёта',unk:'Не знаю'};
 let sm0='mind';try{sm0=localStorage.getItem('bld-so-mode')||'mind';}catch(e){}
-const so={mode:sm0,ph:'idle',scr:'',t0:0,t1:0,t2:0,raf:0,dnf:false,rs:new Set(),inp:{e:[],c:[]},act:'e',chk:0,chkRes:null};
-function memoHTML(st){const e=trace(st,'e'),c=trace(st,'c');return `<p>Рёбра: <b>${esc(pairs(e)||'на месте')}</b></p><p>Углы: <b>${esc(pairs(c)||'на месте')}</b></p><p class="mute">Паритет: ${e.length%2?'да':'нет'}</p>`;}
-function soNew(){cancelAnimationFrame(so.raf);so.scr=genScramble();so.st=applyAlg(solvedState(),so.scr);so.src='gen';so.ph='idle';so.dnf=false;so.rs=new Set();so.inp={e:[],c:[]};so.act='e';so.chk=0;so.chkRes=null;$('#so-memo').open=false;soDraw();}
+let cv0='hide';try{cv0=localStorage.getItem('bld-so-cv')||'hide';}catch(e){}
+const so={cv:cv0,diag:'',diagSt:null,mode:sm0,ph:'idle',scr:'',t0:0,t1:0,t2:0,raf:0,dnf:false,rs:new Set(),inp:{e:[],c:[]},act:'e',chk:0,chkRes:null};
+function memoHTML(st){const e=trace(st,'e'),c=trace(st,'c');return `<p>Рёбра: <b>${esc(pairs(e)||'на месте')}</b></p>${imgLine(e)}<p>Углы: <b>${esc(pairs(c)||'на месте')}</b></p>${imgLine(c)}<p class="mute">Паритет: ${e.length%2?'да':'нет'}</p>`;}
+function soNew(){cancelAnimationFrame(so.raf);so.diag='';so.scr=genScramble();so.st=applyAlg(solvedState(),so.scr);so.src='gen';so.ph='idle';so.dnf=false;so.rs=new Set();so.inp={e:[],c:[]};so.act='e';so.chk=0;so.chkRes=null;$('#so-memo').open=false;soDraw();}
 function tick(){if(so.ph!=='memo'&&so.ph!=='exec')return;const t=performance.now();$('#so-time').textContent=fmt(t-so.t0);$('#so-split').textContent=so.ph==='exec'?'Запоминание '+fmt(so.t1-so.t0):'';so.raf=requestAnimationFrame(tick);}
 function soTap(){const t=performance.now();if(so.ph==='idle'){so.ph='memo';so.t0=t;tick();}else if(so.ph==='memo'){so.ph='exec';so.t1=t;}else if(so.ph==='exec'){so.ph='done';so.t2=t;cancelAnimationFrame(so.raf);}soDraw();}
 function soDraw(){$('#so-scr').textContent=so.src==='scan'?'Отсканированный кубик: просто начинай запоминание':so.scr;const p=$('#so-pad');p.className='pad '+so.ph;
@@ -539,18 +589,22 @@ function soDraw(){$('#so-scr').textContent=so.src==='scan'?'Отсканиров
   let rv='';
   if(rec&&so.ph==='done'){const st=so.st;rv='<div class="res"><h3 style="margin-top:0">Твоя память</h3>';
     for(const k of ['e','c']){const ok=verify(st,k,so.inp[k]),ref=trace(st,k),name=k==='e'?'Рёбра':'Углы';
-      rv+=`<p><b class="${ok?'okc':'badc'}">${name}: ${ok?'верно':'с ошибкой'}</b> <span style="white-space:nowrap">${esc(pairs(so.inp[k])||'пусто')}</span></p>`;
+      rv+=`<p><b class="${ok?'okc':'badc'}">${name}: ${ok?'верно':'с ошибкой'}</b> <span style="white-space:nowrap">${esc(pairs(so.inp[k])||'пусто')}</span></p>`+imgLine(so.inp[k]);
       if(!ok){const j=ref.findIndex((v,n)=>so.inp[k][n]!==v);rv+=`<p class="mute">Эталон: ${esc(pairs(ref)||'всё на месте')}. Расхождение с <span style="white-space:nowrap">${Math.floor((j<0?ref.length:j)/2)+1}-й</span> пары.</p>`;}}
     const good=verify(st,'e',so.inp.e)&&verify(st,'c',so.inp.c);
     rv+=`<p style="margin-top:8px">${good?'Память была верной. Если кубик не собрался, ошибка в исполнении: сетап, его отмена, алгоритм или паритет.':'Если кубик не собрался, начни с ошибки в памяти.'}</p></div>`;}
   $('#so-review').innerHTML=rv;
   $('#so-memo').hidden=so.ph!=='done';
+  const cvOn=so.cv!=='hide'&&so.ph!=='exec'&&so.st;$('#so-net').hidden=!(cvOn&&so.cv==='net');$('#so-3dbox').hidden=!(cvOn&&so.cv==='3d');$('#so-cv').hidden=so.ph==='exec';
+  if(cvOn&&so.cv==='net')$('#so-net').innerHTML=net({st:so.st,hl:-1});
+  if(cvOn&&so.cv==='3d'){if(!cso)cso=Cube3D($('#so-3d'),null);cso.paint({st:so.st,hl:-1});}
+  $('#so-diag').innerHTML=so.diag||'';
   $('#so-after').hidden=so.ph!=='done';$('#so-why').hidden=!so.dnf;
   $('#so-chips').innerHTML=Object.entries(WHY).map(([k,v])=>`<button class="chip${so.rs.has(k)?' on':''}" data-w="${k}" aria-pressed="${so.rs.has(k)}">${v}</button>`).join('');
   $('#so-memo-body').innerHTML=memoHTML(so.st);}
 function soSave(ok){const v={d:Date.now(),s:so.src==='scan'?'скан':so.scr,m:Math.round(so.t1-so.t0),x:Math.round(so.t2-so.t1),ok,r:ok?[]:[...so.rs]};
   if(so.mode==='rec'){const st=so.st;v.md='rec';v.me=so.inp.e.slice();v.mc=so.inp.c.slice();v.mo=verify(st,'e',so.inp.e)&&verify(st,'c',so.inp.c);v.ck=so.chk;}
-  S.sv.unshift(v);S.sv=S.sv.slice(0,300);touch();soNew();soList();progDraw();}
+  dlog('sv',ok,v.m+v.x);S.sv.unshift(v);S.sv=S.sv.slice(0,300);touch();soNew();soList();progDraw();}
 function soList(){const a=S.sv.slice(0,8);$('#so-list').innerHTML=a.length?a.map(v=>`<div class="sl"><span>${esc(new Date(v.d).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</span><b>${fmt(v.m+v.x)}</b><b class="${v.ok?'okc':'badc'}">${v.ok?'Успех':'DNF'}</b><span class="sub">${v.md==='rec'?(v.mo?'С записью, память верна. ':'С записью, память с ошибкой. '):''}Запоминание ${fmt(v.m)}, исполнение ${fmt(v.x)}${v.r&&v.r.length?'. '+esc(v.r.map(k=>WHY[k]||k).join(', ')):''}</span></div>`).join(''):'<p class="mute">Пока попыток нет. Первая сборка вслепую обычно занимает несколько минут, это нормально.</p>';}
 $('#so-pad').addEventListener('click',()=>{if(so.ph==='done'||(so.mode==='rec'&&so.ph==='memo'))return;soTap();});
 seg('#so-mode',so,'mode',()=>{try{localStorage.setItem('bld-so-mode',so.mode);}catch(e){}soDraw();});
@@ -563,11 +617,37 @@ $('#so-del').addEventListener('click',soBack);
 $('#so-chk').addEventListener('click',()=>{const st=so.st;so.chk++;so.chkRes={e:verify(st,'e',so.inp.e),c:verify(st,'c',so.inp.c)};soDraw();});
 $('#so-blind').addEventListener('click',()=>{if(so.ph==='memo')soTap();});
 $('#so-new').addEventListener('click',soNew);
+seg('#so-cv',so,'cv',()=>{try{localStorage.setItem('bld-so-cv',so.cv);}catch(e){}soDraw();});segSet('#so-cv',so.cv);
+$('#so-reset').addEventListener('click',()=>{if(cso)cso.reset();});
+$('#so-diagbtn').addEventListener('click',()=>scanOpen('check'));
+$('#so-diag').addEventListener('click',e=>{if(e.target.closest('#so-diaguse')&&so.diagSt){const st=so.diagSt;loadScanned(st);soDraw();}});
 $('#so-ok').addEventListener('click',()=>soSave(true));
 $('#so-dnf').addEventListener('click',()=>{so.dnf=true;if(so.mode==='rec'){const st=so.st;if(!(verify(st,'e',so.inp.e)&&verify(st,'c',so.inp.c)))so.rs.add('trace');}soDraw();});
 $('#so-cancel').addEventListener('click',soNew);
 $('#so-savednf').addEventListener('click',()=>soSave(false));
 $('#so-chips').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;const k=b.dataset.w;so.rs.has(k)?so.rs.delete(k):so.rs.add(k);soDraw();});
+
+/* find the mistake from a mid-solve scan */
+function solveSteps(st0,me,mc){const steps=[];const add=(k,i)=>{const su=SETUP[k][i];steps.push({lab:`${k==='e'?'ребро':'угол'} ${L(i)}`,su:su||'',a:ALG[k==='e'?'T':'Y']});};
+  me.forEach(i=>add('e',i));if(me.length%2)steps.push({lab:'паритет (Ra-perm)',su:'',a:ALG.Ra});mc.forEach(i=>add('c',i));return steps;}
+const full=x=>(x.su?x.su+' ':'')+x.a+(x.su?' '+invAlg(x.su):'');
+const cdiff=(a,b)=>{let n=0;for(let i=0;i<54;i++)if(LOC[a[i]].fi!==LOC[b[i]].fi)n++;return n;};
+function diagnose(scan){const rec=so.mode==='rec'&&(so.inp.e.length||so.inp.c.length),me=rec?so.inp.e:trace(so.st,'e'),mc=rec?so.inp.c:trace(so.st,'c'),steps=solveSteps(so.st,me,mc),M=steps.length;
+  const SS=[so.st];steps.forEach(x=>SS.push(applyAlg(SS[SS.length-1],full(x))));
+  const eq=st=>cdiff(normCenters(st),scan)===0,cont=k=>{const rest=steps.slice(k).map(x=>x.lab);return rest.length?`Осталось: ${esc(rest.join(', '))}.`:'Все шаги сделаны.';};
+  let found='';
+  for(let k=0;k<=M&&!found;k++)if(eq(SS[k]))found=k===0?'Кубик в начальном состоянии: ни один шаг ещё не сделан.':k===M?'Кубик в состоянии после всех шагов. Если он не собран, ошибка в самой памяти, а не в исполнении.':`Ошибок нет: сделано ${k} из ${M} шагов, последний: <b>${esc(steps[k-1].lab)}</b>. ${cont(k)}`;
+  for(let k=0;k<M&&!found;k++){const x=steps[k],b=SS[k],tries=[['','пропущен или сделан два раза (у формулы со сменой двух деталей это одно и то же)']];
+    if(x.su){tries.push([x.su+' '+x.a,'забыта отмена сетапа']);tries.push([x.su+' '+x.a+' '+x.su,'сетап отменён не в ту сторону (повторён вместо обратного)']);tries.push([x.a,'забыт сетап (сразу формула)']);tries.push([x.a+' '+invAlg(x.su),'забыт сетап, но сделана отмена']);tries.push([x.su,'сделан сетап, но не формула и не отмена']);}
+    for(const [alg,why] of tries){let t=alg?applyAlg(b,alg):b;
+      for(let j=k;j<M;j++){if(j>k)t=applyAlg(t,full(steps[j]));if(eq(t)){const more=j-k;found=`Ошибка на шаге ${k+1}: <b>${esc(x.lab)}</b>. Похоже, он ${why}.`.replace('он забыта','забыта').replace('он сетап','сетап').replace('он забыт','забыт').replace('он сделан сетап','сделан сетап')+(more?` После этого ещё ${more} ${more===1?'шаг сделан':more<5?'шага сделаны':'шагов сделаны'} верно, сейчас кубик после шага ${j+1}.`:'')+' Чтобы доделать, используй новую память ниже.';break;}}
+      if(found)break;}}
+  let near=0,best=99;SS.forEach((st,k)=>{const d=cdiff(normCenters(st),scan);if(d<best){best=d;near=k;}});
+  if(!found)found=`Точно определить не получилось. Ближе всего к состоянию после шага ${near} из ${M}${near?` (<b>${esc(steps[near-1].lab)}</b>)`:''}: отличается ${best} наклеек. Чаще всего это ошибка в самой формуле на следующем шаге.`;
+  const e=trace(scan,'e'),c=trace(scan,'c');
+  return `<div class="res"><h3 style="margin-top:0">Что показал скан</h3><p>${found}</p><p class="mute">Проверялось по ${rec?'твоей записанной памяти':'правильной памяти для этого скрамбла'}: ${esc(pairs(me))}${me.length%2?' + паритет':''} | ${esc(pairs(mc))}.</p>
+    <h3>Как доделать с этого места</h3><p>Рёбра: <b>${esc(pairs(e)||'на месте')}</b></p>${imgLine(e)}<p>Углы: <b>${esc(pairs(c)||'на месте')}</b></p>${imgLine(c)}<p class="mute">Паритет: ${e.length%2?'да':'нет'}. Это новая память для кубика как он есть сейчас.</p>
+    <div class="row"><span></span><button class="ghost" id="so-diaguse">Взять этот кубик как новый скрамбл</button></div></div>`;}
 
 /* cube scanner */
 const SCAN=[['U','Белый центр к камере, синий центр сверху'],['F','Зелёный центр к камере, белый сверху'],['R','Красный центр к камере, белый сверху'],['B','Синий центр к камере, белый сверху'],['L','Оранжевый центр к камере, белый сверху'],['D','Жёлтый центр к камере, зелёный сверху']];
@@ -604,7 +684,7 @@ async function camStart(){sc2.photo=false;$('#scan-img').hidden=true;$('#scan-vi
     const v=$('#scan-vid');v.srcObject=sc2.stream;await v.play().catch(()=>{});$('#scan-shot').disabled=false;$('#scan-torch').hidden=false;}
   catch(e){$('#scan-vid').hidden=true;$('#scan-shot').disabled=true;$('#scan-msg').innerHTML='<p class="mute">Камера здесь недоступна. Нажми «Из фото» и сфотографируй грань. В веб-приложении с экрана «Домой» работает и живая камера.</p>';}}
 function gridPos(){const g=sc2.photo?sc2.g:{x:10,y:10,s:80},el=$('#scan-grid');el.style.left=g.x+'%';el.style.top=g.y+'%';el.style.width=g.s+'%';el.style.height=g.s+'%';}
-function scanOpen(target){sc2.target=target==='trace'?'trace':'solve';sc2.step=0;sc2.smp.fill(null);sc2.rgb.fill(null);sc2.fc=null;sc2.sel=-1;sc2.pend=null;$('#so-main').hidden=true;$('#scan').hidden=false;$('#scan-cap').hidden=false;$('#scan-review').hidden=true;$('#scan-msg').innerHTML='';scanDraw();camStart();}
+function scanOpen(target){sc2.target=['trace','check'].includes(target)?target:'solve';sc2.step=0;sc2.smp.fill(null);sc2.rgb.fill(null);sc2.fc=null;sc2.sel=-1;sc2.pend=null;$('#so-main').hidden=true;$('#scan').hidden=false;$('#scan-cap').hidden=false;$('#scan-review').hidden=true;$('#scan-msg').innerHTML='';scanDraw();camStart();}
 function scanClose(){camStop();$('#scan').hidden=true;$('#so-main').hidden=false;}
 function scanDraw(){const [f,h]=SCAN[sc2.step]||['',''];$('#scan-step').textContent=sc2.fc?'Проверка':`Грань ${sc2.step+1} из 6`;$('#scan-hint').textContent=h+'. Совмести грань с сеткой.';
   $('#scan-faces').innerHTML=SCAN.map(([F],n)=>{const fi=FACES.indexOf(F);return `<button class="sf${n===sc2.step&&!sc2.fc?' on':''}" data-sf="${n}" aria-label="Грань ${n+1}">`+[0,1,2,3,4,5,6,7,8].map(j=>{const c=sc2.rgb[fi*9+j];return `<i style="${c?`background:rgb(${c.join(',')})`:''}"></i>`;}).join('')+`<small>${['бел','кр','зел','жёл','ор','син'][fi]}</small></button>`;}).join('');}
@@ -623,8 +703,7 @@ function scanStore(cells){const fi=FACES.indexOf(SCAN[sc2.step][0]);cells.forEac
   if(any<0){camStop();sc2.fc=classify();scanReview();}else{sc2.step=next>=0?next:any;scanDraw();}}
 function scanReview(){$('#scan-cap').hidden=true;$('#scan-review').hidden=false;const r=scanState(sc2.fc);sc2.res=r;scanDraw();
   $('#scan-status').innerHTML=`<span class="${r.ok?'okc':'badc'}">${r.msg}</span>`;
-  $('#scan-net').innerHTML=net({cols:sc2.fc,hl:-1,bad:r.bad,sel:sc2.sel,tap:true});$('#scan-use').disabled=!r.ok;$('#scan-trace').disabled=!r.ok;
-  $('#scan-trace').className=sc2.target==='trace'?'btn':'ghost';$('#scan-use').className=sc2.target==='trace'?'ghost':'btn';
+  $('#scan-net').innerHTML=net({cols:sc2.fc,hl:-1,bad:r.bad,sel:sc2.sel,tap:true});$('#scan-use').disabled=!r.ok;$('#scan-use').textContent=sc2.target==='check'?'Найти ошибку':'Готово: в трассировку и сборку';
   const pal=$('#scan-pal');pal.hidden=sc2.sel<0;pal.innerHTML=[0,1,2,3,4,5].map(k=>`<button data-pc="${k}" style="background:${COL[k]}" aria-label="${CNAME[k]}"></button>`).join('');}
 $('#so-scan').addEventListener('click',()=>scanOpen('solve'));
 $('#tr-scan').addEventListener('click',()=>{setTab('solve');scanOpen('trace');});$('#scan-x').addEventListener('click',scanClose);
@@ -645,15 +724,94 @@ $('#scan-size').addEventListener('input',e=>{const s=+e.target.value,g=sc2.g;g.s
 $('#scan-net').addEventListener('click',e=>{const r=e.target.closest('[data-loc]');if(!r)return;const i=+r.dataset.loc;if(i%9===4)return;sc2.sel=sc2.sel===i?-1:i;scanReview();});
 $('#scan-pal').addEventListener('click',e=>{const b=e.target.closest('[data-pc]');if(!b||sc2.sel<0)return;sc2.fc[sc2.sel]=+b.dataset.pc;sc2.sel=-1;scanReview();});
 $('#scan-again').addEventListener('click',()=>{const t=sc2.target;scanClose();scanOpen(t);});
-$('#scan-trace').addEventListener('click',()=>{if(!sc2.res||!sc2.res.ok)return;tr.st=sc2.res.st;tr.scr='';tr.src='scan';tr.inp={e:[],c:[]};tr.act=tr.mode==='c'?'c':'e';tr.t0=performance.now();tr.res=null;tr.tries=0;tr.ins={e:{s:0,f:0},c:{s:0,f:0}};scanClose();setTab('trace');trDraw();});
-$('#scan-use').addEventListener('click',()=>{if(!sc2.res||!sc2.res.ok)return;cancelAnimationFrame(so.raf);so.st=sc2.res.st;so.scr='';so.src='scan';so.ph='idle';so.dnf=false;so.rs=new Set();so.inp={e:[],c:[]};so.act='e';so.chk=0;so.chkRes=null;$('#so-memo').open=false;scanClose();soDraw();});
+function loadScanned(st){tr.st=st;tr.scr='';tr.src='scan';tr.inp={e:[],c:[]};tr.act=tr.mode==='c'?'c':'e';tr.t0=performance.now();tr.res=null;tr.tries=0;tr.ins={e:{s:0,f:0},c:{s:0,f:0}};
+  cancelAnimationFrame(so.raf);so.st=st;so.scr='';so.src='scan';so.ph='idle';so.dnf=false;so.rs=new Set();so.inp={e:[],c:[]};so.act='e';so.chk=0;so.chkRes=null;so.diag='';$('#so-memo').open=false;
+  if(so.cv==='hide'){so.cv='3d';segSet('#so-cv','3d');}}
+$('#scan-use').addEventListener('click',()=>{if(!sc2.res||!sc2.res.ok)return;const t=sc2.target,st=sc2.res.st;scanClose();
+  if(t==='check'){so.diag=diagnose(st);so.diagSt=st;soDraw();$('#so-diag').scrollIntoView({behavior:'smooth'});return;}
+  loadScanned(st);soDraw();if(t==='trace'){setTab('trace');trDraw();}});
+
+/* images for letter pairs */
+const WORDS={"АБ":["аборт","абсурд","абонент"],"АВ":["автор","автобус","август"],"АГ":["агент","агрегат","агроном"],"АД":["адвокат","адмирал","адаптация"],"АЕ":["агент","арена","анекдот"],"АЖ":["антураж","арбитраж"],"АЗ":["азбука","азот","азарт"],"АИ":["аист","авиация","ария"],"АЙ":["айсберг","айфон","алюминий"],"АК":["акция","актриса","акцент"],"АЛ":["альбом","альфа","альянс"],"АМ":["амулет","амбар","амелия"],"АН":["анализ","ангел","ана"],"АО":["аромат","апостол","аборт"],"АП":["аппарат","апрель","аппетит"],"АР":["армия","архив","артист"],"АС":["аспект","аспирин","астма"],"АТ":["атака","атлас","ателье"],"АУ":["аукцион","аудио","аут"],"АФ":["афиша","афера","афро"],"АХ":["архив","алхимик","алхимия"],"АЦ":["акция","акцент","акционер"],"АЧ":["алчность","ангелочек"],"АШ":["аншлаг","афиша","алкаш"],"АЭ":["аэропорт","аэродром","аэрофлот"],"АЮ":["алюминий","адъютант","абсолют"],"АЯ":["армия","акция","альянс"],"БА":["банк","бабушка","база"],"БВ":["битва","буква","боевик"],"БГ":["бог","бег","богиня"],"БД":["бюджет","беда","будда"],"БЕ":["берег","беда","бензин"],"БЖ":["беженец","божество","бюджет"],"БЗ":["бизнес","база","безумие"],"БИ":["бизнес","битва","бич"],"БЙ":["бой","бай","бойня"],"БК":["бокс","буква","бокал"],"БЛ":["блок","блюдо","блеск"],"БМ":["бомба","бумага","бум"],"БН":["банк","бензин","банда"],"БО":["бог","бой","борьба"],"БП":["бампер","бишоп","блокпост"],"БР":["брат","бред","бригада"],"БС":["беседа","босс","бюст"],"БТ":["битва","бета","бутылка"],"БУ":["бумага","буря","бум"],"БФ":["буфет","буфер","брифинг"],"БХ":["бухта","бухло","бухгалтер"],"БЦ":["боцман","боец","борец"],"БЧ":["бич","бочка","бычок"],"БШ":["башня","баш","башка"],"БЩ":["болельщик"],"БЭ":["бэби","бэнд","брэнд"],"БЮ":["бюро","бюджет","бюст"],"БЯ":["боязнь","баян","боярин"],"ВА":["вариант","вал","вальс"],"ВБ":["выбор","веб","выброс"],"ВГ":["выгода","выговор","враг"],"ВД":["вдова","вдох","вдовец"],"ВЕ":["версия","ветер","вещь"],"ВЖ":["вождь","вожак","выживание"],"ВЗ":["взрыв","взвод","взлом"],"ВИ":["вид","визит","видение"],"ВЙ":["война","вайоминг","волейбол"],"ВК":["вконтакте","включение","век"],"ВЛ":["власть","владыка","влага"],"ВМ":["вампир","вымпел","взмах"],"ВН":["внук","внучка","внедрение"],"ВО":["вопрос","война","вода"],"ВП":["впадина","вопрос","выпуск"],"ВР":["врач","враг","вратарь"],"ВС":["встреча","вспышка","всадник"],"ВТ":["второе","встреча","ветер"],"ВУ":["вулкан","вуаль","внук"],"ВФ":["верфь","вольфрам"],"ВХ":["вход","вхождение","выход"],"ВЦ":["венец","вакцина","выходец"],"ВЧ":["вече","вычет","вечеринка"],"ВШ":["вишня","вышка","вышивка"],"ВЩ":["вещь","вещество","вращение"],"ВЮ":["вьюга","валюта","включение"],"ВЯ":["вятка","вязкость","взятие"],"ГА":["газета","гараж","галерея"],"ГБ":["гибель","гибрид","губа"],"ГВ":["гвардия","гвоздь","говно"],"ГД":["гад","гуд","гаджет"],"ГЕ":["генерал","герой","гений"],"ГЖ":["гараж","гаджет","грыжа"],"ГЗ":["газета","газон","газель"],"ГИ":["гибель","гимн","гигант"],"ГЙ":["гейм","герой","гений"],"ГК":["гектар","гонка","горка"],"ГЛ":["главное","глава","глубина"],"ГМ":["гимн","гамма","гимнаст"],"ГН":["гном","гниль","гнида"],"ГО":["город","голос","голова"],"ГП":["гипс","гепатит","гипноз"],"ГР":["группа","грудь","гран"],"ГС":["господь","госпожа","гость"],"ГТ":["гитара","гетман","гот"],"ГУ":["гуру","гусь","гуд"],"ГФ":["граф","график","графика"],"ГХ":["грех","грохот","горох"],"ГЦ":["герцог","гонец","герц"],"ГЧ":["горечь","горчица","гречка"],"ГШ":["гашиш","горошек","грош"],"ГЩ":["гонщик","годовщина","городище"],"ГЮ":["глюк","глюкоза","гадюка"],"ГЯ":["грязь","гряда","горняк"],"ДА":["дата","дар","дама"],"ДБ":["добыча","дебют","дуб"],"ДВ":["дворец","двойник","движок"],"ДГ":["дуга","дог","догадка"],"ДЕ":["дело","девушка","девочка"],"ДЖ":["джаз","джип","джокер"],"ДЗ":["дзен","дизайн","дизель"],"ДИ":["динамо","дизайн","диагноз"],"ДЙ":["действо","дюйм","действие"],"ДК":["доктор","декан","дек"],"ДЛ":["длина","дело","долг"],"ДМ":["дом","дама","дым"],"ДН":["дневник","днище","динамо"],"ДО":["дом","дочь","доктор"],"ДП":["депутат","депо","допинг"],"ДР":["друг","дружба","драма"],"ДС":["доска","десант","дисплей"],"ДТ":["дата","детство","дитя"],"ДУ":["душа","дурак","дума"],"ДФ":["дефицит","дефект","дефолт"],"ДХ":["доспех"],"ДЦ":["доцент","дефицит","девица"],"ДЧ":["дочь","дочка","дача"],"ДШ":["душа","девушка","дедушка"],"ДЩ":["днище","детище","дружище"],"ДЭ":["дуэт","дуэль"],"ДЮ":["дюйм","дюжина","дебют"],"ДЯ":["дядя","дядюшка","дядька"],"ЕА":["еда","епархия","евангелие"],"ЕВ":["еврей","еврейка","евангелие"],"ЕГ":["егерь","евангелие","ежегодник"],"ЕД":["еда","единица","единство"],"ЕЖ":["ежегодник"],"ЕЗ":["езда"],"ЕИ":["епископ","единица","единство"],"ЕЙ":["еврей","еврейка","ефрейтор"],"ЕК":["епископ","еврейка","ежегодник"],"ЕЛ":["ель","евангелие"],"ЕН":["енот","единица","ерунда"],"ЕО":["енот","ежегодник","единорог"],"ЕП":["епископ","епархия","европеец"],"ЕР":["ерунда","ересь","еврей"],"ЕС":["епископ","ересь","единство"],"ЕТ":["енот","единство","ефрейтор"],"ЕУ":["ерунда"],"ЕФ":["ефрейтор"],"ЕХ":["епархия"],"ЕЦ":["единица","европеец"],"ЕЯ":["епархия"],"ЖА":["жанр","жара","жар"],"ЖБ":["жаба","жалоба","жеребец"],"ЖВ":["жвачка","живот","животик"],"ЖГ":["жемчуг"],"ЖД":["жид","жадность","желудок"],"ЖЕ":["женщина","жена","желание"],"ЖЗ":["жезл","железо","жалюзи"],"ЖИ":["житель","живот","жилище"],"ЖК":["жук","жакет","жаркое"],"ЖЛ":["желание","железо","желудок"],"ЖМ":["жемчуг","жемчужина"],"ЖН":["женщина","жена","жанр"],"ЖО":["жопа","живот","жалость"],"ЖП":["жопа","живопись","живописец"],"ЖР":["жрец","жрица","журнал"],"ЖС":["жест","жесть","жалость"],"ЖТ":["житель","жуть","живот"],"ЖУ":["журнал","жук","жуть"],"ЖФ":["жираф"],"ЖХ":["жених"],"ЖЦ":["жрец","жилец","жрица"],"ЖЧ":["жемчуг","жвачка","жемчужина"],"ЖЩ":["женщина","жилище"],"ЖЮ":["жалюзи"],"ЖЯ":["железняк"],"ЗА":["закон","завод","задача"],"ЗБ":["забота","зуб","забег"],"ЗВ":["звезда","звук","звонок"],"ЗГ":["заговор","загадка","загар"],"ЗД":["здание","задача","задание"],"ЗЕ":["земля","зенит","зеркало"],"ЗЖ":["зажим","зажигалка","зажигание"],"ЗИ":["зима","зритель","здание"],"ЗЙ":["зайка","зайчик","злодей"],"ЗК":["закон","заказ","закат"],"ЗЛ":["злость","злодей","злоба"],"ЗМ":["змея","земля","замок"],"ЗН":["знак","знание","значок"],"ЗО":["зона","зомби","зоопарк"],"ЗП":["запись","запад","запах"],"ЗР":["зрелище","зритель","зрачок"],"ЗС":["заслуга","засуха","засада"],"ЗТ":["зять","затея","затишье"],"ЗУ":["зуб","зуд","звук"],"ЗФ":["зефир"],"ЗХ":["запах","засуха"],"ЗЦ":["заяц","задница","золотце"],"ЗЧ":["задача","значок","зайчик"],"ЗШ":["золушка","затишье","зародыш"],"ЗЩ":["защита","защитник","завещание"],"ЗЯ":["зять","заяц","заявка"],"ИА":["ива","имам","изабелла"],"ИБ":["избыток","изба","имбирь"],"ИВ":["ива","иврит","инвалид"],"ИГ":["игра","игрок","игрушка"],"ИД":["идея","идиот","идеал"],"ИЕ":["иерархия","иеромонах","идея"],"ИЖ":["иже","инженер","имидж"],"ИЗ":["издание","измена","изделие"],"ИЙ":["индейка","изгой"],"ИК":["икс","икона","икра"],"ИЛ":["иллюзия","ислам","игла"],"ИМ":["импорт","империя","имидж"],"ИН":["индекс","инженер","инвалид"],"ИО":["ион","итог","икона"],"ИП":["ипотека","ипподром","импорт"],"ИР":["ирония","ирис","ирод"],"ИС":["история","историк","истина"],"ИТ":["итог","итальянец","итальянка"],"ИУ":["иуда","игумен","изумруд"],"ИФ":["инфаркт","инфляция","инфекция"],"ИХ":["иерархия","иеромонах"],"ИЦ":["инцидент","исцеление","истец"],"ИЧ":["источник","изучение","излучение"],"ИШ":["игрушка","идиш","искушение"],"ИЩ":["истощение","извещение","изящество"],"ИЮ":["изюм","изюминка","иллюзия"],"ИЯ":["изящество","идея","изъятие"],"ЙА":["йена"],"ЙГ":["йогурт"],"ЙД":["йод"],"ЙЕ":["йена"],"ЙН":["йена"],"ЙО":["йогурт","йод"],"ЙР":["йогурт"],"ЙТ":["йогурт"],"ЙУ":["йогурт"],"КА":["капитан","канал","камень"],"КБ":["куб","кабель","кабмин"],"КВ":["квадрат","квартет","квест"],"КГ":["коготь","книга","круг"],"КД":["код","кадр","кадет"],"КЕ":["кейс","кекс","кетчуп"],"КЖ":["кожа","кружка","книжка"],"КЗ":["казнь","кузов","казак"],"КИ":["кислота","кирпич","кинжал"],"КЙ":["кайф","кейс","кайзер"],"КЛ":["клуб","класс","ключ"],"КМ":["команда","комитет","камень"],"КН":["книга","князь","книжка"],"КО":["команда","король","комитет"],"КП":["капитан","капитал","копия"],"КР":["кровь","край","круг"],"КС":["костюм","кусок","кислота"],"КТ":["кот","каталог","катание"],"КУ":["курс","кусок","куча"],"КФ":["кафедра","кофеин","кефир"],"КХ":["кухня","кох","кухарка"],"КЦ":["концерт","кольцо","курица"],"КЧ":["куча","кучка","кучер"],"КШ":["кошка","кошмар","кашель"],"КЩ":["кощунство","клещ","крещение"],"КЭ":["кэш","кэмп","каноэ"],"КЮ":["ключ","крючок","крюк"],"КЯ":["князь","княгиня","княжна"],"ЛА":["лауреат","лайнер","лампа"],"ЛБ":["любовь","лебедь","либерал"],"ЛВ":["лавка","ловушка","лава"],"ЛГ":["лига","легенда","логика"],"ЛД":["лидер","леди","лодка"],"ЛЕ":["леди","легенда","летие"],"ЛЖ":["лжец","ложь","ложка"],"ЛЗ":["лозунг","лезвие","лазер"],"ЛИ":["лидер","линия","лист"],"ЛЙ":["лайнер","лай","лей"],"ЛК":["лук","люк","лекция"],"ЛМ":["лимит","лампа","лама"],"ЛН":["линия","луна","лента"],"ЛО":["ложь","лорд","лодка"],"ЛП":["лапша","липа","лапа"],"ЛР":["лорд","лирика","лор"],"ЛС":["лист","лиса","лис"],"ЛТ":["летие","лот","лотерея"],"ЛУ":["луна","лук","луч"],"ЛФ":["лифт","лифчик","лофт"],"ЛХ":["лох","лихорадка"],"ЛЦ":["лицей","лицемер","лицензия"],"ЛЧ":["луч","личико","личинка"],"ЛШ":["лишение","лошадка","леший"],"ЛЩ":["лещ"],"ЛЭ":["лэнгли"],"ЛЮ":["любовь","люк","люкс"],"ЛЯ":["лягушка","лян","ляпис"],"МА":["мама","мать","матч"],"МБ":["мебель","мобильник","молебен"],"МВ":["мавр","мавзолей","медведь"],"МГ":["мгла","магия","могила"],"МД":["модель","медведь","мадам"],"МЕ":["метод","мечта","меч"],"МЖ":["мужчина","муж","мужик"],"МЗ":["музыка","музей","мозг"],"МИ":["мир","министр","минимум"],"МЙ":["майор","май","майдан"],"МК":["мука","макет","маки"],"МЛ":["младенец","мальчик","молодец"],"МН":["мнение","множество","множитель"],"МО":["модель","молодец","мозг"],"МП":["мопед","монополия","мегаполис"],"МР":["мрак","мразь","мрамор"],"МС":["мститель","мастер","мысль"],"МТ":["мать","матч","метод"],"МУ":["мужчина","муж","музыка"],"МФ":["миф","мафия","мафиози"],"МХ":["механик","муха","мех"],"МЦ":["меценат","мицубиси","милиция"],"МЧ":["мечта","меч","мячик"],"МШ":["машина","мишка","мишень"],"МЩ":["мощь"],"МЭ":["мэр","мэрия","мэтр"],"МЮ":["мюзикл","малютка","маникюр"],"МЯ":["мясо","мятеж","мякоть"],"НА":["начало","народ","наличие"],"НБ":["небо","набор","набег"],"НВ":["новость","невеста","новичок"],"НГ":["награда","нога","негр"],"НД":["надежда","надпись","неделя"],"НЕ":["небо","неделя","невеста"],"НЖ":["нож","нужда","ножка"],"НЗ":["название","незнание","незнайка"],"НИ":["нить","ниндзя","ничья"],"НЙ":["негодяй","настой","натрий"],"НК":["никель","нокаут","нок"],"НЛ":["наличие","нуль","нелепость"],"НМ":["номер","немец","ном"],"НО":["номер","новость","нос"],"НП":["напиток","напор","нападение"],"НР":["нрав","народ","норма"],"НС":["нос","насос","наст"],"НТ":["нить","натура","нота"],"НУ":["нужда","нуль","нуар"],"НФ":["нефтяник"],"НХ":["находка","нюх","нехватка"],"НЦ":["нация","нацбанк","нацизм"],"НЧ":["начало","ничья","ночлег"],"НШ":["ниша","ноша","нашествие"],"НЩ":["нищета","насыщение"],"НЮ":["нюанс","нюх","ньютон"],"НЯ":["няня","нянька","ноябрь"],"ОА":["оазис","очаг","ода"],"ОБ":["область","образ","обзор"],"ОВ":["овца","овощ","овсянка"],"ОГ":["огурец","ограда","огурчик"],"ОД":["одежда","ода","одиссея"],"ОЕ":["отец","оценка","отель"],"ОЖ":["ожог","ожидание","ожирение"],"ОЗ":["озеро","озон","озноб"],"ОИ":["офицер","ошибка","офис"],"ОЙ":["отбой","ошейник","отстой"],"ОК":["октябрь","округ","окраска"],"ОЛ":["олень","олигарх","олимпиада"],"ОМ":["омега","омлет","омбудсмен"],"ОН":["основа","озноб","отношение"],"ОП":["опыт","опрос","опера"],"ОР":["оружие","орган","оркестр"],"ОС":["остров","осень","основа"],"ОТ":["отец","отдел","отказ"],"ОУ":["оружие","орудие","опухоль"],"ОФ":["офицер","офис","официант"],"ОХ":["охрана","охота","охотник"],"ОЦ":["оценка","оцепление","овца"],"ОЧ":["очерк","очаг","очистка"],"ОШ":["ошибка","ошейник","обшивка"],"ОЩ":["ощупь","ощущение","община"],"ОЯ":["октябрь","обаяние","опция"],"ПА":["парень","партия","папа"],"ПБ":["победа","побег","публика"],"ПВ":["повод","певица","поворот"],"ПГ":["погода","погоня","пегас"],"ПД":["подруга","подход","подпись"],"ПЕ":["песня","перевод","переход"],"ПЖ":["пожар","пожелание","поджог"],"ПЗ":["позиция","позор","пиздец"],"ПИ":["пилот","питание","пик"],"ПЙ":["пейзаж","пай","пойнт"],"ПК":["пик","показ","покой"],"ПЛ":["площадь","планета","плата"],"ПМ":["помеха","помещик","помада"],"ПН":["пневмония","пункт","понятие"],"ПО":["пора","полиция","победа"],"ПР":["привет","проект","процесс"],"ПС":["псих","психоз","психика"],"ПТ":["птица","птичка","птаха"],"ПУ":["путь","пункт","публика"],"ПФ":["пафос","профиль","профи"],"ПХ":["поход","пехота","пух"],"ПЦ":["поцелуй","пациент","пацан"],"ПЧ":["пчела","почта","печать"],"ПШ":["пшеница","пушка","пешеход"],"ПЩ":["пища","пещера","площадь"],"ПЭ":["поэт","поэзия","поэма"],"ПЮ":["пюре","плющ","приют"],"ПЯ":["пятница","пятно","пятачок"],"РА":["работа","рада","район"],"РБ":["работа","рабочий","рубль"],"РВ":["рвота","рвение","рывок"],"РГ":["регион","рог","рагу"],"РД":["ряд","рада","родина"],"РЕ":["речь","режим","рекорд"],"РЖ":["ржавчина","режим","рожа"],"РЗ":["размер","разница","разум"],"РИ":["риск","рисунок","ритм"],"РЙ":["район","рей","рейд"],"РК":["рок","рекорд","рука"],"РЛ":["руль","религия","релиз"],"РМ":["роман","ром","ремень"],"РН":["рен","ринг","рана"],"РО":["рост","роман","рок"],"РП":["рэпер","реплика","репортаж"],"РС":["рост","рассказ","риск"],"РТ":["ртуть","ритм","рота"],"РУ":["рука","рубль","руль"],"РФ":["реформа","рефлекс","риф"],"РХ":["расход","рейх","рубаха"],"РЦ":["рецепт","рыцарь","рецидив"],"РЧ":["речь","ручка","рычаг"],"РШ":["решка","ришелье","решимость"],"РЩ":["роща"],"РЭ":["рэпер"],"РЮ":["рюкзак","революция","резолюция"],"РЯ":["ряд","рядовой","рябина"],"СА":["сайт","сад","салат"],"СБ":["сборная","сборник","сбой"],"СВ":["свет","связь","свобода"],"СГ":["сгусток","сигнал","сага"],"СД":["сделка","сдача","сдвиг"],"СЕ":["семья","серия","сеть"],"СЖ":["сюжет","сужение","сожжение"],"СЗ":["созыв","создание","создатель"],"СИ":["система","сила","сити"],"СЙ":["сайт","сейм","слой"],"СК":["скандал","сказка","склад"],"СЛ":["слово","случай","слава"],"СМ":["смерть","смысл","смех"],"СН":["снег","снаряд","снятие"],"СО":["совет","союз","сон"],"СП":["способ","спорт","спор"],"СР":["среда","срыв","срез"],"СТ":["страна","статья","старший"],"СУ":["суд","судьба","судья"],"СФ":["сфера","сфинкс","сафари"],"СХ":["схема","схватка","схожесть"],"СЦ":["сцена","сценарист","сцепление"],"СЧ":["сучка","сечение","сыч"],"СШ":["сушка","старший","спешка"],"СЩ":["сыщик","существо","сущность"],"СЭ":["сэр","сэндвич","силуэт"],"СЮ":["сюжет","сюрприз","союз"],"СЯ":["связь","снятие","сияние"],"ТА":["талант","таблица","танец"],"ТБ":["таблица","табель","табор"],"ТВ":["тварь","творог","творец"],"ТГ":["тигр","тяга","тягач"],"ТД":["труд","тренд","тендер"],"ТЕ":["телефон","тело","текст"],"ТЖ":["тираж","таможня","тележка"],"ТЗ":["тезис","таз","тизер"],"ТИ":["тип","тишина","тираж"],"ТЙ":["тайна","таймс","тайфун"],"ТК":["ткань","ткач","текст"],"ТЛ":["телефон","тело","талант"],"ТМ":["тема","туман","тьма"],"ТН":["танец","теннис","тоннель"],"ТО":["точка","товар","товарищ"],"ТП":["тип","топор","тополь"],"ТР":["тренер","труд","труп"],"ТС":["тест","тысяча","тоска"],"ТУ":["тур","турнир","туман"],"ТФ":["тиф","телефон","трофей"],"ТХ":["техника","техно","технолог"],"ТЦ":["танец","танцор","троица"],"ТЧ":["точка","течь","тачка"],"ТШ":["тишина","тошнота","тушь"],"ТЩ":["тщеславие","толщина","трещина"],"ТЭ":["тэк"],"ТЮ":["тюрьма","тюльпан","тюлень"],"ТЯ":["тяга","тягач","тряпка"],"УА":["уаз","удар","указ"],"УБ":["убийца","уборка","убыток"],"УВ":["уважение","увлечение","утварь"],"УГ":["угроза","уголь","уголок"],"УД":["удар","удача","удэ"],"УЕ":["уезд","ученик","умение"],"УЖ":["ужин","ужас","уважение"],"УЗ":["узел","узор","узник"],"УИ":["ужин","учитель","улица"],"УЙ":["уйма","убийца","упокой"],"УК":["указ","укол","уклон"],"УЛ":["улица","улыбка","улан"],"УМ":["умение","умница","умник"],"УН":["унтер","унисон","универ"],"УО":["уорд","уровень","уход"],"УП":["управа","упокой","уплата"],"УР":["уровень","ураган","урод"],"УС":["успех","условие","усадьба"],"УТ":["утечка","утка","утрата"],"УФ":["униформа"],"УХ":["уход","ухудшение","успех"],"УЦ":["улица","убийца","умница"],"УЧ":["учитель","училище","ученик"],"УШ":["ушко","улучшение","ухудшение"],"УЩ":["ущемление","упрощение","уборщица"],"УЭ":["удэ"],"УЮ":["уют","утюг","ублюдок"],"УЯ":["упрямство","утопия"],"ФА":["факт","фамилия","фактор"],"ФБ":["фабрика","футболист","футболка"],"ФВ":["февраль","фаворит","форвард"],"ФГ":["фигура","фигня","фига"],"ФД":["федерация","фонд","форд"],"ФЕ":["февраль","ферма","феномен"],"ФЖ":["флажок","форсаж"],"ФЗ":["физика","фаза","физик"],"ФИ":["фильм","фирма","физика"],"ФЙ":["файл","фай","фейерверк"],"ФК":["факт","фактор","фокус"],"ФЛ":["флот","флора","флэш"],"ФМ":["фамилия","феминизм","фильм"],"ФН":["фонд","функция","фонтан"],"ФО":["форма","фонд","формула"],"ФП":["филипс","форпост","филантроп"],"ФР":["фронт","фраза","франк"],"ФС":["фасад","фасоль","фосфор"],"ФТ":["фут","фитиль","фот"],"ФУ":["функция","фунт","фургон"],"ФЦ":["функция","фракция","француз"],"ФЧ":["френч"],"ФШ":["фашизм","фишка","фашист"],"ФЭ":["фэнтези","флэш"],"ФЮ":["фюрер"],"ФЯ":["фея","фигня","футляр"],"ХА":["хан","хаос","хаус"],"ХБ":["хобби","хоббит","хребет"],"ХВ":["хвала","хвостик","хван"],"ХГ":["хулиган","хирург","холдинг"],"ХД":["худо","ходьба","ходжа"],"ХЕ":["херня","хер","хедж"],"ХЖ":["хижина","ходжа","хедж"],"ХЗ":["хозяин","хозяйка","хазар"],"ХИ":["химия","хит","хирург"],"ХЙ":["хуй","хуйня","хайд"],"ХК":["хакер","хук","хак"],"ХЛ":["хлам","хлопок","хлор"],"ХМ":["хмель","химия","химик"],"ХН":["хан","хонда","хунта"],"ХО":["хозяин","хозяйка","холод"],"ХП":["хоппер","хлопок","храп"],"ХР":["христос","хрен","хроника"],"ХС":["хостинг","хост","христос"],"ХТ":["хит","хутор","хэтчбек"],"ХУ":["хуй","хутор","хуйня"],"ХФ":["халифат","хореограф"],"ХЦ":["художница"],"ХЧ":["хэтчбек"],"ХЩ":["хищник","хищение","хранилище"],"ХЭ":["хэтчбек"],"ХЯ":["хозяин","химия","хозяйка"],"ЦА":["царь","царица","царевич"],"ЦБ":["циферблат"],"ЦВ":["цвет","цветок","цветение"],"ЦГ":["цыганка"],"ЦЕ":["центр","цель","цена"],"ЦЗ":["цезарь","цензура","цинизм"],"ЦИ":["цикл","цифра","цитата"],"ЦК":["цикл","циклон","церковь"],"ЦЛ":["цель","целое","целина"],"ЦМ":["цемент","церемония","цинизм"],"ЦН":["центр","цена","цензура"],"ЦО":["церковь","цветок","целое"],"ЦП":["цепочка"],"ЦР":["церковь","царь","царица"],"ЦС":["цистерна","царствие","ценность"],"ЦТ":["цитата","центр","цвет"],"ЦУ":["цензура"],"ЦФ":["цифра","циферблат"],"ЦХ":["цех"],"ЦЧ":["цепочка","царевич","цветочек"],"ЦЯ":["церемония"],"ЧА":["часть","чай","чан"],"ЧВ":["чувство","чувак","чуваш"],"ЧГ":["чугун"],"ЧД":["чудо","чудак","чудовище"],"ЧЕ":["человек","чемпион","черта"],"ЧЖ":["чужое","чиж"],"ЧИ":["число","чистота","чистка"],"ЧЙ":["чай","чайка","чайник"],"ЧК":["чек","чекист","чувак"],"ЧЛ":["член","членство","человек"],"ЧМ":["чемпион","чемодан","чума"],"ЧН":["чан","чон","чиновник"],"ЧО":["чон","человек","число"],"ЧП":["чепуха","чемпион","чемпионат"],"ЧР":["черта","череда","чердак"],"ЧС":["часть","число","часовой"],"ЧТ":["чтение","чтиво","чета"],"ЧУ":["чувство","чудо","чувак"],"ЧХ":["чехол","чех","чепуха"],"ЧЦ":["частица"],"ЧШ":["чаша","чашка","чашечка"],"ЧЩ":["чудовище"],"ЧЮ":["челюсть"],"ЧЯ":["червяк","чешуя","черняк"],"ША":["шаг","шанс","шар"],"ШБ":["шаблон","шуба","штаб"],"ШВ":["швед","швец","швейцар"],"ШГ":["шаг","шланг","шопинг"],"ШД":["шедевр","швед","шредер"],"ШЕ":["шеф","шейх","шея"],"ШЖ":["шантаж","шпионаж"],"ШИ":["ширина","шифр","шишка"],"ШЙ":["шейх","шайба","шайка"],"ШК":["школа","шкала","шкура"],"ШЛ":["шлюха","шлем","шляпа"],"ШМ":["шмель","шум","шаман"],"ШН":["шнурок","шанс","шантаж"],"ШО":["шоу","шоколад","шофер"],"ШП":["шпион","шпионаж","шприц"],"ШР":["шрифт","шрам","шредер"],"ШС":["шест","шанс","шелест"],"ШТ":["штаб","штат","штука"],"ШУ":["шум","шутка","шут"],"ШФ":["шеф","шифр","шофер"],"ШХ":["шах","шахта","шахматист"],"ШЦ":["шприц","швец","швейцар"],"ШЧ":["шапочка","штучка","шкафчик"],"ШЮ":["шлюха","шлюшка","шлюпка"],"ШЯ":["шея","шляпа","шляпка"],"ЩА":["щука","щербина"],"ЩБ":["щебень","щербина"],"ЩД":["щедрость"],"ЩЕ":["щенок","щель","щелчок"],"ЩИ":["щиток","щербина","щелкунчик"],"ЩК":["щука","щенок","щиток"],"ЩЛ":["щель","щелчок","щелкунчик"],"ЩН":["щенок","щебень","щербина"],"ЩО":["щенок","щелчок","щиток"],"ЩР":["щербина","щедрость"],"ЩС":["щедрость"],"ЩТ":["щиток","щедрость"],"ЩУ":["щука","щелкунчик"],"ЩЧ":["щелчок","щелкунчик"],"ЭА":["этап","эра","эталон"],"ЭБ":["эмблема","эмбрион"],"ЭВ":["эволюция","эвакуация","эвакуатор"],"ЭГ":["эго","эгоизм","эгоист"],"ЭД":["эдем","этюд","эскадра"],"ЭЕ":["энергия","элемент","эшелон"],"ЭЖ":["экипаж","эрмитаж"],"ЭЗ":["экзотика","эпизод","эскиз"],"ЭИ":["эпизод","экипаж","элита"],"ЭЙ":["эйфория"],"ЭК":["экс","эксперт","экипаж"],"ЭЛ":["элемент","элита","эльф"],"ЭМ":["эмир","эмблема","эмиссия"],"ЭН":["энергия","энтузиазм","энергетик"],"ЭО":["эхо","эпоха","эго"],"ЭП":["эпизод","эпоха","эпос"],"ЭР":["эра","эрмитаж","эрл"],"ЭС":["эскиз","эсминец","эскорт"],"ЭТ":["этап","этика","эталон"],"ЭУ":["экскурс","эвакуация","экскурсия"],"ЭФ":["эффект","эйфория","эльф"],"ЭХ":["эхо","эпоха"],"ЭЦ":["эмоция","эпицентр","эсминец"],"ЭШ":["эшелон","экшен"],"ЭЮ":["этюд","эволюция","эксклюзив"],"ЭЯ":["энергия","эйфория","эпопея"],"ЮА":["юань","юноша","юбка"],"ЮБ":["юбка"],"ЮВ":["ювелир"],"ЮГ":["юнга"],"ЮЕ":["ювелир","юнкер"],"ЮИ":["юрист","юниор","юморист"],"ЮК":["юбка","юнкер"],"ЮЛ":["ювелир"],"ЮМ":["юмор","юморист"],"ЮН":["юноша","юность","юнкер"],"ЮО":["юноша","юность","юмор"],"ЮР":["юрист","юмор","юнкер"],"ЮС":["юстиция","юрист","юность"],"ЮТ":["юстиция","юрист","юность"],"ЮЦ":["юстиция"],"ЮШ":["юноша"],"ЮЯ":["юстиция"],"ЯА":["яма","яга","ярмарка"],"ЯБ":["яблоко","яблоня","ястреб"],"ЯВ":["явление","явка","язва"],"ЯГ":["ягода","яга","ягуар"],"ЯД":["ядро","ярд","ягода"],"ЯЕ":["ячейка","ящерица","ясень"],"ЯЗ":["язва","язычок","язычество"],"ЯИ":["яичница","яичко","ящерица"],"ЯЙ":["ячейка"],"ЯК":["якорь","явка","яркость"],"ЯЛ":["явление","яблоко","ярлык"],"ЯМ":["яма","ярмарка"],"ЯН":["янтарь","явление","японец"],"ЯО":["ярость","якорь","японец"],"ЯП":["японец","японка"],"ЯР":["ярмарка","ярость","яркость"],"ЯС":["ястреб","ясень","ярость"],"ЯТ":["яхта","ястреб","янтарь"],"ЯУ":["ярус","ягуар"],"ЯХ":["яхта"],"ЯЦ":["японец","ящерица","яичница"],"ЯЧ":["ячейка","яичница","яичко"],"ЯЩ":["ящерица"],"А":["автор","армия","альбом"],"Б":["бизнес","брат","бог"],"В":["вопрос","вид","власть"],"Г":["город","группа","главное"],"Д":["дело","дом","друг"],"Е":["еда","еврей","епископ"],"Ж":["женщина","жена","журнал"],"З":["закон","здание","завод"],"И":["история","игра","идея"],"К":["клуб","команда","книга"],"Л":["любовь","лидер","линия"],"М":["мир","мама","мать"],"Н":["начало","народ","номер"],"О":["отец","область","оружие"],"П":["привет","путь","проект"],"Р":["работа","ряд","речь"],"С":["сайт","сын","слово"],"Т":["телефон","тело","тренер"],"У":["уровень","удар","успех"],"Ф":["фильм","факт","форма"],"Х":["хозяин","хан","химия"],"Ц":["центр","цель","цена"],"Ч":["человек","часть","число"],"Ш":["шоу","школа","шаг"],"Э":["этап","экс","эффект"],"Ю":["юрист","юноша","юность"],"Я":["явление","яблоко","ядро"]};
+const PF='qcncaccdqddfbccjcgadcfchhsjdowndkvcihxotgudikpckfgdggxdhidkucoigqgglafovflagclfhcucsdkbdswdodscvghpccpgccxcwtcgkctjpngocuccndwlhvcwcxchkdudcdlscdtjglcdvbqnthoqhgvkcdxhcahgsgwktcafnhpaqfcdnihgjhvladpfkbnjhdjgopagtjkwasdnarafonoxaodvabgxdgddataxkxognhdiaqfbhtdfauhgagphaikkoeaajjaoabkskfjjnhrkamdakdethjbuaudsakdhwpfldwlwdkswhcmjotgnhsfuovdxjmbvbifhjhupokwpdsnhtosungblktfkhpngqvuwnknpbofsglnefkjhqiqjtfwgfkgopsohglbpgsqtkwffxhnogtqwqhionsjxbojwbufwuhbkqoqujxqkfvxwxkbnkobohxntiwjoioksvvscbfqlqphwgfbljsixlqkupvgfvaoouvhvqdqijklvjcqdbtbtjsbboibvlvnplvfwvauhlpiwpanhfkialbiliuiaxinjflopusutlpqwiapasoxwkiotptufpubvijunwuquxxfarbjftxiawbvolavfspxbwjqkxpsqospsttsslfugitxvwjspwxunvtvnsbmjinjaelsnfjvvtjlnijwxwusutbsegltuwxpbpbxixblecaimgbtnlxvlgptxtlxnxuvlplvcebubfjxatiuisxhlwqjdrnpehrcjcnurdfrgripcriwitekfdrgvknqserirjrfivuleqwokrpkilprrorktetougwtrlrxpetrweejesshvrrnsrxeqshemhgeqlqweioejekewrjrenfifereqxrsurxsvequqteovpneicnrsxlepvrwxruetworerqpqvrvrprqruellrqieuqnrtvoepmnumlftmmqxgewsmeximukfmgmmkevvmkmetirdmhmiepjwsompmlumotnwmlmxmqrmumxqemtmpmwmvmlqmmfmsnmmiabambabebrebedemjmmamcmemjmrnbqaqbrbrhrm';
+function topPairs(n){const A='abcdefghijklmnopqrstuvwx',out=[];for(let i=0;i+1<PF.length&&out.length<n;i+=2)out.push(L(A.indexOf(PF[i]))+L(A.indexOf(PF[i+1])));return out;}
+const im={mode:'drill',q:null,shown:false,t0:0,dt:0,sel:[],skip:new Set(),n:0,ok:0};
+function scSect(v){sc.sect=v;segSet('#sc-sect',v);$('#sc-letters').hidden=v!=='letters';$('#sc-img').hidden=v!=='img';if(v==='img')imDraw();else scDraw();}
+function imMode(v){im.mode=v;segSet('#im-mode',v);if(v==='drill')imNext();else imDraw();}
+const imKeys=()=>Object.keys(S.img||{}).filter(p=>S.img[p]&&Array.from(p).every(ch=>letters().includes(ch)));
+function imWeight(p){const r=S.ls['i'+p];if(!r)return 3;const [a,w,ms]=r,g=a-w;return .4+(w/a)*5+Math.min((g?ms/g:6000)/3000,2)+(a<3?1:0);}
+function imNext(){const filled=imKeys(),missing=topPairs(552).filter(p=>!S.img[p]&&!im.skip.has(p));
+  if(!filled.length||(missing.length&&Math.random()<.2))im.q={p:missing[0]||filled[0],create:!!missing.length};
+  else{let tot=0;const cum=filled.map(p=>tot+=imWeight(p));let p=filled[Math.max(0,cum.findIndex(x=>x>=Math.random()*tot))];
+    if(im.q&&p===im.q.p&&filled.length>1)p=filled[(filled.indexOf(p)+1)%filled.length];im.q={p,create:false};}
+  im.shown=false;im.t0=performance.now();imDraw();}
+const edHTML=(p,id)=>`<input class="iminp" id="${id}" value="${esc(S.img[p]||'')}" placeholder="Слово-образ" autocomplete="off" autocapitalize="none"><div class="chips" style="justify-content:center">${(WORDS[p]||[]).map(w=>`<button class="chip" data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div>`;
+function imDraw(){$('#im-drill').hidden=im.mode!=='drill';$('#im-base').hidden=im.mode!=='base';
+  if(im.mode==='base'){ibDraw();return;}
+  if(!im.q){imNext();return;}const q=im.q;$('#im-pair').textContent=q.p;
+  if(q.create){$('#im-q').textContent='У этой пары ещё нет образа. Придумай слово на эти буквы или выбери подсказку.';$('#im-a').innerHTML=edHTML(q.p,'im-word');$('#im-btns').innerHTML='<button class="ghost" data-im="skip">Пропустить</button><button class="btn" data-im="save">Сохранить</button>';}
+  else if(!im.shown){$('#im-q').textContent='Вспомни образ этой пары, потом проверь.';$('#im-a').innerHTML='';$('#im-btns').innerHTML='<span></span><button class="btn" data-im="show">Показать</button>';}
+  else{$('#im-q').textContent='Твой образ:';$('#im-a').innerHTML=`<p class="imword">${esc(S.img[q.p])}</p>`;$('#im-btns').innerHTML='<button class="ghost" data-im="no">Не вспомнил</button><button class="btn" data-im="yes">Вспомнил</button>';}
+  $('#im-score').textContent=`Сегодня: тренировка ${today('im')}, новых образов ${today('imn')}. Всего образов ${imKeys().length}.`;}
+$('#im-btns').addEventListener('click',e=>{const b=e.target.closest('[data-im]');if(!b||!im.q)return;const a=b.dataset.im,p=im.q.p;
+  if(a==='show'){im.shown=true;im.dt=performance.now()-im.t0;imDraw();}
+  else if(a==='yes'||a==='no'){const ok=a==='yes',r=(S.ls['i'+p]||[0,0,0]).slice();r[0]++;if(ok)r[2]+=Math.round(Math.min(im.dt,20000));else r[1]++;S.ls['i'+p]=r;dlog('im',ok,im.dt);touch();imNext();}
+  else if(a==='skip'){im.skip.add(p);imNext();}
+  else if(a==='save'){const v=$('#im-word').value.trim();if(!v){$('#im-word').focus();return;}S.img[p]=v;dlog('imn',true,0);touch();imNext();}});
+$('#sc-img').addEventListener('click',e=>{const c=e.target.closest('[data-w]');if(!c)return;const inp=c.closest('.imcard').querySelector('.iminp');if(inp){inp.value=c.dataset.w;inp.focus();}});
+const ibKey=()=>im.sel.map(L).join('');
+function ibDraw(){const top=topPairs(100);$('#im-stat').textContent=`Образов: ${imKeys().length}. Из 100 самых частых пар заполнено ${top.filter(p=>S.img[p]).length}.`;
+  const k=ibKey();$('#ib-pair').textContent=k||'?';$('#ib-hint').hidden=!!k;$('#ib-ed').innerHTML=k?edHTML(k,'ib-word'):'';
+  const m={};im.sel.forEach(i=>m[i]='sel');$('#ib-kb').innerHTML=keys(m);
+  $('#ib-next').innerHTML=topPairs(552).filter(p=>!S.img[p]).slice(0,12).map(p=>`<button class="chip" data-pp="${esc(p)}">${esc(p)}</button>`).join('')||'<span class="mute">Все частые пары заполнены</span>';
+  const all=imKeys().sort();$('#ib-sum').textContent=`Все образы (${all.length})`;$('#ib-list').innerHTML=all.map(p=>`<div class="imrow"><b>${esc(p)}</b><span>${esc(S.img[p])}</span></div>`).join('')||'<p class="mute">Пока пусто</p>';}
+$('#ib-kb').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const i=+b.dataset.k;im.sel=im.sel.length>=2?[i]:im.sel.concat([i]);ibDraw();});
+$('#ib-next').addEventListener('click',e=>{const b=e.target.closest('[data-pp]');if(!b)return;im.sel=Array.from(b.dataset.pp).map(ch=>letters().indexOf(ch));ibDraw();});
+$('#ib-save').addEventListener('click',()=>{const k=ibKey(),inp=$('#ib-word');if(!k||!inp)return;const v=inp.value.trim();if(!v){inp.focus();return;}if(!S.img[k])dlog('imn',true,0);S.img[k]=v;touch();im.sel=[];ibDraw();});
+$('#ib-clear').addEventListener('click',()=>{const k=ibKey();if(!k||!S.img[k])return;delete S.img[k];touch();ibDraw();});
+seg('#sc-sect',sc,'sect',()=>scSect(sc.sect));seg('#im-mode',im,'mode',()=>imMode(im.mode));
+function imgLine(arr){const ps=pairs(arr).split(' ').filter(Boolean);if(!ps.some(p=>S.img&&S.img[p]))return '';return `<p class="mute" style="margin:2px 0 6px">Образы: ${ps.map(p=>`${esc(p)} <b style="color:var(--ink)">${esc(S.img[p]||'?')}</b>`).join(', ')}</p>`;}
+
+/* today: stages and plan */
+const STAGES=[
+  {id:'s1',name:'Буквы на местах',what:'«Наклейка → буква»',key:'f',acc:95,sec:2.5,min:80},
+  {id:'s2',name:'Напарники',what:'«Напарники»',key:'p',acc:98,sec:2,min:60},
+  {id:'s3',name:'Цвета → буква',what:'«Цвета → буква»',key:'k',acc:98,sec:3,min:100},
+  {id:'s4',name:'Трассировка',what:'трассировка с первой проверки',key:'tr',acc:80,min:10},
+  {id:'s5',name:'Образы',what:'образы для 100 самых частых пар (около трети всех пар в сборках) и тренировка',key:'im',acc:90,min:60,imgs:100},
+  {id:'s6',name:'Первая сборка вслепую',what:'одна успешная сборка',key:'sv',succ:1}];
+const PLAN={s1:[['f',40],['r',20]],s2:[['p',30],['f',20]],s3:[['k',40],['p',15]],s4:[['tr',5],['k',30]],s5:[['imn',10],['im',30],['tr',3]],s6:[['sv',2],['tr',3],['im',20]],done:[['sv',3],['k',20],['im',20]]};
+const BNAME={f:'Наклейка → буква',r:'Буква → наклейка',p:'Напарники',k:'Цвета → буква',tr:'Трассировка',sv:'Сборка с записью памяти',im:'Образы: тренировка',imn:'Новые образы'};
+const BUNIT={tr:'скрамблов',sv:'попыток',imn:'образов'};
+function stCrit(g){const w=win(g.key),a=w[0],acc=a?Math.round(w[1]/a*100):0,sec=w[1]?w[2]/w[1]/1000:null,rows=[];
+  if(g.succ){const n=S.sv.filter(v=>v.ok).length;rows.push(['Успешных',`${n} из ${g.succ}`,Math.min(1,n/g.succ)]);return rows;}
+  rows.push(['За 7 дней',`${a} из ${g.min}`,Math.min(1,a/g.min)]);
+  rows.push(['Точность',`${a?acc:0}% из ${g.acc}%`,a?Math.min(1,acc/g.acc):0]);
+  if(g.sec)rows.push(['Время',sec===null?'нет данных':`${sec.toFixed(1).replace('.',',')} с, нужно ${String(g.sec).replace('.',',')} с`,sec===null?0:Math.min(1,g.sec/sec)]);
+  if(g.imgs){const n=topPairs(g.imgs).filter(p=>S.img[p]).length;rows.push(['Образы',`${n} из ${g.imgs}`,n/g.imgs]);}
+  return rows;}
+const stMet=g=>stCrit(g).every(r=>r[2]>=1);
+function curStage(){if(!Array.isArray(S.stg))S.stg=[];for(const g of STAGES){if(S.stg.includes(g.id))continue;if(stMet(g)){S.stg.push(g.id);touch();continue;}return g;}return null;}
+function todayDraw(){const g=curStage(),n=g?STAGES.indexOf(g)+1:STAGES.length;
+  $('#td-stage').innerHTML=g?`<h3 style="margin:0 0 4px">Ступень ${n} из ${STAGES.length}: ${g.name}</h3><p class="mute" style="margin:0 0 8px">Цель: ${g.what}.${g.key!=='sv'?' Считаются последние 7 дней.':''}</p>`+
+    stCrit(g).map(([l,v,f])=>`<div class="crit"><span>${l}</span><i><b class="${f>=1?'done':''}" style="width:${Math.round(f*100)}%"></b></i><span class="${f>=1?'okc':''}" style="white-space:nowrap">${v}</span></div>`).join(''):
+    '<h3 style="margin:0">Все ступени пройдены</h3><p class="mute" style="margin:4px 0 0">Дальше: регулярные сборки и скорость.</p>';
+  const plan=PLAN[g?g.id:'done'];
+  $('#td-plan').innerHTML=plan.map(([k,t])=>{const d=today(k),f=Math.min(1,d/t);return `<div class="blk${f>=1?' done':''}"><p><b>${BNAME[k]}</b><br><span class="mute" style="font-size:14px">${d} из ${t} ${BUNIT[k]||'ответов'}${f>=1?', готово':''}</span></p><button class="${f>=1?'ghost':'btn'}" data-go="${k}">${f>=1?'Ещё':'Начать'}</button><div class="bar"><b style="width:${Math.round(f*100)}%"></b></div></div>`;}).join('');
+  $('#td-list').innerHTML=STAGES.map((x,i)=>{const done=S.stg.includes(x.id),cur=g&&g.id===x.id;return `<div class="stl"><b class="${done?'okc':cur?'':'mute'}">${done?'✓':i+1}</b><span class="${done||cur?'':'mute'}">${x.name}: ${x.what}${x.sec?`, ${x.acc}% и до ${String(x.sec).replace('.',',')} с`:x.acc?`, ${x.acc}%`:''}</span></div>`;}).join('');}
+function segSet(id,v){$$(id+' button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));}
+function goBlock(k){if('frpk'.includes(k)&&k.length===1){setTab('scheme');scSect('letters');sc.dir=k;segSet('#sc-dir',k);sc.q=null;scNext();}
+  else if(k==='tr')setTab('trace');
+  else if(k==='sv'){setTab('solve');if(so.ph==='idle'){so.mode='rec';segSet('#so-mode','rec');soDraw();}}
+  else if(k==='im'||k==='imn'){setTab('scheme');scSect('img');imMode(k==='imn'?'base':'drill');}}
+$('#td-plan').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)goBlock(b.dataset.go);});
 
 /* progress */
 const tile=(a,b)=>`<div class="tile"><span>${a}</span><b>${b}</b></div>`;
 const pct=(a,b)=>b?Math.round(a/b*100)+'%':'нет данных';
 const pg={mode:'',metric:'acc'};
 const plural=(n,f)=>{const a=n%10,h=n%100;return f[a===1&&h!==11?0:a>=2&&a<=4&&(h<12||h>14)?1:2];};
-function progDraw(){
+function progDraw(){todayDraw();
   const pf=pg.mode,TM=pg.metric==='time',sec=r=>r[0]-r[1]?r[2]/(r[0]-r[1])/1000:null,fs=t=>(t<10?t.toFixed(1).replace('.',','):Math.round(t))+'с';
   let ta=0,tw=0,tm=0,tn=0;
   for(const k of 'ce'){const s=SET[k];$('#pg-h'+k).innerHTML=letters().map((ch,i)=>{
@@ -838,7 +996,7 @@ function setTab(t){if(t!=='solve'&&typeof scanClose==='function'&&!$('#scan').hi
   if(t==='trace'&&!tr.st)trNew();if(t==='solve'&&!so.st)soNew();if(t==='prog')progDraw();if(t==='alg'&&!pl.built){alGrid();showAlg(ALGS[0],false);fsNew();}
   try{localStorage.setItem('bld-tab',t);}catch(e){}window.scrollTo(0,0);}
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)setTab(b.dataset.t);});
-function refresh(){if(pl.built)alGrid();scDraw();trDraw();if(so.st&&so.ph==='idle')soDraw();soList();progDraw();}
+function refresh(){if(pl.built)alGrid();if(sc.sect==='img')imDraw();scDraw();trDraw();if(so.st&&so.ph==='idle')soDraw();soList();progDraw();}
 document.addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea'))return;
   if(cur==='solve'&&e.code==='Space'){e.preventDefault();if(so.ph!=='done')soTap();return;}
   if(cur==='solve'&&so.mode==='rec'&&so.ph==='memo'){const ix=e.key.length===1?letters().findIndex(ch=>ch.toUpperCase()===e.key.toUpperCase()):-1;if(e.key==='Backspace'){e.preventDefault();soBack();}else if(ix>=0)soType(ix);return;}
@@ -848,7 +1006,7 @@ document.addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('i
   if(cur==='scheme'&&sc.dir==='p'&&idx>=0)scPair(idx);
   if(cur==='trace'){if(e.key==='Backspace'){e.preventDefault();trBack();}else if(e.key==='Enter'){e.preventDefault();trCheck();}else if(idx>=0)trType(idx);}});
 
-let start='scheme';try{start=localStorage.getItem('bld-tab')||'scheme';}catch(e){}
+let start='prog';try{start=localStorage.getItem('bld-tab')||'prog';}catch(e){}
 scNext();soList();progDraw();setTab(start);connect();
 }
 </script>

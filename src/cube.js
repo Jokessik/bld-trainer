@@ -37,3 +37,8 @@ function trace(st,k){const s=SET[k],seen=new Set([s.bufPiece]),memo=[];let cur=s
 function verify(st,k,memo){const s=SET[k];st=st.slice();const bo=s.orbit(s.buf);
  for(const t of memo){if(s.piece[t]===s.bufPiece)return false;const to=s.orbit(t);for(let m=0;m<bo.length;m++){const a=s.L[bo[m]],b=s.L[to[m]];[st[a],st[b]]=[st[b],st[a]];}}
  return s.L.every(loc=>st[loc]===loc);}
+/* whole-cube rotations: bring a cube with displaced centres back to white on top, green in front */
+MDEF.x=[NORM.R,()=>true];MDEF.y=[NORM.U,()=>true];MDEF.z=[NORM.F,()=>true];
+for(const m of 'xyz'){const [n,pr]=MDEF[m],P=[];for(let i=0;i<54;i++){const L=LOC[i];P[i]=KEY[rotCW(L.p,n).concat(rotCW(L.n,n)).join()];}PERM[m]=P;}
+const ROTS=(()=>{const seen=new Map(),q=[''];seen.set(solvedState().join(),'');while(q.length){const a=q.shift();for(const m of ['x','y','z']){const b=(a+' '+m).trim(),k=applyAlg(solvedState(),b).join();if(!seen.has(k)){seen.set(k,b);q.push(b);}}}return [...seen.values()];})();
+function normCenters(st){for(const r of ROTS){const ns=r?applyAlg(st,r):st;if([4,13,22,31,40,49].every(c=>ns[c]===c))return ns;}return st;}
