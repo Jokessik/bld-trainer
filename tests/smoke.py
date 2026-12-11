@@ -35,7 +35,7 @@ async def main():
         await pg.click('#im-mode [data-v="base"]');check('Образов: 1' in await pg.inner_text('#im-stat'),'image saved')
         await pg.click('#sc-sect [data-v="letters"]')
         # today counts the answer
-        await pg.click('#tabs [data-t="prog"]');check('1 из 40' in await pg.inner_text('#td-plan'),'today plan counts answers');check('подряд' in await pg.inner_text('#td-streak'),'streak card shown')
+        await pg.click('#tabs [data-t="prog"]');check('1 из 20' in await pg.inner_text('#td-plan') and 'Цвета → буква' in await pg.inner_text('#td-plan'),'today plan counts answers, colours first');check('подряд' in await pg.inner_text('#td-streak'),'streak card shown')
         # trace, formulas, progress modes
         await pg.click('#tabs [data-t="trace"]');await pg.click('#tr-view [data-v="3d"]');await pg.click('#tr-check')
         await pg.click('#tabs [data-t="alg"]');await pg.click('#al-grid [data-si="2"]');await pg.wait_for_timeout(300)

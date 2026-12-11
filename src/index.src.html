@@ -78,7 +78,7 @@ svg.tap rect[data-loc]{cursor:pointer}
   <div class="ctrls">
     <div class="seg" id="sc-type"><button class="on" data-v="c">Углы</button><button data-v="e">Рёбра</button><button data-v="all">Всё</button></div>
     <div class="seg" id="sc-view"><button class="on" data-v="net">Развёртка</button><button data-v="3d">3D-кубик</button></div>
-    <div class="seg" id="sc-dir"><button class="on" data-v="f">Наклейка → буква</button><button data-v="r">Буква → наклейка</button><button data-v="p">Напарники</button><button data-v="k">Цвета → буква</button></div>
+    <div class="seg" id="sc-dir"><button class="on" data-v="k">Цвета → буква</button><button data-v="f">Наклейка → буква</button><button data-v="r">Буква → наклейка</button><button data-v="p">Напарники</button></div>
   </div>
   <div class="ask" id="sc-ask"></div>
   <div class="netbox" id="sc-net"></div>
@@ -392,7 +392,7 @@ textarea{width:100%;height:120px;background:var(--pan);color:var(--ink);border:1
   <p class="mute" id="pg-none" style="margin:18px 2px 0;font-size:15px">Статистика по буквам, трассировке и сборкам появится здесь после первых ответов.</p>
   <div id="pg-let">
   <h2>Буквенная схема</h2>
-  <div class="seg" id="pg-mode" style="margin-top:6px"><button class="on" data-v="">Наклейка → буква</button><button data-v="r">Буква → наклейка</button><button data-v="p">Напарники</button><button data-v="k">Цвета → буква</button></div>
+  <div class="seg" id="pg-mode" style="margin-top:6px"><button class="on" data-v="k">Цвета → буква</button><button data-v="">Наклейка → буква</button><button data-v="r">Буква → наклейка</button><button data-v="p">Напарники</button></div>
   <div class="seg" id="pg-metric" style="margin-top:8px"><button class="on" data-v="acc">Точность</button><button data-v="time">Среднее время</button></div>
   <p class="mute" id="pg-sum" style="margin:10px 0 0;font-size:14px"></p>
   <div class="lbl">Углы</div><div class="heat" id="pg-hc"></div>
@@ -493,7 +493,8 @@ function seg(id,obj,key,cb){$(id).addEventListener('click',e=>{const b=e.target.
 
 /* scheme trainer */
 let v0='net';try{v0=localStorage.getItem('bld-view')||'net';}catch(e){}
-const sc={view:v0,type:'c',dir:'f',q:null,ok:0,n:0,ms:0,lock:false,cheat:false,res:null,pick:[]};
+let d0='k';try{const d=localStorage.getItem('bld-dir');if('kfrp'.includes(d)&&d)d0=d;}catch(e){}
+const sc={view:v0,type:'c',dir:d0,q:null,ok:0,n:0,ms:0,lock:false,cheat:false,res:null,pick:[]};
 function Cube3D(box,onTap){const c={rx:-34,ry:-45},T={F:'',B:'rotateY(180deg) ',R:'rotateY(90deg) ',L:'rotateY(-90deg) ',U:'rotateX(90deg) ',D:'rotateX(-90deg) '};let h='<div class="cube">';
   for(let fi=0;fi<6;fi++){h+=`<div class="face" style="transform:${T[FACES[fi]]}translateZ(var(--h))">`;for(let j=0;j<9;j++)h+=`<div class="st" data-loc="${fi*9+j}"></div>`;h+='</div>';}
   box.innerHTML=h+'</div>';const cube=box.querySelector('.cube'),sts=[...box.querySelectorAll('.st')];
@@ -554,7 +555,7 @@ seg('#sc-type',sc,'type',()=>{sc.q=null;scNext();});
 seg('#sc-view',sc,'view',()=>{try{localStorage.setItem('bld-view',sc.view);}catch(e){}scDraw();scAim();});
 $$('#sc-view button').forEach(b=>b.classList.toggle('on',b.dataset.v===sc.view));
 $('#sc-reset').addEventListener('click',()=>{if(cs)cs.reset();});
-seg('#sc-dir',sc,'dir',()=>{sc.q=null;scNext();});
+segSet('#sc-dir',sc.dir);seg('#sc-dir',sc,'dir',()=>{try{localStorage.setItem('bld-dir',sc.dir);}catch(e){}sc.q=null;scNext();});
 $('#sc-kb').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;if(sc.dir==='p')scPair(+b.dataset.k);else scAnswer(+b.dataset.k===sc.q.i,+b.dataset.k);});
 $('#sc-net').addEventListener('click',e=>{if(sc.dir!=='r')return;const r=e.target.closest('[data-loc]');if(r)scAnswer(+r.dataset.loc===SET[sc.q.k].L[sc.q.i],null);});
 $('#sc-cheat').addEventListener('click',e=>{sc.cheat=!sc.cheat;e.currentTarget.setAttribute('aria-pressed',sc.cheat);e.currentTarget.textContent=sc.cheat?'Скрыть шпаргалку':'Шпаргалка';scDraw();});
@@ -822,13 +823,13 @@ function imgLine(arr){const ps=pairs(arr).split(' ').filter(Boolean);if(!ps.some
 
 /* today: stages and plan */
 const STAGES=[
-  {id:'s1',name:'Буквы на местах',what:'«Наклейка → буква»',key:'f',acc:95,sec:2.5,min:80},
+  {id:'s1',name:'Буквы по цветам',what:'«Цвета → буква»: по цветам наклейки на размешанном кубике назвать её букву',key:'k',acc:90,min:80},
   {id:'s2',name:'Напарники',what:'«Напарники»',key:'p',acc:98,sec:2,min:60},
-  {id:'s3',name:'Цвета → буква',what:'«Цвета → буква»',key:'k',acc:98,sec:3,min:100},
+  {id:'s3',name:'Цвета → буква быстро',what:'«Цвета → буква» без раздумий',key:'k',acc:98,sec:3,min:100},
   {id:'s4',name:'Трассировка',what:'трассировка с первой проверки',key:'tr',acc:80,min:10},
   {id:'s5',name:'Образы',what:'образы для 100 самых частых пар (около трети всех пар в сборках) и тренировка',key:'im',acc:90,min:60,imgs:100},
   {id:'s6',name:'Первая сборка вслепую',what:'одна успешная сборка',key:'sv',succ:1}];
-const PLAN={s1:[['f',40],['r',20]],s2:[['p',30],['f',20]],s3:[['k',40],['p',15]],s4:[['tr',5],['k',30],['ex',20]],s5:[['imn',10],['im',30],['tr',3]],s6:[['sv',2],['ex',20],['im',20]],done:[['sv',3],['ex',20],['im',20]]};
+const PLAN={s1:[['k',40],['f',20]],s2:[['p',30],['k',20]],s3:[['k',40],['p',15]],s4:[['tr',5],['k',30],['ex',20]],s5:[['imn',10],['im',30],['tr',3]],s6:[['sv',2],['ex',20],['im',20]],done:[['sv',3],['ex',20],['im',20]]};
 const BNAME={f:'Наклейка → буква',r:'Буква → наклейка',p:'Напарники',k:'Цвета → буква',tr:'Трассировка',sv:'Сборка с записью памяти',im:'Образы: тренировка',imn:'Новые образы',ex:'Исполнение на время'};
 const BUNIT={tr:'скрамблов',sv:'попыток',imn:'образов',ex:'букв'};
 function stCrit(g){const w=win(g.key),a=w[0],acc=a?Math.round(w[1]/a*100):0,sec=w[1]?w[2]/w[1]/1000:null,rows=[];
@@ -881,7 +882,7 @@ $('#td-plan').addEventListener('click',e=>{const b=e.target.closest('[data-go]')
 /* progress */
 const tile=(a,b)=>b==null?'':`<div class="tile"><span>${a}</span><b>${b}</b></div>`;
 const pct=(a,b)=>b?Math.round(a/b*100)+'%':null;
-const pg={mode:'',metric:'acc'};
+const pg={mode:'k',metric:'acc'};
 const plural=(n,f)=>{const a=n%10,h=n%100;return f[a===1&&h!==11?0:a>=2&&a<=4&&(h<12||h>14)?1:2];};
 function progDraw(){todayDraw();
   const pf=pg.mode,TM=pg.metric==='time',sec=r=>r[0]-r[1]?r[2]/(r[0]-r[1])/1000:null,fs=t=>(t<10?t.toFixed(1).replace('.',','):Math.round(t))+'с';
