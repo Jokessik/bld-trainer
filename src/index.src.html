@@ -113,7 +113,7 @@ svg.tap rect[data-loc]{cursor:pointer}
     <div class="seg" id="tr-mode"><button class="on" data-v="both">Рёбра и углы</button><button data-v="e">Рёбра</button><button data-v="c">Углы</button></div>
     <div class="seg" id="tr-view"><button class="on" data-v="net">Развёртка</button><button data-v="3d">3D-кубик</button></div>
   </div>
-  <p class="scr" id="tr-scr"></p>
+  <div class="row" style="margin:0 0 6px;align-items:flex-start"><p class="scr" id="tr-scr" style="flex:1 1 12em;margin:0"></p><button class="ghost" id="tr-scan">Сканировать кубик</button></div>
   <div class="netbox" id="tr-net"></div>
   <div class="netbox" id="tr-3dbox" hidden><div class="scene" id="tr-3d"></div><div class="row" style="margin-top:0"><span class="mute" style="font-size:14px">Белый сверху, зелёный к тебе. Крути пальцем</span><button class="ghost" id="tr-reset">Вид спереди</button></div></div>
   <details class="insp" id="tr-insp"><summary>Осмотр: собранные и перевёрнутые детали</summary><div id="tr-insp-body"></div></details>
@@ -170,7 +170,7 @@ h2{font-size:21px;margin:28px 0 10px;letter-spacing:-.01em}
       <p id="scan-hint" style="margin:0 0 10px"></p>
       <div class="cam" id="scan-cam"><video id="scan-vid" playsinline muted autoplay></video><canvas id="scan-img" width="600" height="600" hidden></canvas><div class="cgrid" id="scan-grid"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
       <div class="row" id="scan-photo" hidden><span class="mute" style="font-size:14px">Сдвинь сетку пальцем на грань, размер ползунком</span><input type="range" id="scan-size" min="30" max="100" value="80" aria-label="Размер сетки" style="flex:1 1 8em"></div>
-      <div class="row"><label class="ghost" style="display:inline-flex;align-items:center;cursor:pointer">Из фото<input type="file" accept="image/*" capture="environment" id="scan-file" hidden></label><button class="btn" id="scan-shot">Снять грань</button></div>
+      <div class="row"><label class="ghost" style="display:inline-flex;align-items:center;cursor:pointer">Из фото<input type="file" accept="image/*" capture="environment" id="scan-file" hidden></label><span><button class="ghost" id="scan-torch" hidden aria-pressed="false">Фонарик</button> <button class="btn" id="scan-shot">Снять грань</button></span></div>
       <div id="scan-msg"></div>
     </div>
     <div class="sfaces" id="scan-faces"></div>
@@ -178,7 +178,7 @@ h2{font-size:21px;margin:28px 0 10px;letter-spacing:-.01em}
       <p id="scan-status" style="margin:12px 0 8px"></p>
       <div class="netbox" id="scan-net"></div>
       <div class="pal" id="scan-pal" hidden></div>
-      <div class="row"><button class="ghost" id="scan-again">Переснять всё</button><button class="btn" id="scan-use">Использовать этот кубик</button></div>
+      <div class="row"><button class="ghost" id="scan-again">Переснять всё</button><span><button class="btn" id="scan-trace">Трассировать</button> <button class="btn" id="scan-use">Собирать на время</button></span></div>
     </div>
   </div>
   <div id="so-main">
@@ -469,8 +469,8 @@ $('#sc-cheat').addEventListener('click',e=>{sc.cheat=!sc.cheat;e.currentTarget.s
 /* tracing */
 let tv0='net';try{tv0=localStorage.getItem('bld-tr-view')||'net';}catch(e){}
 const tr={view:tv0,mode:'both',st:null,scr:'',inp:{e:[],c:[]},act:'e',t0:0,res:null,tries:0};
-function trNew(){tr.scr=genScramble();tr.st=applyAlg(solvedState(),tr.scr);tr.inp={e:[],c:[]};tr.act=tr.mode==='c'?'c':'e';tr.t0=performance.now();tr.res=null;tr.tries=0;tr.ins={e:{s:0,f:0},c:{s:0,f:0}};trDraw();}
-function trDraw(){if(!tr.st)return;$('#tr-scr').textContent=tr.scr;const v3=tr.view==='3d';$('#tr-net').hidden=v3;$('#tr-3dbox').hidden=!v3;if(v3){if(!ct)ct=Cube3D($('#tr-3d'),null);ct.paint({st:tr.st,hl:-1});}else $('#tr-net').innerHTML=net({st:tr.st,hl:-1});
+function trNew(){tr.src='gen';tr.scr=genScramble();tr.st=applyAlg(solvedState(),tr.scr);tr.inp={e:[],c:[]};tr.act=tr.mode==='c'?'c':'e';tr.t0=performance.now();tr.res=null;tr.tries=0;tr.ins={e:{s:0,f:0},c:{s:0,f:0}};trDraw();}
+function trDraw(){if(!tr.st)return;$('#tr-scr').textContent=tr.src==='scan'?'Отсканированный кубик':tr.scr;const v3=tr.view==='3d';$('#tr-net').hidden=v3;$('#tr-3dbox').hidden=!v3;if(v3){if(!ct)ct=Cube3D($('#tr-3d'),null);ct.paint({st:tr.st,hl:-1});}else $('#tr-net').innerHTML=net({st:tr.st,hl:-1});
   for(const k of 'ec'){const el=$('#tr-'+k);el.hidden=tr.mode!=='both'&&tr.mode!==k;el.classList.toggle('on',tr.act===k&&!tr.res);
     const b=el.querySelector('b');b.textContent=pairs(tr.inp[k])||'пусто';b.className=tr.inp[k].length?'':'mute';}
   const ks=tr.mode==='both'?['e','c']:[tr.mode];
@@ -573,7 +573,7 @@ $('#so-chips').addEventListener('click',e=>{const b=e.target.closest('[data-w]')
 const SCAN=[['U','Белый центр к камере, синий центр сверху'],['F','Зелёный центр к камере, белый сверху'],['R','Красный центр к камере, белый сверху'],['B','Синий центр к камере, белый сверху'],['L','Оранжевый центр к камере, белый сверху'],['D','Жёлтый центр к камере, зелёный сверху']];
 const CNAME=['белый','красный','зелёный','жёлтый','оранжевый','синий'];
 const REF=[[235,235,230],[200,35,35],[25,155,75],[235,205,35],[250,120,25],[30,85,200]];
-const sc2={step:0,smp:new Array(54).fill(null),rgb:new Array(54).fill(null),stream:null,photo:false,g:{x:10,y:10,s:80},fc:null,sel:-1,pend:null};
+const sc2={torch:false,target:'solve',step:0,smp:new Array(54).fill(null),rgb:new Array(54).fill(null),stream:null,photo:false,g:{x:10,y:10,s:80},fc:null,sel:-1,pend:null};
 function lab(r,g,b){const f=c=>{c/=255;return c>.04045?((c+.055)/1.055)**2.4:c/12.92;};const R=f(r),G=f(g),B=f(b);
   let X=(R*.4124+G*.3576+B*.1805)/.95047,Y=R*.2126+G*.7152+B*.0722,Z=(R*.0193+G*.1192+B*.9505)/1.08883;const h=t=>t>.008856?Math.cbrt(t):7.787*t+16/116;
   X=h(X);Y=h(Y);Z=h(Z);return [116*Y-16,500*(X-Y),200*(Y-Z)];}
@@ -598,13 +598,13 @@ function scanState(fc){const grp={};LOC.forEach((l,i)=>{const k=l.p.join();(grp[
   const e=trace(st,'e'),c=trace(st,'c');
   if(!verify(st,'e',e)||!verify(st,'c',c)||e.length%2!==c.length%2)return {ok:false,bad:[],msg:'Такой кубик собрать нельзя: скорее всего, одна грань снята повёрнутой или перепутаны цвета у одной детали. Проверь по развёртке или пересними грань.'};
   return {ok:true,st,bad:[],msg:'Кубик распознан. Сверь развёртку со своим кубиком: если где-то цвет не тот, нажми на наклейку и исправь.'};}
-function camStop(){if(sc2.stream){sc2.stream.getTracks().forEach(t=>t.stop());sc2.stream=null;}}
+function camStop(){if(sc2.stream){sc2.stream.getTracks().forEach(t=>t.stop());sc2.stream=null;}sc2.torch=false;const b=$('#scan-torch');b.hidden=true;b.textContent='Фонарик';b.setAttribute('aria-pressed','false');}
 async function camStart(){sc2.photo=false;$('#scan-img').hidden=true;$('#scan-vid').hidden=false;$('#scan-photo').hidden=true;gridPos();
   try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw 0;sc2.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:1280}},audio:false});
-    const v=$('#scan-vid');v.srcObject=sc2.stream;await v.play().catch(()=>{});$('#scan-shot').disabled=false;}
+    const v=$('#scan-vid');v.srcObject=sc2.stream;await v.play().catch(()=>{});$('#scan-shot').disabled=false;$('#scan-torch').hidden=false;}
   catch(e){$('#scan-vid').hidden=true;$('#scan-shot').disabled=true;$('#scan-msg').innerHTML='<p class="mute">Камера здесь недоступна. Нажми «Из фото» и сфотографируй грань. В веб-приложении с экрана «Домой» работает и живая камера.</p>';}}
 function gridPos(){const g=sc2.photo?sc2.g:{x:10,y:10,s:80},el=$('#scan-grid');el.style.left=g.x+'%';el.style.top=g.y+'%';el.style.width=g.s+'%';el.style.height=g.s+'%';}
-function scanOpen(){sc2.step=0;sc2.smp.fill(null);sc2.rgb.fill(null);sc2.fc=null;sc2.sel=-1;sc2.pend=null;$('#so-main').hidden=true;$('#scan').hidden=false;$('#scan-cap').hidden=false;$('#scan-review').hidden=true;$('#scan-msg').innerHTML='';scanDraw();camStart();}
+function scanOpen(target){sc2.target=target==='trace'?'trace':'solve';sc2.step=0;sc2.smp.fill(null);sc2.rgb.fill(null);sc2.fc=null;sc2.sel=-1;sc2.pend=null;$('#so-main').hidden=true;$('#scan').hidden=false;$('#scan-cap').hidden=false;$('#scan-review').hidden=true;$('#scan-msg').innerHTML='';scanDraw();camStart();}
 function scanClose(){camStop();$('#scan').hidden=true;$('#so-main').hidden=false;}
 function scanDraw(){const [f,h]=SCAN[sc2.step]||['',''];$('#scan-step').textContent=sc2.fc?'Проверка':`Грань ${sc2.step+1} из 6`;$('#scan-hint').textContent=h+'. Совмести грань с сеткой.';
   $('#scan-faces').innerHTML=SCAN.map(([F],n)=>{const fi=FACES.indexOf(F);return `<button class="sf${n===sc2.step&&!sc2.fc?' on':''}" data-sf="${n}" aria-label="Грань ${n+1}">`+[0,1,2,3,4,5,6,7,8].map(j=>{const c=sc2.rgb[fi*9+j];return `<i style="${c?`background:rgb(${c.join(',')})`:''}"></i>`;}).join('')+`<small>${['бел','кр','зел','жёл','ор','син'][fi]}</small></button>`;}).join('');}
@@ -623,10 +623,15 @@ function scanStore(cells){const fi=FACES.indexOf(SCAN[sc2.step][0]);cells.forEac
   if(any<0){camStop();sc2.fc=classify();scanReview();}else{sc2.step=next>=0?next:any;scanDraw();}}
 function scanReview(){$('#scan-cap').hidden=true;$('#scan-review').hidden=false;const r=scanState(sc2.fc);sc2.res=r;scanDraw();
   $('#scan-status').innerHTML=`<span class="${r.ok?'okc':'badc'}">${r.msg}</span>`;
-  $('#scan-net').innerHTML=net({cols:sc2.fc,hl:-1,bad:r.bad,sel:sc2.sel,tap:true});$('#scan-use').disabled=!r.ok;
+  $('#scan-net').innerHTML=net({cols:sc2.fc,hl:-1,bad:r.bad,sel:sc2.sel,tap:true});$('#scan-use').disabled=!r.ok;$('#scan-trace').disabled=!r.ok;
+  $('#scan-trace').className=sc2.target==='trace'?'btn':'ghost';$('#scan-use').className=sc2.target==='trace'?'ghost':'btn';
   const pal=$('#scan-pal');pal.hidden=sc2.sel<0;pal.innerHTML=[0,1,2,3,4,5].map(k=>`<button data-pc="${k}" style="background:${COL[k]}" aria-label="${CNAME[k]}"></button>`).join('');}
-$('#so-scan').addEventListener('click',scanOpen);$('#scan-x').addEventListener('click',scanClose);
+$('#so-scan').addEventListener('click',()=>scanOpen('solve'));
+$('#tr-scan').addEventListener('click',()=>{setTab('solve');scanOpen('trace');});$('#scan-x').addEventListener('click',scanClose);
 $('#scan-shot').addEventListener('click',scanCapture);
+$('#scan-torch').addEventListener('click',async e=>{const b=e.currentTarget,t=sc2.stream&&sc2.stream.getVideoTracks()[0];if(!t)return;const on=!sc2.torch;
+  try{await t.applyConstraints({advanced:[{torch:on}]});sc2.torch=on;b.textContent=on?'Фонарик: вкл':'Фонарик';b.setAttribute('aria-pressed',on);}
+  catch(err){$('#scan-msg').innerHTML='<p class="mute">Фонарик в этом браузере не включается. Помогает свет от лампы или окна сбоку.</p>';}});
 $('#scan-msg').addEventListener('click',e=>{if(e.target.closest('[data-sk]')&&sc2.pend)scanStore(sc2.pend);});
 $('#scan-faces').addEventListener('click',e=>{const b=e.target.closest('[data-sf]');if(!b)return;sc2.step=+b.dataset.sf;if(sc2.fc){sc2.fc=null;$('#scan-cap').hidden=false;$('#scan-review').hidden=true;camStart();}scanDraw();});
 $('#scan-file').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>{const cv=$('#scan-img'),cx=cv.getContext('2d'),m=Math.min(img.width,img.height);
@@ -639,7 +644,8 @@ $('#scan-size').addEventListener('input',e=>{const s=+e.target.value,g=sc2.g;g.s
   cam.addEventListener('pointerup',()=>{dr=null;});cam.addEventListener('pointercancel',()=>{dr=null;});}
 $('#scan-net').addEventListener('click',e=>{const r=e.target.closest('[data-loc]');if(!r)return;const i=+r.dataset.loc;if(i%9===4)return;sc2.sel=sc2.sel===i?-1:i;scanReview();});
 $('#scan-pal').addEventListener('click',e=>{const b=e.target.closest('[data-pc]');if(!b||sc2.sel<0)return;sc2.fc[sc2.sel]=+b.dataset.pc;sc2.sel=-1;scanReview();});
-$('#scan-again').addEventListener('click',()=>{scanClose();scanOpen();});
+$('#scan-again').addEventListener('click',()=>{const t=sc2.target;scanClose();scanOpen(t);});
+$('#scan-trace').addEventListener('click',()=>{if(!sc2.res||!sc2.res.ok)return;tr.st=sc2.res.st;tr.scr='';tr.src='scan';tr.inp={e:[],c:[]};tr.act=tr.mode==='c'?'c':'e';tr.t0=performance.now();tr.res=null;tr.tries=0;tr.ins={e:{s:0,f:0},c:{s:0,f:0}};scanClose();setTab('trace');trDraw();});
 $('#scan-use').addEventListener('click',()=>{if(!sc2.res||!sc2.res.ok)return;cancelAnimationFrame(so.raf);so.st=sc2.res.st;so.scr='';so.src='scan';so.ph='idle';so.dnf=false;so.rs=new Set();so.inp={e:[],c:[]};so.act='e';so.chk=0;so.chkRes=null;$('#so-memo').open=false;scanClose();soDraw();});
 
 /* progress */
