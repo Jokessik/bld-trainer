@@ -448,7 +448,7 @@ textarea{width:100%;height:120px;background:var(--pan);color:var(--ink);border:1
     <label class="lbl" for="set-sch" style="display:block">Буквенная схема: 24 буквы по порядку Speffz (грани U, L, F, R, B, D; на каждой по часовой стрелке от левого верхнего угла и от верхнего ребра)</label>
     <input id="set-sch" autocomplete="off" autocapitalize="characters" spellcheck="false">
     <div class="row"><span class="mute" id="set-msg"></span><span><button class="ghost" id="set-reset">По умолчанию</button> <button class="btn" id="set-save">Сохранить</button></span></div>
-    <div class="row"><span class="mute" style="flex:1 1 12em">Телефон как кубик: быстро поворачиваешь телефон, и 3D-кубики поворачиваются так же, а когда держишь телефон спокойно, кубик сам возвращается на место. Лёгкая дрожь руки не учитывается.</span><button class="ghost" id="set-tilt" aria-pressed="false">Наклон: выкл</button></div>
+    <div class="row"><span class="mute" style="flex:1 1 12em">Телефон как кубик: поворачиваешь телефон, и 3D-кубики поворачиваются в ту же сторону, но сильнее. Примерно 30° показывают боковую грань, около 55° заднюю. Вернул телефон, и кубик вернулся. Медленный уход датчика и дрожь руки не учитываются, «Вид спереди» заново выставляет прямое положение.</span><button class="ghost" id="set-tilt" aria-pressed="false">Наклон: выкл</button></div>
     <p class="mute" id="set-tiltmsg" style="font-size:14px;margin:6px 0 0" hidden></p>
     <div class="row"><span class="mute">Все данные (схема, статистика, попытки)</span><button class="ghost" id="set-copy">Скопировать JSON</button></div>
     <textarea id="set-out" hidden readonly></textarea>
@@ -546,13 +546,13 @@ const Tilt={gain:2,on:false,q0:null,qt:[1,0,0,0],qc:[1,0,0,0],css:'',subs:new Se
     this.subs.forEach(f=>f());this.raf=0;},
   onEv(e){if(!this.on||e.beta==null)return;this.seen=true;
     let q=Q.mul(Q.mul(Q.ax(3,e.alpha||0),Q.ax(1,e.beta)),Q.ax(2,e.gamma||0));
-    /* the straight position slowly follows the phone: a quick turn shows the cube from another side,
-       then it settles back in place, so holding the phone differently or sensor drift never leaves the cube turned */
     const now=performance.now(),dt=this.tp?Math.min(.2,(now-this.tp)/1000):0;this.tp=now;
-    if(!this.q0)this.q0=q;else{let a=q;if(a[0]*this.q0[0]+a[1]*this.q0[1]+a[2]*this.q0[2]+a[3]*this.q0[3]<0)a=a.map(v=>-v);const k=1-Math.exp(-dt/1.1);this.q0=Q.norm(this.q0.map((v,i)=>v+(a[i]-v)*k));}
+    if(!this.q0)this.q0=q;else{let a=q;const dd=a[0]*this.q0[0]+a[1]*this.q0[1]+a[2]*this.q0[2]+a[3]*this.q0[3];if(dd<0)a=a.map(v=>-v);
+      /* only small deviations are pulled back; while you deliberately look at another face the straight position stays put */
+      const dev=2*Math.acos(Math.min(1,Math.abs(dd)))*180/Math.PI;if(dev<12){const k=1-Math.exp(-dt/3);this.q0=Q.norm(this.q0.map((v,i)=>v+(a[i]-v)*k));}}
     let d=Q.mul(Q.conj(this.q0),q);
-    /* small hand shake is ignored */
-    {const w=Math.min(1,Math.abs(d[0])),ang=2*Math.acos(w)*180/Math.PI,dz=4;if(ang<dz)d=[1,0,0,0];else{const s0=Math.sin(Math.acos(w))||1,ax=d.slice(1).map(v=>v/s0*(d[0]<0?-1:1)),h=Math.min(170,(ang-dz)*Tilt.gain)*Math.PI/360;d=[Math.cos(h),...ax.map(v=>v*Math.sin(h))];}}
+    /* small hand shake is ignored; bigger turns grow faster: about 30 degrees shows a side face, about 55 the back face */
+    {const w=Math.min(1,Math.abs(d[0])),ang=2*Math.acos(w)*180/Math.PI,dz=4;if(ang<dz)d=[1,0,0,0];else{const s0=Math.sin(Math.acos(w))||1,ax=d.slice(1).map(v=>v/s0*(d[0]<0?-1:1)),x0=ang-dz,h=Math.min(178,2*x0+x0*x0/30)*Math.PI/360;d=[Math.cos(h),...ax.map(v=>v*Math.sin(h))];}}
     const a=(screen.orientation&&screen.orientation.angle)||window.orientation||0;if(a){const r=Q.ax(3,a);d=Q.mul(Q.mul(Q.conj(r),d),r);}
     this.qt=Q.norm(d);if(!this.raf)this.raf=requestAnimationFrame(()=>this.tick());},
   async start(){if(typeof DeviceOrientationEvent==='undefined')return 'none';
