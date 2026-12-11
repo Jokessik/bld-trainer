@@ -332,7 +332,7 @@ h2{font-size:21px;margin:28px 0 10px;letter-spacing:-.01em}
   <div class="seg" id="al-sect" style="margin-bottom:12px"><button class="on" data-v="ref">Справочник</button><button data-v="ex">Исполнение на время</button></div>
   <div id="al-ex" hidden>
     <p class="mute" id="ex-intro" style="margin:0 2px 10px;font-size:15px">Возьми <b style="color:var(--ink)">собранный</b> кубик: белый сверху, зелёный к себе. Для каждой буквы сделай сетап, формулу и сетап обратно, потом нажми на карточку. Вторая половина серии повторяет буквы в обратном порядке, поэтому в конце кубик снова собран. Это и есть проверка.</p>
-    <p class="mute" id="ex-intro2" hidden style="margin:0 2px 10px;font-size:15px">Кубика нет под рукой? Набирай только сетап кнопками и жми «Готово». Приложение проверит, что сетап привёл наклейку на место обмена и не задел буфер, а формулу и сетап обратно сделает само.</p>
+    <p class="mute" id="ex-intro2" hidden style="margin:0 2px 10px;font-size:15px">Кубика нет под рукой? Делай только сетап: проведи пальцем по наклейке, и слой повернётся в эту сторону. Широкий ход l это L и M вместе, d это D и E. Чтобы повернуть весь кубик для обзора, тяни за пустое место рядом с ним. Потом жми «Готово». Приложение проверит, что сетап привёл наклейку на место обмена и не задел буфер, а формулу и сетап обратно сделает само.</p>
     <div class="ctrls trc">
       <div class="seg" id="ex-type"><button data-v="e">Рёбра</button><button data-v="c">Углы</button><button data-v="all">Всё</button></div>
       <div class="seg" id="ex-len"><button data-v="6">6</button><button data-v="10">10</button><button data-v="16">16</button></div>
@@ -341,7 +341,7 @@ h2{font-size:21px;margin:28px 0 10px;letter-spacing:-.01em}
     <button class="pad" id="ex-pad"><span id="ex-top"></span><b id="ex-big"></b><span id="ex-sub"></span></button>
     <div id="ex-virt" hidden>
       <div class="fsq"><b class="big" id="ev-letter"></b><p id="ev-info"></p></div>
-      <div class="netbox" style="margin-top:8px"><div class="scene" id="ev-3d"></div></div>
+      <div class="netbox" style="margin-top:8px"><div class="scene" id="ev-3d"></div><div class="row" style="margin-top:0"><span class="mute" style="font-size:14px">Свайп по наклейке крутит слой, по пустому месту весь кубик</span><button class="ghost" id="ev-view">Вид спереди</button></div></div>
       <div class="fsseq" id="ev-seq"></div>
       <div class="mkb" id="ev-kb"></div>
       <div class="trow"><button class="ghost" id="ev-del">Стереть</button><button class="ghost" id="ev-clr">Сбросить</button><button class="btn" id="ev-ok">Готово</button></div>
@@ -454,7 +454,7 @@ textarea{width:100%;height:120px;background:var(--pan);color:var(--ink);border:1
     <div class="row"><span class="mute" id="set-msg"></span><span><button class="ghost" id="set-reset">По умолчанию</button> <button class="btn" id="set-save">Сохранить</button></span></div>
     <div class="row"><span class="mute">Все данные (схема, статистика, попытки)</span><button class="ghost" id="set-copy">Скопировать JSON</button></div>
     <textarea id="set-out" hidden readonly></textarea>
-    <p class="mute" style="font-size:13px;margin-top:14px">Версия приложения: 2026-12-11 12:38 UTC</p>
+    <p class="mute" style="font-size:13px;margin-top:14px">Версия приложения: 2026-12-11 12:41 UTC</p>
     <div class="row"><span class="mute">Перенести данные с другого устройства или версии</span><button class="ghost" id="set-imp">Вставить JSON</button></div>
     <div id="set-impbox" hidden>
       <textarea id="set-in" placeholder="Вставь сюда скопированный JSON" style="margin-top:8px"></textarea>
@@ -591,13 +591,24 @@ let v0='net';try{v0=localStorage.getItem('bld-view')||'net';}catch(e){}
 let d0='k';try{const d=localStorage.getItem('bld-dir');if('kfrp'.includes(d)&&d)d0=d;}catch(e){}
 let pc0=false;try{pc0=localStorage.getItem('bld-pcube')==='1';}catch(e){}
 const sc={view:v0,type:'c',dir:d0,pcube:pc0,q:null,ok:0,n:0,ms:0,lock:false,cheat:false,res:null,pick:[]};
-function Cube3D(box,onTap){const c={rx:-34,ry:-45},T={F:'',B:'rotateY(180deg) ',R:'rotateY(90deg) ',L:'rotateY(-90deg) ',U:'rotateX(90deg) ',D:'rotateX(-90deg) '};let h='<div class="cube">';
+function Cube3D(box,onTap,onTurn){const c={rx:-34,ry:-45},T={F:'',B:'rotateY(180deg) ',R:'rotateY(90deg) ',L:'rotateY(-90deg) ',U:'rotateX(90deg) ',D:'rotateX(-90deg) '};let h='<div class="cube">';
   for(let fi=0;fi<6;fi++){h+=`<div class="face" style="transform:${T[FACES[fi]]}translateZ(var(--h))">`;for(let j=0;j<9;j++)h+=`<div class="st" data-loc="${fi*9+j}"></div>`;h+='</div>';}
   box.innerHTML=h+'</div>';const cube=box.querySelector('.cube'),sts=[...box.querySelectorAll('.st')];
   const set=anim=>{cube.style.transition=anim?'transform .55s cubic-bezier(.3,.7,.2,1)':'none';cube.style.transform=`rotateX(${c.rx}deg) rotateY(${c.ry}deg)`;};set(false);
   let dr=null;
-  box.addEventListener('pointerdown',e=>{dr={x:e.clientX,y:e.clientY,rx:c.rx,ry:c.ry,m:false};try{box.setPointerCapture(e.pointerId);}catch(_){}});
-  box.addEventListener('pointermove',e=>{if(!dr)return;const dx=e.clientX-dr.x,dy=e.clientY-dr.y;if(!dr.m&&Math.hypot(dx,dy)<7)return;dr.m=true;c.ry=dr.ry+dx*.5;c.rx=dr.rx-dy*.5;set(false);});
+  const ctr=el=>{const r=el.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2];};
+  /* swipe on a sticker turns the layer that moves this sticker in the swipe direction */
+  const turnFor=(loc,dx,dy)=>{const P=LOC[loc].p,n=LOC[loc].n,a=ctr(sts[loc]);let best=null;
+    for(const ax of [[1,0,0],[0,1,0],[0,0,1]]){if(dot(ax,n)!==0)continue;for(const sg of [1,-1]){const d=ax.map(v=>v*sg);let q=P.map((v,j)=>v+d[j]),neg=1;
+      if(q.some(v=>Math.abs(v)>1)){q=P.map((v,j)=>v-d[j]);neg=-1;}const b=ctr(sts[KEY[q.concat(n).join()]]),sx=(b[0]-a[0])*neg,sy=(b[1]-a[1])*neg,sc=(sx*dx+sy*dy)/(Math.hypot(sx,sy)||1);
+      if(!best||sc>best.sc)best={sc,d};}}
+    if(!best||best.sc<=0)return null;const axis=cross(n,best.d);
+    for(const m of ['R','L','U','D','F','B','M','E','S']){const [nm,pr]=MDEF[m];if(!pr(P)||Math.abs(dot(nm,axis))!==1)continue;const p2=rotCW(P,nm);return dot(p2.map((v,j)=>v-P[j]),best.d)>0?m:m+"'";}
+    return null;};
+  box.addEventListener('pointerdown',e=>{const st=onTurn&&e.target.closest&&e.target.closest('.st');dr={x:e.clientX,y:e.clientY,rx:c.rx,ry:c.ry,m:false,turn:st?+st.dataset.loc:-1};try{box.setPointerCapture(e.pointerId);}catch(_){}});
+  box.addEventListener('pointermove',e=>{if(!dr)return;const dx=e.clientX-dr.x,dy=e.clientY-dr.y;
+    if(dr.turn>=0){if(Math.hypot(dx,dy)<14)return;const mv=turnFor(dr.turn,dx,dy);dr=null;if(mv)onTurn(mv);return;}
+    if(!dr.m&&Math.hypot(dx,dy)<7)return;dr.m=true;c.ry=dr.ry+dx*.5;c.rx=dr.rx-dy*.5;set(false);});
   box.addEventListener('pointerup',e=>{if(!dr)return;const m=dr.m;dr=null;if(m||!onTap)return;const t=document.elementFromPoint(e.clientX,e.clientY),st=t&&t.closest('.st');if(st&&box.contains(st))onTap(+st.dataset.loc);});
   box.addEventListener('pointercancel',()=>{dr=null;});
   return {
@@ -1199,9 +1210,12 @@ function evDraw(){const V=ex.cube==='virt'&&ex.ph==='run';$('#ex-virt').hidden=!
   const [k,i]=ex.seq[ex.pos],nx=ex.seq[ex.pos+1],show=ex.hint||ex.help.includes(ex.pos);
   $('#ev-letter').textContent=L(i);
   $('#ev-info').innerHTML=`<span class="kind">${k==='e'?'ребро':'угол'}</span> Буква ${ex.pos+1} из ${ex.seq.length}`+(nx?`, дальше ${esc(L(nx[1]))}`:', последняя')+`<br><span id="ex-clock">${fmt(performance.now()-ex.t0)}</span>`+(show?`<br><b style="color:var(--acc)">${esc(SETUP[k][i]||'без сетапа')}</b>`:'');
-  if(!evc)evc=Cube3D($('#ev-3d'),null);evc.paint({st:applyAlg(ex.vst,ex.mv.join(' ')),hl:show?SET[k].L[i]:-1});
-  $('#ev-seq').innerHTML=ex.mv.length?ex.mv.map(m=>`<span class="mv g0">${esc(m)}</span>`).join(''):`<span class="mute">${SETUP[k][i]===''?'Сетап не нужен: сразу «Готово»':'Набери сетап кнопками ниже'}</span>`;
+  if(!evc)evc=Cube3D($('#ev-3d'),null,evTurn);evc.paint({st:applyAlg(ex.vst,ex.mv.join(' ')),hl:show?SET[k].L[i]:-1});
+  $('#ev-seq').innerHTML=ex.mv.length?ex.mv.map(m=>`<span class="mv g0">${esc(m)}</span>`).join(''):`<span class="mute">${SETUP[k][i]===''?'Сетап не нужен: сразу «Готово»':'Проведи пальцем по наклейке, чтобы повернуть слой'}</span>`;
   $('#ev-msg').innerHTML=ex.msg;}
+function evPush(m){const q=t=>t[1]==='2'?2:t[1]==="'"?3:1,last=ex.mv[ex.mv.length-1];
+  if(last&&last[0]===m[0]){const k=(q(last)+q(m))%4;ex.mv.pop();if(k)ex.mv.push(m[0]+['','','2',"'"][k]);}else if(ex.mv.length<12)ex.mv.push(m);}
+function evTurn(m){if(ex.ph!=='run'||ex.cube!=='virt')return;evPush(m);evDraw();}
 function evOk(){if(ex.ph!=='run'||ex.cube!=='virt')return;const now=performance.now(),[k,i]=ex.seq[ex.pos],ok=exSetupOk(k,i,ex.mv),su=ok?ex.mv.join(' '):SETUP[k][i];
   ex.times.push(now-ex.tl);ex.tl=now;if(!ok){ex.bad.push(ex.pos);if(!ex.help.includes(ex.pos))ex.help.push(ex.pos);}
   ex.msg=ok?'':`<div class="res" style="margin-top:10px"><p class="badc">Сетап для ${esc(L(i))} не тот${ex.mv.length?`: ${esc(ex.mv.join(' '))}`:''}.</p><p>Правильно: <b>${esc(SETUP[k][i]||'без сетапа')}</b>. Приложение сделало его за тебя, продолжай.</p></div>`;
@@ -1212,6 +1226,7 @@ $('#ev-kb').innerHTML=['U','D','L','R','F','B','l','d','M','E'].map(f=>`<button 
 $('#ev-kb').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||ex.ph!=='run')return;
   if(b.dataset.f){if(ex.mv.length<12)ex.mv.push(b.dataset.f);}else if(ex.mv.length){const m=ex.mv[ex.mv.length-1],base=m[0],md=b.dataset.mod;ex.mv[ex.mv.length-1]=m.slice(1)===md?base:base+md;}
   evDraw();});
+$('#ev-view').addEventListener('click',()=>{if(evc)evc.reset();});
 $('#ev-del').addEventListener('click',()=>{ex.mv.pop();evDraw();});$('#ev-clr').addEventListener('click',()=>{ex.mv=[];evDraw();});$('#ev-ok').addEventListener('click',evOk);
 function exDraw(){const pad=$('#ex-pad');$('#ex-intro').hidden=ex.ph!=='idle'||!!ex.res||ex.cube==='virt';$('#ex-intro2').hidden=ex.ph!=='idle'||!!ex.res||ex.cube!=='virt';evDraw();pad.className='pad'+(ex.ph==='run'?' exec':ex.ph==='end'?' done':' idle');
   $('#ex-help').disabled=ex.ph!=='run';$('#ex-stop').disabled=ex.ph!=='run';
