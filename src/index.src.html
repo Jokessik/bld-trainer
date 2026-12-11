@@ -148,6 +148,9 @@ svg.tap rect[data-loc]{cursor:pointer}
 .kpanel .slots{margin-top:0}.kpanel .slot{min-height:50px;padding:5px 10px}.kpanel .slot span{font-size:13px}
 .kpanel .kb{margin-top:8px;gap:5px}.kpanel .kb button{min-height:44px}
 .kpanel .trow{margin-top:8px}.kpanel .trow button{min-height:42px}
+.pv{margin-top:12px}
+.pa{fill:none;stroke-width:11;stroke-linecap:round}.pa.cur{stroke:#ffd31a}.pa.old{stroke:#c9ccd3;opacity:.75}.pa.bad{stroke:#ff5b4f}.pa.exp{stroke:#2fc46b}
+.pvcap{min-height:3.2em;margin:8px 2px 0;font-size:15px}
 .res{margin-top:12px;background:var(--pan);border-radius:12px;padding:12px 14px}
 .res p{margin:4px 0}
 .res h3{margin:10px 0 2px;font-size:17px}
@@ -712,7 +715,7 @@ $('#pt-list').addEventListener('click',e=>{const b=e.target.closest('[data-pws]'
 let tv0='net';try{tv0=localStorage.getItem('bld-tr-view')||'net';}catch(e){}
 const tr={view:tv0,mode:'both',st:null,scr:'',inp:{e:[],c:[]},act:'e',t0:0,res:null,tries:0,mark:{e:-1,c:-1},miss:{e:-1,c:-1}};
 const pairsMark=(a,m)=>a.map((t,j)=>(j&&j%2===0?' ':'')+(j===m?`<span class="errl">${esc(L(t))}</span>`:esc(L(t)))).join('');
-function trNew(){tr.src='gen';tr.scr=genScramble();tr.st=applyAlg(solvedState(),tr.scr);tr.inp={e:[],c:[]};tr.act=tr.mode==='c'?'c':'e';tr.t0=performance.now();tr.res=null;tr.tries=0;tr.mark={e:-1,c:-1};tr.miss={e:-1,c:-1};tr.ins={e:{s:0,f:0},c:{s:0,f:0}};trDraw();}
+function trNew(){if(typeof pvStop==='function')pvStop();tr.pv=null;tr.src='gen';tr.scr=genScramble();tr.st=applyAlg(solvedState(),tr.scr);tr.inp={e:[],c:[]};tr.act=tr.mode==='c'?'c':'e';tr.t0=performance.now();tr.res=null;tr.tries=0;tr.mark={e:-1,c:-1};tr.miss={e:-1,c:-1};tr.ins={e:{s:0,f:0},c:{s:0,f:0}};trDraw();}
 function trDraw(){if(!tr.st)return;$('#tr-scr').textContent=tr.src==='scan'?'Отсканированный кубик':tr.scr;const v3=tr.view==='3d';$('#tr-net').hidden=v3;$('#tr-3dbox').hidden=!v3;if(v3){if(!ct)ct=Cube3D($('#tr-3d'),null);ct.paint({st:tr.st,hl:-1});}else $('#tr-net').innerHTML=net({st:tr.st,hl:-1});
   for(const k of 'ec'){const el=$('#tr-'+k);el.hidden=tr.mode!=='both'&&tr.mode!==k;el.classList.toggle('on',tr.act===k&&!tr.res);
     const b=el.querySelector('b'),m=tr.mark[k],u=tr.inp[k],ms=tr.miss[k]>=0&&tr.miss[k]===u.length;
@@ -736,8 +739,9 @@ function trDraw(){if(!tr.st)return;$('#tr-scr').textContent=tr.src==='scan'?'О�
         h+=`<p class="mute">${f.extra?'К этому месту все '+(k==='e'?'рёбра':'углы')+' уже на местах, буква лишняя.':f.exp>=0?`Здесь в буфере наклейка, которая идёт на место <b style="color:var(--ink)">${esc(L(f.exp))}</b>, значит нужна буква ${esc(L(f.exp))}.`:`Здесь в буфере сама буферная деталь: нужен разрыв цикла: любая наклейка детали, которая ещё не на месте и не встречалась в памяти.`}</p>`;}}}
   const bad=['e','c'].some(k=>R[k]&&!R[k].ok);
   h+=`<p style="margin-top:10px">Паритет: ${R.par?'да (нечётное число целей)':'нет'}. Время: ${fmtS(R.ms)}</p>`+(tr.tries>1?`<p class="mute">Проверка №${tr.tries}. В статистику идёт только первая проверка скрамбла.</p>`:'');
-  h+=`<div class="row">${bad?'<button class="btn" id="tr-cont">Продолжить этот скрамбл</button>':''}<button class="ghost" id="tr-new2">Новый скрамбл</button></div></div>`;
-  $('#tr-res').innerHTML=h;}
+  h+=`<div class="row">${bad?'<button class="btn" id="tr-cont">Продолжить этот скрамбл</button>':''}<button class="ghost" id="tr-new2">Новый скрамбл</button></div>`;
+  h+=`<div class="row"><span class="mute" style="font-size:14px;flex:1 1 10em">Посмотреть свою память стрелками по кубику</span><button class="ghost" id="tr-path">${tr.pv?'Скрыть путь':'Показать путь'}</button></div><div id="tr-pv"></div></div>`;
+  $('#tr-res').innerHTML=h;if(tr.pv)pvDraw();}
 function trType(i){if(!tr.st)return;tr.res=null;tr.inp[tr.act].push(i);trDraw();}
 function trBack(){if(!tr.st)return;tr.res=null;tr.inp[tr.act].pop();if(tr.inp[tr.act].length<=tr.mark[tr.act])tr.mark[tr.act]=-1;trDraw();}
 function trCheck(){if(tr.res||!tr.st)return;const dt=performance.now()-tr.t0,ks=tr.mode==='both'?['e','c']:[tr.mode],R={ms:dt,par:trace(tr.st,'e').length%2===1};
@@ -745,11 +749,43 @@ function trCheck(){if(tr.res||!tr.st)return;const dt=performance.now()-tr.t0,ks=
   if($('#tr-insp').open){R.ins={};let all=true;for(const k of ks){const c=census(tr.st,k),v=tr.ins[k];R.ins[k]={s:v.s,f:v.f,cs:c.s,cf:c.f};if(v.s!==c.s.length||v.f!==c.f.length)all=false;}if(first){S.tr.ia++;if(all)S.tr.io++;}}
   for(const k of ks){const ref=trace(tr.st,k),ok=verify(tr.st,k,tr.inp[k]),fb=ok?null:firstBad(tr.st,k,tr.inp[k]);tr.mark[k]=fb?fb.j:-1;tr.miss[k]=fb&&fb.j<0&&fb.left>0?tr.inp[k].length:-1;R[k]={ok,ref,fb,same:ok&&ref.join()===tr.inp[k].join()};if(first){S.tr[k+'a']++;if(ok)S.tr[k+'o']++;}}
   if(first){dlog('tr',ks.every(k=>R[k].ok),dt);S.tr.n++;S.tr.ms+=Math.round(dt);S.tr.h.unshift({d:Date.now(),ms:Math.round(dt),e:R.e?R.e.ok:null,c:R.c?R.c.ok:null});S.tr.h=S.tr.h.slice(0,30);touch();}
-  tr.res=R;trDraw();progDraw();}
+  if(tr.pv){pvStop();tr.pv.j=-1;}tr.res=R;trDraw();progDraw();}
 function census(st,k){const s=SET[k],seen=new Set([s.bufPiece]),out={s:[],f:[]};
   for(let i=0;i<24;i++){const pc=s.piece[i];if(seen.has(pc))continue;seen.add(pc);const ls=[i,...s.sib[i]],lab=ls.map(L).join('/');
     if(ls.every(j=>st[s.L[j]]===s.L[j]))out.s.push(lab);else if(ls.every(j=>ls.some(x=>st[s.L[j]]===s.L[x])))out.f.push(lab);}
   return out;}
+/* path viewer: the memo drawn as arrows on the scrambled cube, step by step */
+function pathSteps(st,k,memo){const s=SET[k],bl=s.L[s.buf],fb=firstBad(st,k,memo),out=[];let cur=st,prev=bl,start=-1;
+  for(let j=0;j<memo.length;j++){const t=memo[j],x=s.idx[cur[bl]],forced=s.piece[x]!==s.bufPiece?x:-1,brk=forced<0;
+    out.push({t,from:brk?bl:prev,brk,exp:forced,bad:fb.j===j,close:!brk&&s.piece[x]===start,first:j===0,prevT:j?memo[j-1]:-1});
+    if(fb.j===j||s.piece[t]===s.bufPiece)break;if(brk)start=s.piece[t];cur=swapStep(cur,k,t);prev=s.L[t];}
+  return {steps:out,fb};}
+function arrowSvg(a,b,cls,dash){const P=i=>{const l=LOC[i],[ox,oy]=OFF[l.f];return [(ox+l.c)*100+50,(oy+l.r)*100+50];};const A=P(a),B=P(b),dx=B[0]-A[0],dy=B[1]-A[1],L0=Math.hypot(dx,dy)||1;
+  const ux=dx/L0,uy=dy/L0,s0=[A[0]+ux*24,A[1]+uy*24],e0=[B[0]-ux*40,B[1]-uy*40],c=[(A[0]+B[0])/2-uy*L0*.16,(A[1]+B[1])/2+ux*L0*.16];
+  return `<path class="pa ${cls}" d="M${s0[0].toFixed(0)},${s0[1].toFixed(0)} Q${c[0].toFixed(0)},${c[1].toFixed(0)} ${e0[0].toFixed(0)},${e0[1].toFixed(0)}"${dash?' stroke-dasharray="22 16"':''} marker-end="url(#ah-${cls})"/>`;}
+let pvTimer=0;
+function pvDraw(){const box=$('#tr-pv');if(!box)return;if(!tr.pv){box.innerHTML='';return;}const P=tr.pv,ks=tr.mode==='both'?['e','c']:[tr.mode];if(!ks.includes(P.k))P.k=ks[0];
+  const k=P.k,s=SET[k],memo=P.src==='ref'?trace(tr.st,k):tr.inp[k],{steps,fb}=pathSteps(tr.st,k,memo),n=steps.length;P.j=Math.max(-1,Math.min(P.j,n-1));
+  const lab={},bl=s.L[s.buf];let arr='';
+  steps.forEach((x,i)=>{if(i>P.j)return;const cur=i===P.j,cls=x.bad?'bad':cur?'cur':'old';arr+=arrowSvg(x.from,s.L[x.t],cls,x.brk);lab[s.L[x.t]]=L(x.t);
+    if(x.bad&&x.exp>=0){arr+=arrowSvg(x.from,s.L[x.exp],'exp',true);lab[s.L[x.exp]]=L(x.exp);}});
+  const mark=new Set();s.L.forEach(l=>mark.add(l));
+  const defs='<defs>'+[['cur','#ffd31a'],['old','#c9ccd3'],['bad','#ff5b4f'],['exp','#2fc46b']].map(([c,col])=>`<marker id="ah-${c}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${col}"/></marker>`).join('')+'</defs>';
+  let svg=net({st:tr.st,hl:bl,ringCol:'#ffffff',mark,lab});const top=Object.keys(lab).map(i=>{const l=LOC[i],[ox,oy]=OFF[l.f];return `<text x="${(ox+l.c)*100+50}" y="${(oy+l.r)*100+52}">${esc(lab[i])}</text>`;}).join('');svg=svg.replace('</svg>',defs+arr+top+'</svg>');
+  const x=steps[P.j],nm=k==='e'?'ребро':'угол';let cap;
+  if(P.j<0)cap=`Белая рамка: буфер. Нажми ▶, и стрелки пройдут по ${P.src==='ref'?'эталонной памяти':'твоей памяти'} шаг за шагом.`+(memo.length?'':` Память пустая${fb.left?`, а нужно ${fb.left} ${plural(fb.left,['буква','буквы','букв'])}`:''}.`);
+  else if(x.bad)cap=x.exp>=0?`Шаг ${P.j+1}: здесь ошибка. На месте ${x.first?'буфера':`<b>${esc(L(x.prevT))}</b>`} стоит наклейка, которая живёт на месте <b class="okc">${esc(L(x.exp))}</b> (зелёная стрелка), а у тебя <b class="badc">${esc(L(x.t))}</b>.`:s.piece[x.t]===s.bufPiece?`Шаг ${P.j+1}: <b class="badc">${esc(L(x.t))}</b> это наклейка буфера, её не пишут. Нужен разрыв цикла: любая деталь, которая ещё не на месте.`:`Шаг ${P.j+1}: <b class="badc">${esc(L(x.t))}</b> не подходит для разрыва цикла: эта деталь уже на месте или уже была в памяти.`;
+  else if(x.brk)cap=`Шаг ${P.j+1}: ${x.first?'в буфере стоит своя деталь, поэтому сразу':'цикл замкнулся, в буфере снова буферная деталь. Нужен'} разрыв цикла (пунктир): берём ${nm}, который ещё не на месте, наклейку <b>${esc(L(x.t))}</b>.`;
+  else cap=`Шаг ${P.j+1}: на месте ${x.first?'буфера':`<b>${esc(L(x.prevT))}</b>`} стоит наклейка, которая живёт на месте <b>${esc(L(x.t))}</b>. Пишем ${esc(L(x.t))}.`+(x.close?' Это деталь, с которой начинался цикл: цикл закрыт.':'');
+  if(x&&P.j===n-1&&!x.bad){if(fb.j<0&&fb.left===0)cap+=` <span class="okc">Все ${k==='e'?'рёбра':'углы'} на местах, память закончена.</span>`;else if(fb.j<0)cap+=` <span class="badc">Память закончилась, а не хватает ещё ${fb.left} ${plural(fb.left,['буквы','букв','букв'])}.</span>`;}
+  box.innerHTML=`<div class="pv">`+(ks.length>1?`<div class="seg" id="pv-k"><button data-v="e" class="${k==='e'?'on':''}">Рёбра</button><button data-v="c" class="${k==='c'?'on':''}">Углы</button></div>`:'')+
+    `<div class="seg" id="pv-src" style="margin-top:6px"><button data-v="mine" class="${P.src!=='ref'?'on':''}">Моя память</button><button data-v="ref" class="${P.src==='ref'?'on':''}">Эталон</button></div>`+
+    `<div class="netbox" style="margin-top:8px">${svg}</div><p class="pvcap">${cap}</p>`+
+    `<div class="pctl"><button data-pv="reset" aria-label="В начало">⟲</button><button data-pv="back" aria-label="Шаг назад">◀</button><button class="main" data-pv="play">${P.play?'Пауза':'Пуск'}</button><button data-pv="fwd" aria-label="Шаг вперёд">▶</button><button data-pv="end" aria-label="Все шаги">⏭</button></div>`+
+    `<p class="mute" style="font-size:13px;margin:6px 0 0">Шаг ${P.j+1} из ${n}. Жёлтая стрелка: текущий шаг, серые: пройденные, пунктир: разрыв цикла.</p></div>`;}
+function pvStop(){clearInterval(pvTimer);pvTimer=0;if(tr.pv)tr.pv.play=false;}
+function pvPlay(){if(!tr.pv)return;if(tr.pv.play){pvStop();pvDraw();return;}const memoN=()=>{const k=tr.pv.k;return pathSteps(tr.st,k,tr.pv.src==='ref'?trace(tr.st,k):tr.inp[k]).steps.length;};
+  if(tr.pv.j>=memoN()-1)tr.pv.j=-1;tr.pv.play=true;pvDraw();pvTimer=setInterval(()=>{if(!tr.pv){pvStop();return;}if(tr.pv.j>=memoN()-1){pvStop();pvDraw();return;}tr.pv.j++;pvDraw();},1400);}
 function trCont(){if(!tr.res)return;const R=tr.res;tr.act=R.e&&!R.e.ok?'e':R.c&&!R.c.ok?'c':tr.act;tr.res=null;trDraw();}
 seg('#tr-mode',tr,'mode',trNew);
 $('#tr-insp-body').addEventListener('click',e=>{const b=e.target.closest('[data-ik]');if(!b||!tr.ins)return;const k=b.dataset.ik,f=b.dataset.if,v=tr.ins[k],mx=k==='e'?11:7,o=f==='s'?'f':'s';
@@ -759,7 +795,10 @@ $$('#tr-view button').forEach(b=>b.classList.toggle('on',b.dataset.v===tr.view))
 $('#tr-reset').addEventListener('click',()=>{if(ct)ct.reset();});
 $('#tr-kb').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)trType(+b.dataset.k);});
 $$('.slot').forEach(b=>b.addEventListener('click',()=>{tr.act=b.dataset.k;tr.res=null;trDraw();}));
-$('#tr-res').addEventListener('click',e=>{if(e.target.closest('#tr-cont'))trCont();else if(e.target.closest('#tr-new2'))trNew();});
+$('#tr-res').addEventListener('click',e=>{if(e.target.closest('#tr-cont')){pvStop();tr.pv=null;trCont();}else if(e.target.closest('#tr-new2')){pvStop();tr.pv=null;trNew();}
+  else if(e.target.closest('#tr-path')){pvStop();tr.pv=tr.pv?null:{k:tr.mode==='c'?'c':(tr.res&&tr.res.e&&tr.res.e.ok&&tr.res.c&&!tr.res.c.ok?'c':'e'),src:'mine',j:-1,play:false};trDraw();if(tr.pv)$('#tr-pv').scrollIntoView({behavior:'smooth',block:'start'});}
+  else{const b=e.target.closest('[data-pv]');if(b){const a=b.dataset.pv;if(a==='play'){pvPlay();return;}pvStop();if(a==='reset')tr.pv.j=-1;if(a==='back')tr.pv.j--;if(a==='fwd')tr.pv.j++;if(a==='end')tr.pv.j=99;pvDraw();return;}
+    const sb=e.target.closest('#pv-k button,#pv-src button');if(sb&&tr.pv){pvStop();if(sb.closest('#pv-k'))tr.pv.k=sb.dataset.v;else tr.pv.src=sb.dataset.v;tr.pv.j=-1;pvDraw();}}});
 $('#tr-back').addEventListener('click',trBack);$('#tr-new').addEventListener('click',trNew);$('#tr-check').addEventListener('click',trCheck);
 
 /* timed solve */
@@ -922,7 +961,7 @@ $('#scan-size').addEventListener('input',e=>{const s=+e.target.value,g=sc2.g;g.s
 $('#scan-net').addEventListener('click',e=>{const r=e.target.closest('[data-loc]');if(!r)return;const i=+r.dataset.loc;if(i%9===4)return;sc2.sel=sc2.sel===i?-1:i;scanReview();});
 $('#scan-pal').addEventListener('click',e=>{const b=e.target.closest('[data-pc]');if(!b||sc2.sel<0)return;sc2.fc[sc2.sel]=+b.dataset.pc;sc2.sel=-1;scanReview();});
 $('#scan-again').addEventListener('click',()=>{const t=sc2.target;scanClose();scanOpen(t);});
-function loadScanned(st){tr.st=st;tr.scr='';tr.src='scan';tr.inp={e:[],c:[]};tr.act=tr.mode==='c'?'c':'e';tr.t0=performance.now();tr.res=null;tr.tries=0;tr.mark={e:-1,c:-1};tr.miss={e:-1,c:-1};tr.ins={e:{s:0,f:0},c:{s:0,f:0}};
+function loadScanned(st){if(typeof pvStop==='function')pvStop();tr.pv=null;tr.st=st;tr.scr='';tr.src='scan';tr.inp={e:[],c:[]};tr.act=tr.mode==='c'?'c':'e';tr.t0=performance.now();tr.res=null;tr.tries=0;tr.mark={e:-1,c:-1};tr.miss={e:-1,c:-1};tr.ins={e:{s:0,f:0},c:{s:0,f:0}};
   cancelAnimationFrame(so.raf);so.st=st;so.scr='';so.src='scan';so.ph='idle';so.dnf=false;so.rs=new Set();so.inp={e:[],c:[]};so.act='e';so.chk=0;so.chkRes=null;so.diag='';$('#so-memo').open=false;
   if(so.cv==='hide'){so.cv='3d';segSet('#so-cv','3d');}}
 $('#scan-use').addEventListener('click',()=>{if(!sc2.res||!sc2.res.ok)return;const t=sc2.target,st=sc2.res.st;scanClose();

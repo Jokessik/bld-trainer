@@ -72,6 +72,13 @@ async def main():
         await pg.click('#tabs [data-t="trace"]');await pg.wait_for_timeout(150)
         bx=await pg.evaluate("(()=>{const r=document.getElementById('tr-check').getBoundingClientRect();return r.bottom})()")
         check(bx<=844-58+1,'trace check button visible above tab bar')
+        # path viewer after a trace check
+        await pg.click('#tabs [data-t="trace"]');await pg.click('#tr-new');await pg.click('#tr-check');await pg.click('#tr-path')
+        check('Память пустая' in await pg.inner_text('.pvcap'),'path viewer explains an empty memo')
+        await pg.click('#pv-src [data-v="ref"]');await pg.click('[data-pv="fwd"]')
+        check('Шаг 1' in await pg.inner_text('.pvcap'),'path viewer shows the first step')
+        await pg.click('[data-pv="end"]')
+        check('на местах' in await pg.inner_text('.pvcap'),'reference path ends with everything solved')
         check(not errs,'no JS errors '+str(errs))
         await b.close()
 asyncio.run(main())
