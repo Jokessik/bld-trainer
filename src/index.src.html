@@ -35,6 +35,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 .top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:14px}
 .top h1{font-size:clamp(26px,7.4vw,34px);white-space:nowrap;line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:700}
 .top p{margin:4px 0 0;color:var(--mute);font-size:15px}
+body:not(.on-prog) .top{display:none}
 #sync{font-size:13px;line-height:1.3;color:var(--mute);text-align:right;max-width:9.5em}
 .seg{display:flex;background:var(--pan);border-radius:12px;padding:4px;gap:4px}
 .seg button{flex:1;min-height:44px;border:0;background:none;border-radius:9px;font-size:15px;color:var(--mute)}
@@ -123,20 +124,27 @@ svg.tap rect[data-loc]{cursor:pointer}
 .stp button{width:40px;height:40px;border-radius:9px;border:1px solid var(--line);background:var(--pan);font-size:20px;line-height:1}
 .stp b{min-width:1.4em;text-align:center;font-size:19px;font-variant-numeric:tabular-nums}
 .insp .left{grid-column:1/-1;font-size:14px;color:var(--mute);margin:0}
+.trc{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
+#v-trace .scene{--s:min(48vw,220px)}
+.kpanel{position:sticky;bottom:calc(58px + env(safe-area-inset-bottom));z-index:3;background:var(--bg);padding:8px 0 10px;margin-top:4px;box-shadow:0 -12px 12px -8px var(--bg)}
+.kpanel .slots{margin-top:0}.kpanel .slot{min-height:50px;padding:5px 10px}.kpanel .slot span{font-size:13px}
+.kpanel .kb{margin-top:8px;gap:5px}.kpanel .kb button{min-height:44px}
+.kpanel .trow{margin-top:8px}.kpanel .trow button{min-height:42px}
 .res{margin-top:12px;background:var(--pan);border-radius:12px;padding:12px 14px}
 .res p{margin:4px 0}
 .res h3{margin:10px 0 2px;font-size:17px}
 .res h3:first-child{margin-top:0}
 </style>
 <section class="view" id="v-trace">
-  <div class="ctrls">
-    <div class="seg" id="tr-mode"><button class="on" data-v="both">Рёбра и углы</button><button data-v="e">Рёбра</button><button data-v="c">Углы</button></div>
-    <div class="seg" id="tr-view"><button class="on" data-v="net">Развёртка</button><button data-v="3d">3D-кубик</button></div>
+  <div class="ctrls trc">
+    <div class="seg" id="tr-mode"><button class="on" data-v="both">Всё</button><button data-v="e">Рёбра</button><button data-v="c">Углы</button></div>
+    <div class="seg" id="tr-view"><button class="on" data-v="net" aria-label="Развёртка">2D</button><button data-v="3d" aria-label="3D-кубик">3D</button></div>
   </div>
   <div class="row" style="margin:0 0 6px;align-items:flex-start"><p class="scr" id="tr-scr" style="flex:1 1 12em;margin:0"></p><button class="ghost" id="tr-scan">Сканировать кубик</button></div>
   <div class="netbox" id="tr-net"></div>
   <div class="netbox" id="tr-3dbox" hidden><div class="scene" id="tr-3d"></div><div class="row" style="margin-top:0"><span class="mute" style="font-size:14px">Белый сверху, зелёный к тебе. Крути пальцем</span><button class="ghost" id="tr-reset">Вид спереди</button></div></div>
   <details class="insp" id="tr-insp"><summary>Осмотр: собранные и перевёрнутые детали</summary><div id="tr-insp-body"></div></details>
+  <div class="kpanel" id="tr-panel">
   <div class="slots">
     <button class="slot on" id="tr-e" data-k="e"><span>Рёбра (буфер UR)</span><b></b></button>
     <button class="slot" id="tr-c" data-k="c"><span>Углы (буфер ULB)</span><b></b></button>
@@ -147,6 +155,7 @@ svg.tap rect[data-loc]{cursor:pointer}
     <button class="ghost" id="tr-new">Новый</button>
     <button class="btn" id="tr-check">Проверить</button>
   </div>
+  </div>
   <div id="tr-res"></div>
 </section>
 
@@ -155,6 +164,14 @@ svg.tap rect[data-loc]{cursor:pointer}
 .pad{width:100%;min-height:250px;border-radius:20px;border:0;background:var(--pan);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:18px;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:background .2s}
 .pad.memo{background:#2b2410}
 .pad.small{min-height:120px}
+#ex-pad{min-height:300px}#ex-pad b{font-size:clamp(80px,26vw,130px);color:var(--acc)}#ex-pad.idle b{color:var(--ink);font-size:clamp(44px,13vw,64px)}
+#ex-pad .how{font:500 19px/1.4 Rubik,sans-serif;color:var(--ink);word-spacing:.12em}
+#ex-ctl{grid-template-columns:repeat(3,minmax(0,1fr))}
+#ex-hint.on{border-color:var(--acc);color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+#ex-ctl button:disabled{opacity:.4}
+.exl{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
+.exl span{padding:4px 9px;border-radius:8px;background:var(--bg);font-size:15px;font-variant-numeric:tabular-nums}
+.exl span.h{box-shadow:inset 0 0 0 1px var(--bad)}.exl span.slow{background:#3a2a10}
 .cam{position:relative;width:min(100%,420px);aspect-ratio:1/1;margin:0 auto;border-radius:16px;overflow:hidden;background:#000;touch-action:none}
 .cam video,.cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .cgrid{position:absolute;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));border:2px solid #fff;border-radius:8px;pointer-events:none;box-shadow:0 0 0 1px #000}
@@ -278,6 +295,18 @@ h2{font-size:21px;margin:28px 0 10px;letter-spacing:-.01em}
 .sgrid button.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
 </style>
 <section class="view" id="v-alg">
+  <div class="seg" id="al-sect" style="margin-bottom:12px"><button class="on" data-v="ref">Справочник</button><button data-v="ex">Исполнение на время</button></div>
+  <div id="al-ex" hidden>
+    <p class="mute" id="ex-intro" style="margin:0 2px 10px;font-size:15px">Возьми <b style="color:var(--ink)">собранный</b> кубик: белый сверху, зелёный к себе. Для каждой буквы сделай сетап, формулу и сетап обратно, потом нажми на карточку. Вторая половина серии повторяет буквы в обратном порядке, поэтому в конце кубик снова собран. Это и есть проверка.</p>
+    <div class="ctrls trc">
+      <div class="seg" id="ex-type"><button data-v="e">Рёбра</button><button data-v="c">Углы</button><button data-v="all">Всё</button></div>
+      <div class="seg" id="ex-len"><button data-v="6">6</button><button data-v="10">10</button><button data-v="16">16</button></div>
+    </div>
+    <button class="pad" id="ex-pad"><span id="ex-top"></span><b id="ex-big"></b><span id="ex-sub"></span></button>
+    <div class="trow" id="ex-ctl"><button class="ghost" id="ex-hint" aria-pressed="false">Подсказки</button><button class="ghost" id="ex-help">Не помню</button><button class="ghost" id="ex-stop">Прервать</button></div>
+    <div id="ex-res"></div>
+  </div>
+  <div id="al-ref">
   <div class="netbox">
     <h3 id="al-title" style="margin:2px 4px 10px;font-size:18px"></h3>
     <div class="seg" id="al-mode"><button data-v="3d">3D-кубик</button><button data-v="net">Развёртка</button><button class="on" data-v="both">Оба</button></div>
@@ -313,6 +342,7 @@ h2{font-size:21px;margin:28px 0 10px;letter-spacing:-.01em}
   <div class="mkb" id="fs-kb"></div>
   <div class="trow"><button class="ghost" id="fs-del">Стереть</button><button class="ghost" id="fs-next">Другая буква</button><button class="btn" id="fs-check">Проверить</button></div>
   <div id="fs-res"></div>
+  </div>
 </section>
 
 <style>
@@ -353,11 +383,12 @@ h2{font-size:21px;margin:28px 0 10px;letter-spacing:-.01em}
 textarea{width:100%;height:120px;background:var(--pan);color:var(--ink);border:1px solid var(--line);border-radius:10px;font:13px/1.4 ui-monospace,monospace}
 </style>
 <section class="view" id="v-prog">
-  <h2 style="margin-top:4px">Сегодня</h2>
   <div class="acard" id="td-streak"></div>
-  <div class="acard" id="td-stage"></div>
   <div id="td-plan"></div>
+  <div class="acard" id="td-stage"></div>
   <details class="acard" id="td-all"><summary>Все ступени</summary><div id="td-list"></div></details>
+  <p class="mute" id="pg-none" style="margin:18px 2px 0;font-size:15px">Статистика по буквам, трассировке и сборкам появится здесь после первых ответов.</p>
+  <div id="pg-let">
   <h2>Буквенная схема</h2>
   <div class="seg" id="pg-mode" style="margin-top:6px"><button class="on" data-v="">Наклейка → буква</button><button data-v="r">Буква → наклейка</button><button data-v="p">Напарники</button><button data-v="k">Цвета → буква</button></div>
   <div class="seg" id="pg-metric" style="margin-top:8px"><button class="on" data-v="acc">Точность</button><button data-v="time">Среднее время</button></div>
@@ -366,12 +397,13 @@ textarea{width:100%;height:120px;background:var(--pan);color:var(--ink);border:1
   <div class="lbl">Рёбра</div><div class="heat" id="pg-he"></div>
   <p id="pg-weak" style="margin:12px 0 0"></p>
   <div class="tiles" id="pg-pair" style="margin-top:12px"></div>
-  <h2>Трассировка</h2>
-  <div class="tiles" id="pg-tr"></div>
-  <h2>Сборки вслепую</h2>
+  </div>
+  <div id="pg-trw"><h2>Трассировка</h2><div class="tiles" id="pg-tr"></div></div>
+  <div id="pg-exw"><h2>Исполнение</h2><div class="tiles" id="pg-ex"></div><p id="pg-exslow" style="margin:10px 0 0;font-size:15px"></p></div>
+  <div id="pg-sow"><h2>Сборки вслепую</h2>
   <div class="tiles" id="pg-so"></div>
-  <div id="pg-why"></div>
-  <h2>Настройки</h2>
+  <div id="pg-why"></div></div>
+  <details class="acard" id="set-box" style="margin-top:24px"><summary><b>Настройки и данные</b></summary>
   <div class="set">
     <label class="lbl" for="set-sch" style="display:block">Буквенная схема: 24 буквы по порядку Speffz (грани U, L, F, R, B, D; на каждой по часовой стрелке от левого верхнего угла и от верхнего ребра)</label>
     <input id="set-sch" autocomplete="off" autocapitalize="characters" spellcheck="false">
@@ -385,6 +417,7 @@ textarea{width:100%;height:120px;background:var(--pan);color:var(--ink);border:1
       <div class="row"><span class="badc" style="font-size:14px">Текущие данные здесь будут заменены</span><button class="btn" id="set-load">Заменить данные</button></div>
     </div>
   </div>
+  </details>
 </section>
 
 </div>
@@ -406,7 +439,7 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DEF='АБВГДЕЖЗИКЛМНОПРСТУФХЦЧШ',LSK='bld-trainer-v1';
 const COL=['#f5f4ef','#e4322b','#15a34a','#ffd31a','#ff8a1f','#2563d9'];
-const blank=()=>({v:1,scheme:DEF,ls:{},tr:{n:0,ea:0,eo:0,ca:0,co:0,ms:0,ia:0,io:0,h:[]},sv:[],fs:{a:0,o:0},dl:{},img:{},stg:[],days:{},fix:{},fixm:{},best:0,upd:0});
+const blank=()=>({v:1,scheme:DEF,ls:{},tr:{n:0,ea:0,eo:0,ca:0,co:0,ms:0,ia:0,io:0,h:[]},sv:[],fs:{a:0,o:0},ex:{n:0,ok:0,lt:0,ms:0},dl:{},img:{},stg:[],days:{},fix:{},fixm:{},best:0,upd:0});
 let S=blank();
 function adopt(d){if(!d||d.v!==1)return false;const b=blank(),x=JSON.parse(JSON.stringify(d));S=Object.assign(b,x);S.tr=Object.assign(blank().tr,x.tr||{});if(typeof S.scheme!=='string'||Array.from(S.scheme).length!==24)S.scheme=DEF;if(!Array.isArray(S.sv))S.sv=[];S.fs=Object.assign({a:0,o:0},x.fs||{});return true;}
 try{adopt(JSON.parse(localStorage.getItem(LSK)));}catch(e){}
@@ -789,9 +822,9 @@ const STAGES=[
   {id:'s4',name:'Трассировка',what:'трассировка с первой проверки',key:'tr',acc:80,min:10},
   {id:'s5',name:'Образы',what:'образы для 100 самых частых пар (около трети всех пар в сборках) и тренировка',key:'im',acc:90,min:60,imgs:100},
   {id:'s6',name:'Первая сборка вслепую',what:'одна успешная сборка',key:'sv',succ:1}];
-const PLAN={s1:[['f',40],['r',20]],s2:[['p',30],['f',20]],s3:[['k',40],['p',15]],s4:[['tr',5],['k',30]],s5:[['imn',10],['im',30],['tr',3]],s6:[['sv',2],['tr',3],['im',20]],done:[['sv',3],['k',20],['im',20]]};
-const BNAME={f:'Наклейка → буква',r:'Буква → наклейка',p:'Напарники',k:'Цвета → буква',tr:'Трассировка',sv:'Сборка с записью памяти',im:'Образы: тренировка',imn:'Новые образы'};
-const BUNIT={tr:'скрамблов',sv:'попыток',imn:'образов'};
+const PLAN={s1:[['f',40],['r',20]],s2:[['p',30],['f',20]],s3:[['k',40],['p',15]],s4:[['tr',5],['k',30],['ex',20]],s5:[['imn',10],['im',30],['tr',3]],s6:[['sv',2],['ex',20],['im',20]],done:[['sv',3],['ex',20],['im',20]]};
+const BNAME={f:'Наклейка → буква',r:'Буква → наклейка',p:'Напарники',k:'Цвета → буква',tr:'Трассировка',sv:'Сборка с записью памяти',im:'Образы: тренировка',imn:'Новые образы',ex:'Исполнение на время'};
+const BUNIT={tr:'скрамблов',sv:'попыток',imn:'образов',ex:'букв'};
 function stCrit(g){const w=win(g.key),a=w[0],acc=a?Math.round(w[1]/a*100):0,sec=w[1]?w[2]/w[1]/1000:null,rows=[];
   if(g.succ){const n=S.sv.filter(v=>v.ok).length;rows.push(['Успешных',`${n} из ${g.succ}`,Math.min(1,n/g.succ)]);return rows;}
   rows.push(['За 7 дней',`${a} из ${g.min}`,Math.min(1,a/g.min)]);
@@ -814,33 +847,34 @@ function checkDay(){const t=dkey();if(S.days&&S.days[t])return;const g=curStage(
   if(plan.some(([k,n])=>today(k)>=n)){if(!S.days)S.days={};S.days[t]=1;const n=streakInfo().n;if(n>(S.best||0))S.best=n;touch();
     toast(`День засчитан. Серия: ${n} ${plural(n,['день','дня','дней'])}`);}}
 let toastT=0;function toast(m){const e=$('#toast');e.textContent=m;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{e.hidden=true;},3500);}
-function streakDraw(){const k=streakInfo(),left=fixLeft(),t=dkey();let h=`<div class="sk"><b class="n">${k.n}</b><span>${plural(k.n,['день','дня','дней'])} подряд${S.best?`<br><span class="mute" style="font-size:14px">Рекорд: ${S.best}</span>`:''}</span></div>`;
-  h+=`<p style="margin:8px 0 0">${k.today?'<span class="okc">Сегодня засчитан.</span>':'Чтобы засчитать сегодня, выполни <b>любой один блок</b> плана ниже.'}</p>`;
-  if(k.gap&&k.prev){h+=`<div class="res" style="margin-top:10px"><p>Серия в ${k.prev} ${plural(k.prev,['день','дня','дней'])} прервалась: ${k.gap===1?'пропущен 1 день':`пропущено ${k.gap} ${plural(k.gap,['день','дня','дней'])}`}.</p>`+
-    (k.gap<=left?`<div class="row"><span class="mute" style="font-size:14px">Восстановлений в ${MONTHS[new Date().getMonth()]}: ${left} из 3</span><button class="btn" id="sk-fix">Восстановить (${k.gap})</button></div>`:`<p class="mute">Восстановлений в этом месяце осталось ${left}, а нужно ${k.gap}.</p>`)+'</div>';}
-  else h+=`<p class="mute" style="font-size:14px;margin:6px 0 0">Восстановлений в ${MONTHS[new Date().getMonth()]}: ${left} из 3</p>`;
-  h+='<div class="dots">'+Array.from({length:14},(_,i)=>{const d=shift(t,i-13);return `<i class="${S.days&&S.days[d]?'ok':S.fix&&S.fix[d]?'fx':''}${d===t?' td':''}" title="${d}"></i>`;}).join('')+'</div><p class="mute" style="font-size:13px;margin:0">Последние 14 дней: зелёный засчитан, голубой восстановлен.</p>';
+function streakDraw(){const k=streakInfo(),left=fixLeft(),t=dkey(),mon=MONTHS[new Date().getMonth()];
+  let h=`<div class="sk"><b class="n">${k.n}</b><span>${plural(k.n,['день','дня','дней'])} подряд<br><span style="font-size:14px">${k.today?'<span class="okc">Сегодня засчитан</span>':'<span class="mute">Сегодня ещё не засчитан</span>'}${S.best?`<span class="mute">, рекорд ${S.best}</span>`:''}</span></span></div>`;
+  let fx=false;h+='<div class="dots">'+Array.from({length:14},(_,i)=>{const d=shift(t,i-13),f=!(S.days&&S.days[d])&&S.fix&&S.fix[d];if(f)fx=true;return `<i class="${S.days&&S.days[d]?'ok':f?'fx':''}${d===t?' td':''}" title="${d}"></i>`;}).join('')+'</div>';
+  if(k.gap&&k.prev)h+=`<div class="res" style="margin-top:8px"><p>Серия в ${k.prev} ${plural(k.prev,['день','дня','дней'])} прервалась: ${k.gap===1?'пропущен 1 день':`пропущено ${k.gap} ${plural(k.gap,['день','дня','дней'])}`}.</p>`+
+    (k.gap<=left?`<div class="row" style="margin-top:6px"><span class="mute" style="font-size:14px">Восстановлений в ${mon}: ${left} из 3</span><button class="btn" id="sk-fix">Восстановить (${k.gap})</button></div>`:`<p class="mute">Восстановлений в этом месяце осталось ${left}, а нужно ${k.gap}.</p>`)+'</div>';
+  else h+=`<p class="mute" style="font-size:13px;margin:0">${fx?'Голубые дни восстановлены. ':''}Восстановлений в ${mon}: ${left} из 3</p>`;
   $('#td-streak').innerHTML=h;}
 $('#td-streak').addEventListener('click',e=>{if(!e.target.closest('#sk-fix'))return;const k=streakInfo();if(!k.gap||k.gap>fixLeft())return;
   if(!S.fix)S.fix={};if(!S.fixm)S.fixm={};let x=shift(dkey(),-1);for(let i=0;i<k.gap;i++){S.fix[x]=1;x=shift(x,-1);}
   const m=dkey().slice(0,7);S.fixm[m]=(S.fixm[m]||0)+k.gap;const n=streakInfo().n;if(n>(S.best||0))S.best=n;touch();todayDraw();toast(`Серия восстановлена: ${n} ${plural(n,['день','дня','дней'])}`);});
 function todayDraw(){streakDraw();const g=curStage(),n=g?STAGES.indexOf(g)+1:STAGES.length;
-  $('#td-stage').innerHTML=g?`<h3 style="margin:0 0 4px">Ступень ${n} из ${STAGES.length}: ${g.name}</h3><p class="mute" style="margin:0 0 8px">Цель: ${g.what}.${g.key!=='sv'?' Считаются последние 7 дней.':''}</p>`+
+  $('#td-stage').innerHTML=g?`<h3 style="margin:0 0 4px;font-size:17px">Ступень ${n} из ${STAGES.length}: ${g.name}</h3><p class="mute" style="margin:0 0 8px">Цель: ${g.what}.${g.key!=='sv'?' Считаются последние 7 дней.':''}</p>`+
     stCrit(g).map(([l,v,f])=>`<div class="crit"><span>${l}</span><i><b class="${f>=1?'done':''}" style="width:${Math.round(f*100)}%"></b></i><span class="${f>=1?'okc':''}" style="white-space:nowrap">${v}</span></div>`).join(''):
     '<h3 style="margin:0">Все ступени пройдены</h3><p class="mute" style="margin:4px 0 0">Дальше: регулярные сборки и скорость.</p>';
   const plan=PLAN[g?g.id:'done'];
-  $('#td-plan').innerHTML=plan.map(([k,t])=>{const d=today(k),f=Math.min(1,d/t);return `<div class="blk${f>=1?' done':''}"><p><b>${BNAME[k]}</b><br><span class="mute" style="font-size:14px">${d} из ${t} ${BUNIT[k]||'ответов'}${f>=1?', готово':''}</span></p><button class="${f>=1?'ghost':'btn'}" data-go="${k}">${f>=1?'Ещё':'Начать'}</button><div class="bar"><b style="width:${Math.round(f*100)}%"></b></div></div>`;}).join('');
+  $('#td-plan').innerHTML=`<p class="lbl" style="margin:16px 2px 8px">План на сегодня. Любой один блок засчитывает день.</p>`+plan.map(([k,t])=>{const d=today(k),f=Math.min(1,d/t);return `<div class="blk${f>=1?' done':''}"><p><b>${BNAME[k]}</b><br><span class="mute" style="font-size:14px">${d} из ${t} ${BUNIT[k]||'ответов'}${f>=1?', готово':''}</span></p><button class="${f>=1?'ghost':'btn'}" data-go="${k}">${f>=1?'Ещё':'Начать'}</button><div class="bar"><b style="width:${Math.round(f*100)}%"></b></div></div>`;}).join('');
   $('#td-list').innerHTML=STAGES.map((x,i)=>{const done=S.stg.includes(x.id),cur=g&&g.id===x.id;return `<div class="stl"><b class="${done?'okc':cur?'':'mute'}">${done?'✓':i+1}</b><span class="${done||cur?'':'mute'}">${x.name}: ${x.what}${x.sec?`, ${x.acc}% и до ${String(x.sec).replace('.',',')} с`:x.acc?`, ${x.acc}%`:''}</span></div>`;}).join('');}
 function segSet(id,v){$$(id+' button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));}
 function goBlock(k){if('frpk'.includes(k)&&k.length===1){setTab('scheme');scSect('letters');sc.dir=k;segSet('#sc-dir',k);sc.q=null;scNext();}
   else if(k==='tr')setTab('trace');
   else if(k==='sv'){setTab('solve');if(so.ph==='idle'){so.mode='rec';segSet('#so-mode','rec');soDraw();}}
-  else if(k==='im'||k==='imn'){setTab('scheme');scSect('img');imMode(k==='imn'?'base':'drill');}}
+  else if(k==='im'||k==='imn'){setTab('scheme');scSect('img');imMode(k==='imn'?'base':'drill');}
+  else if(k==='ex'){setTab('alg');alSect('ex');}}
 $('#td-plan').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)goBlock(b.dataset.go);});
 
 /* progress */
-const tile=(a,b)=>`<div class="tile"><span>${a}</span><b>${b}</b></div>`;
-const pct=(a,b)=>b?Math.round(a/b*100)+'%':'нет данных';
+const tile=(a,b)=>b==null?'':`<div class="tile"><span>${a}</span><b>${b}</b></div>`;
+const pct=(a,b)=>b?Math.round(a/b*100)+'%':null;
 const pg={mode:'',metric:'acc'};
 const plural=(n,f)=>{const a=n%10,h=n%100;return f[a===1&&h!==11?0:a>=2&&a<=4&&(h<12||h>14)?1:2];};
 function progDraw(){todayDraw();
@@ -860,15 +894,21 @@ function progDraw(){todayDraw();
   $('#pg-weak').innerHTML=w.length?'Тренировать в первую очередь: '+w.map(([,k,i,r])=>`<b>${esc(L(i))}</b> (${k==='c'?'угол':'ребро'}, ${TM&&sec(r)!==null?fs(sec(r)):Math.round((r[0]-r[1])/r[0]*100)+'%'})`).join(', '):'<span class="mute">Слабые буквы появятся здесь после нескольких ответов на каждую.</span>';
   const pp=(k,pf='p')=>{let a=0,w=0;for(let i=0;i<24;i++){const r=S.ls[pf+k+i];if(r){a+=r[0];w+=r[1];}}return pct(a-w,a);};
   $('#pg-pair').innerHTML=tile('Напарники рёбер',pp('e'))+tile('Напарники углов',pp('c'))+tile('Цвета → буква, рёбра',pp('e','k'))+tile('Цвета → буква, углы',pp('c','k'));
-  const T=S.tr;$('#pg-tr').innerHTML=tile('Попыток',T.n)+tile('Рёбра верно',pct(T.eo,T.ea))+tile('Углы верно',pct(T.co,T.ca))+tile('Осмотр верно',pct(T.io,T.ia))+tile('Сетапы сам',pct(S.fs.o,S.fs.a))+tile('Среднее время',T.n?fmtS(T.ms/T.n):'нет данных');
-  const all=S.sv,ok=all.filter(v=>v.ok),avg=f=>ok.length?fmt(ok.reduce((s,v)=>s+f(v),0)/ok.length):'нет';
-  const best=ok.length?fmt(Math.min(...ok.map(v=>v.m+v.x))):'нет',l5=ok.slice(0,5);
-  $('#pg-so').innerHTML=tile('Попыток',all.length)+tile('Успешных',ok.length?`${ok.length} (${pct(ok.length,all.length)})`:'0')+tile('Лучшее время',best)+tile('Среднее из 5 последних',l5.length===5?fmt(l5.reduce((s,v)=>s+v.m+v.x,0)/5):'нужно 5')+tile('Запоминание, среднее',avg(v=>v.m))+tile('Исполнение, среднее',avg(v=>v.x));
+  const T=S.tr;$('#pg-tr').innerHTML=tile('Попыток',T.n)+tile('Рёбра верно',pct(T.eo,T.ea))+tile('Углы верно',pct(T.co,T.ca))+tile('Осмотр верно',pct(T.io,T.ia))+tile('Сетапы сам',pct(S.fs.o,S.fs.a))+tile('Среднее время',T.n?fmtS(T.ms/T.n):null);
+  const all=S.sv,ok=all.filter(v=>v.ok),avg=f=>ok.length?fmt(ok.reduce((s,v)=>s+f(v),0)/ok.length):null;
+  const best=ok.length?fmt(Math.min(...ok.map(v=>v.m+v.x))):null,l5=ok.slice(0,5);
+  $('#pg-so').innerHTML=tile('Попыток',all.length)+tile('Успешных',ok.length?`${ok.length} (${pct(ok.length,all.length)})`:'0')+tile('Лучшее время',best)+tile('Среднее из 5 последних',l5.length===5?fmt(l5.reduce((s,v)=>s+v.m+v.x,0)/5):null)+tile('Запоминание, среднее',avg(v=>v.m))+tile('Исполнение, среднее',avg(v=>v.x));
   const rc=all.filter(v=>v.md==='rec');
   if(rc.length)$('#pg-so').innerHTML+=tile('С записью памяти',rc.length)+tile('Память верна',pct(rc.filter(v=>v.mo).length,rc.length))+tile('DNF при верной памяти',rc.filter(v=>v.mo&&!v.ok).length);
   const cnt={};let dn=0;for(const v of all)if(!v.ok){dn++;for(const r of v.r||[])cnt[r]=(cnt[r]||0)+1;}
   const ent=Object.entries(cnt).sort((a,b)=>b[1]-a[1]),mx=ent.length?ent[0][1]:1;
   $('#pg-why').innerHTML=ent.length?`<div class="lbl" style="margin-top:16px">Причины DNF (всего ${dn})</div>`+ent.map(([k,n])=>`<div class="bar"><span>${esc(WHY[k]||k)}</span><i style="width:${n/mx*100}%"></i><b>${n}</b></div>`).join(''):'';
+  const X=S.ex||{n:0,ok:0,lt:0,ms:0};
+  $('#pg-ex').innerHTML=tile('Серий',X.n)+tile('Кубик собран в конце',X.n?`${X.ok} (${pct(X.ok,X.n)})`:null)+tile('Среднее на букву',X.lt?fmtS(X.ms/X.lt):null);
+  const xs=[];for(const k of 'ce')for(let i=0;i<24;i++){const r=S.ls['x'+k+i];if(r&&r[0]-r[1]>=2)xs.push([r[2]/(r[0]-r[1]),i,k]);}
+  xs.sort((a,b)=>b[0]-a[0]);$('#pg-exslow').innerHTML=xs.length>=3?'Самые долгие буквы: '+xs.slice(0,5).map(([t,i,k])=>`<b>${esc(L(i))}</b> (${k==='c'?'угол':'ребро'}, ${fmtS(t)})`).join(', '):'';
+  const hasL=Object.keys(S.ls).some(x=>/^[rpk]?[ce]\d+$/.test(x)),hasT=!!(T.n||S.fs.a),hasS=!!all.length,hasX=!!X.n;
+  $('#pg-let').hidden=!hasL;$('#pg-trw').hidden=!hasT;$('#pg-sow').hidden=!hasS;$('#pg-exw').hidden=!hasX;$('#pg-none').hidden=hasL||hasT||hasS||hasX;
   if(document.activeElement!==$('#set-sch'))$('#set-sch').value=S.scheme;}
 seg('#pg-mode',pg,'mode',()=>progDraw());seg('#pg-metric',pg,'metric',()=>progDraw());
 $('#set-save').addEventListener('click',()=>{const v=Array.from($('#set-sch').value.replace(/\s+/g,'').toUpperCase());
@@ -1021,10 +1061,63 @@ $('#fs-res').addEventListener('click',e=>{const b=e.target.closest('[data-fs]');
   plLoad(`Твой сетап для ${L(fs.i)}: ${su}`,ok?[su,ALG[k==='e'?'T':'Y'],invAlg(su)]:[su],[s.L[s.buf],s.L[fs.i]],ok?`Твои ходы, затем ${nm} и твои ходы обратно.`:'Только твои ходы: смотри, куда уезжает наклейка и не задевается ли буфер.',!pl.why,ok?setupWx(k,fs.i,su):null);
   $('#v-alg').scrollIntoView({behavior:'smooth'});});
 
+/* execution drill: letters on a real cube; the second half mirrors the first, so a correct series ends solved */
+const ex={type:'e',len:'10',hint:false,ph:'idle',seq:[],pos:0,t0:0,tl:0,times:[],help:[],raf:0,saved:true,res:null};
+try{const o=JSON.parse(localStorage.getItem('bld-ex')||'{}');if(['e','c','all'].includes(o.type))ex.type=o.type;if(['6','10','16'].includes(o.len))ex.len=o.len;ex.hint=!!o.hint;}catch(e){}
+const exKeep=()=>{try{localStorage.setItem('bld-ex',JSON.stringify({type:ex.type,len:ex.len,hint:ex.hint}));}catch(e){}};
+function exWeight(k,i){const r=S.ls['x'+k+i];if(!r)return 2.2;const [a,w,ms]=r,g=a-w;return .5+(w/a)*4+Math.min((g?ms/g:8000)/4000,2.5)+(a<3?1:0);}
+function exHalf(k,n){const s=SET[k],out=[];for(let j=0;j<n;j++){const prev=out.length?out[out.length-1]:-1,pool=[];
+    for(let i=0;i<24;i++)if(s.piece[i]!==s.bufPiece&&SETUP[k][i]!=null&&!out.includes(i)&&(prev<0||s.piece[i]!==s.piece[prev]))pool.push([exWeight(k,i),i]);
+    let r=Math.random()*pool.reduce((t,x)=>t+x[0],0),pick=pool[pool.length-1][1];for(const [w,i] of pool){r-=w;if(r<=0){pick=i;break;}}out.push(pick);}
+  return out.map(i=>[k,i]);}
+const mirror=h=>h.concat(h.slice().reverse());
+function exBuild(){const n=+ex.len/2;if(ex.type!=='all')return mirror(exHalf(ex.type,n));const a=Math.ceil(n/2);return mirror(exHalf('e',a)).concat(mirror(exHalf('c',n-a)));}
+const exHow=(k,i)=>{const su=SETUP[k][i],nm=k==='e'?'T-perm':'Y-perm';return su?`${su} · ${nm} · ${invAlg(su)}`:`${nm}, без сетапа`;};
+function exTick(){if(ex.ph!=='run')return;const e=$('#ex-clock');if(e)e.textContent=fmt(performance.now()-ex.t0);ex.raf=requestAnimationFrame(exTick);}
+function exDraw(){const pad=$('#ex-pad');$('#ex-intro').hidden=ex.ph!=='idle'||!!ex.res;pad.className='pad'+(ex.ph==='run'?' exec':ex.ph==='end'?' done':' idle');
+  $('#ex-help').disabled=ex.ph!=='run';$('#ex-stop').disabled=ex.ph!=='run';
+  $('#ex-hint').classList.toggle('on',ex.hint);$('#ex-hint').setAttribute('aria-pressed',ex.hint);
+  if(ex.ph==='run'){const [k,i]=ex.seq[ex.pos],nx=ex.seq[ex.pos+1],show=ex.hint||ex.help.includes(ex.pos);
+    $('#ex-top').innerHTML=`<span class="kind">${k==='e'?'ребро':'угол'}</span> Буква ${ex.pos+1} из ${ex.seq.length}`;
+    $('#ex-big').textContent=L(i);
+    $('#ex-sub').innerHTML=(show?`<span class="how">${esc(exHow(k,i))}</span><br>`:'')+`<span id="ex-clock">${fmt(performance.now()-ex.t0)}</span>`+(nx?`, дальше ${esc(L(nx[1]))}`:', последняя');}
+  else if(ex.ph==='end'){$('#ex-top').textContent='Серия закончена';$('#ex-big').textContent=fmt(ex.total);$('#ex-sub').textContent='Ответь ниже, собран ли кубик';}
+  else{$('#ex-top').textContent=`Серия из ${ex.len} букв: ${ex.type==='e'?'рёбра':ex.type==='c'?'углы':'сначала рёбра, потом углы'}`;
+    $('#ex-big').textContent=ex.res?'Ещё серия':'Старт';$('#ex-sub').textContent='Нажми, и появится первая буква. Пробел тоже работает';}
+  exRes();}
+function exRes(){const R=ex.res;if(!R){$('#ex-res').innerHTML='';return;}
+  const n=R.seq.length,avg=R.total/n,ord=R.times.map((t,j)=>[t,j]).sort((a,b)=>b[0]-a[0]),slow=new Set(ord.slice(0,3).map(x=>x[1]));
+  let h=`<div class="res"><h3>${fmt(R.total)} за ${n} ${plural(n,['букву','буквы','букв'])}, в среднем ${fmtS(avg)} на букву</h3>`;
+  if(!R.saved)h+=`<p style="margin-top:6px"><b>Кубик снова собран?</b></p><div class="row" id="ex-ask" style="margin:6px 0 10px"><button class="btn" data-ex="ok" style="flex:1">Да, собран</button><button class="ghost" data-ex="no" style="flex:1">Нет, сбился</button></div>`;
+  else if(R.ok)h+=`<p class="okc" style="margin-top:6px">Записано. Долгие буквы будут выпадать чаще.</p>`;
+  else h+=`<p style="margin-top:6px">Не страшно: собери кубик обычным способом. Чтобы найти ошибку, пройди долгие буквы с подсказками или посмотри их в «Справочнике».</p>`;
+  h+='<div class="exl">'+R.seq.map(([k,i],j)=>`<span class="${R.help.includes(j)?'h':slow.has(j)?'slow':''}"><b>${esc(L(i))}</b> ${fmtS(R.times[j]).replace(' с','')}</span>`).join('')+'</div>';
+  h+=`<p class="mute" style="font-size:14px">Время каждой буквы в секундах по порядку. Коричневые: три самые долгие${R.help.length?', красная рамка: подсмотрел':''}.</p>`;
+  $('#ex-res').innerHTML=h+'</div>';}
+function exTap(){const now=performance.now();if(ex.ph==='end')return;
+  if(ex.ph==='idle'){ex.seq=exBuild();ex.pos=0;ex.t0=ex.tl=now;ex.times=[];ex.help=[];ex.res=null;ex.ph='run';exDraw();cancelAnimationFrame(ex.raf);exTick();return;}
+  ex.times.push(now-ex.tl);ex.tl=now;ex.pos++;
+  if(ex.pos>=ex.seq.length){ex.ph='end';cancelAnimationFrame(ex.raf);ex.total=now-ex.t0;ex.res={seq:ex.seq,times:ex.times,help:ex.help,total:ex.total,saved:false,ok:false};}
+  exDraw();if(ex.ph==='end'){const a=$('#ex-ask');if(a)a.scrollIntoView({behavior:'smooth',block:'center'});}}
+function exSave(ok){const R=ex.res;if(!R||R.saved)return;R.saved=true;R.ok=ok;if(!S.ex)S.ex={n:0,ok:0,lt:0,ms:0};S.ex.n++;if(ok)S.ex.ok++;
+  R.seq.forEach(([k,i],j)=>{const t=Math.min(R.times[j],60000),h=R.help.includes(j),good=ok&&!h;
+    if(ok||h){const key='x'+k+i,r=(S.ls[key]||[0,0,0]).slice();r[0]++;if(good)r[2]+=Math.round(t);else r[1]++;S.ls[key]=r;}
+    if(good){S.ex.lt++;S.ex.ms+=Math.round(t);}dlog('ex',good,t);});
+  touch();ex.ph='idle';exDraw();}
+function alSect(v){segSet('#al-sect',v);$('#al-ex').hidden=v!=='ex';$('#al-ref').hidden=v==='ex';if(v==='ex')exDraw();}
+$('#al-sect').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)alSect(b.dataset.v);});
+segSet('#ex-type',ex.type);segSet('#ex-len',ex.len);
+seg('#ex-type',ex,'type',()=>{exKeep();if(ex.ph==='idle')exDraw();});seg('#ex-len',ex,'len',()=>{exKeep();if(ex.ph==='idle')exDraw();});
+$('#ex-pad').addEventListener('click',exTap);
+$('#ex-hint').addEventListener('click',()=>{ex.hint=!ex.hint;exKeep();exDraw();});
+$('#ex-help').addEventListener('click',()=>{if(ex.ph==='run'&&!ex.help.includes(ex.pos)){ex.help.push(ex.pos);exDraw();}});
+$('#ex-stop').addEventListener('click',()=>{if(ex.ph!=='run')return;cancelAnimationFrame(ex.raf);ex.ph='idle';ex.res=null;exDraw();$('#ex-res').innerHTML='<p class="mute" style="margin-top:10px">Серия прервана и не записана. Кубик, скорее всего, разобран: собери его обычным способом.</p>';});
+$('#ex-res').addEventListener('click',e=>{const b=e.target.closest('[data-ex]');if(b)exSave(b.dataset.ex==='ok');});
+
 /* tabs and keys */
 let cur='scheme';
 function setTab(t){if(t!=='solve'&&typeof scanClose==='function'&&!$('#scan').hidden)scanClose();if(!['scheme','trace','solve','alg','prog'].includes(t))t='scheme';cur=t;
-  $$('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+t));$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+  document.body.classList.toggle('on-prog',t==='prog');$$('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+t));$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
   if(t==='trace'&&!tr.st)trNew();if(t==='solve'&&!so.st)soNew();if(t==='prog')progDraw();if(t==='alg'&&!pl.built){alGrid();showAlg(ALGS[0],false);fsNew();}
   try{localStorage.setItem('bld-tab',t);}catch(e){}window.scrollTo(0,0);}
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)setTab(b.dataset.t);});
@@ -1032,6 +1125,7 @@ function refresh(){if(pl.built)alGrid();if(sc.sect==='img')imDraw();scDraw();trD
 document.addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea'))return;
   if(cur==='solve'&&e.code==='Space'){e.preventDefault();if(so.ph!=='done')soTap();return;}
   if(cur==='solve'&&so.mode==='rec'&&so.ph==='memo'){const ix=e.key.length===1?letters().findIndex(ch=>ch.toUpperCase()===e.key.toUpperCase()):-1;if(e.key==='Backspace'){e.preventDefault();soBack();}else if(ix>=0)soType(ix);return;}
+  if(cur==='alg'&&!$('#al-ex').hidden){if(e.code==='Space'){e.preventDefault();exTap();}return;}
   if(cur==='alg'){if(e.code==='Space'){e.preventDefault();$('#al-play').click();}else if(e.key==='ArrowRight')plStep(1);else if(e.key==='ArrowLeft')plStep(-1);return;}
   const idx=e.key.length===1?letters().findIndex(ch=>ch.toUpperCase()===e.key.toUpperCase()):-1;
   if(cur==='scheme'&&(sc.dir==='f'||sc.dir==='k')&&idx>=0)scAnswer(idx===sc.q.i,idx);

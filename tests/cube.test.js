@@ -36,5 +36,12 @@ for(let n=0;n<N;n++){let st=applyAlg(solvedState(),genScramble());const e=trace(
   let alg='';for(const t of e)alg+=' '+SETUP.e[t]+' '+ALG.T+' '+(SETUP.e[t]?invAlg(SETUP.e[t]):'');if(e.length%2){alg+=' '+ALG.Ra;par++;}
   for(const t of c)alg+=' '+SETUP.c[t]+' '+ALG.Y+' '+(SETUP.c[t]?invAlg(SETUP.c[t]):'');
   ok(solved(applyAlg(st,alg)),'full OP solve '+n);}
+// 5. серии исполнения: вторая половина повторяет первую наоборот, кубик в конце собран
+const doL=(k,i)=>{const su=SETUP[k][i];return ' '+su+' '+(k==='e'?ALG.T:ALG.Y)+' '+(su?invAlg(su):'');};
+const half=(k,n)=>{const s=SET[k],o=[];while(o.length<n){const i=Math.floor(Math.random()*24);if(s.piece[i]===s.bufPiece||SETUP[k][i]==null||o.includes(i)||(o.length&&s.piece[i]===s.piece[o[o.length-1]]))continue;o.push(i);}return o.map(i=>[k,i]);};
+const mir=h=>h.concat(h.slice().reverse());
+for(let n=0;n<300;n++){for(const t of ['e','c','all'])for(const len of [6,10,16]){const h=len/2,a=Math.ceil(h/2);
+  const seq=t==='all'?mir(half('e',a)).concat(mir(half('c',h-a))):mir(half(t,h));
+  ok(solved(applyAlg(solvedState(),seq.map(([k,i])=>doL(k,i)).join(''))),`execution series ${t} ${len} returns to solved`);}}
 console.log(`${checks} проверок, ошибок: ${fails} (полных сборок ${N}, с паритетом ${par})`);
 process.exit(fails?1:0);

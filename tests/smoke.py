@@ -61,6 +61,17 @@ async def main():
             await pg.click('#so-diagbtn');await scan(pg,faces(st));await pg.click('#scan-use');await pg.wait_for_timeout(200)
             txt=await pg.inner_text("#so-diag");check(expect in txt,f"mistake finder: {kind} -> \"{expect}\"");print(txt[:400])
             await pg.click('#so-cancel')
+        # execution drill: a series, answer, stats on today
+        await pg.click('#tabs [data-t="alg"]');await pg.click('#al-sect [data-v="ex"]');await pg.click('#ex-len [data-v="6"]')
+        for i in range(7):
+            await pg.click('#ex-pad');await pg.wait_for_timeout(40)
+        await pg.click('[data-ex="ok"]')
+        check(await pg.evaluate("JSON.parse(localStorage.getItem('bld-trainer-v1')).ex.n")==1,'execution series saved')
+        await pg.click('#tabs [data-t="prog"]');await pg.wait_for_timeout(150)
+        check(not await pg.evaluate("document.getElementById('pg-exw').hidden"),'execution stats shown')
+        await pg.click('#tabs [data-t="trace"]');await pg.wait_for_timeout(150)
+        bx=await pg.evaluate("(()=>{const r=document.getElementById('tr-check').getBoundingClientRect();return r.bottom})()")
+        check(bx<=844-58+1,'trace check button visible above tab bar')
         check(not errs,'no JS errors '+str(errs))
         await b.close()
 asyncio.run(main())
