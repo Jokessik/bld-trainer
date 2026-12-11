@@ -595,12 +595,13 @@ $('#pt-list').addEventListener('click',e=>{const b=e.target.closest('[data-pws]'
 
 /* tracing */
 let tv0='net';try{tv0=localStorage.getItem('bld-tr-view')||'net';}catch(e){}
-const tr={view:tv0,mode:'both',st:null,scr:'',inp:{e:[],c:[]},act:'e',t0:0,res:null,tries:0,mark:{e:-1,c:-1}};
+const tr={view:tv0,mode:'both',st:null,scr:'',inp:{e:[],c:[]},act:'e',t0:0,res:null,tries:0,mark:{e:-1,c:-1},miss:{e:-1,c:-1}};
 const pairsMark=(a,m)=>a.map((t,j)=>(j&&j%2===0?' ':'')+(j===m?`<span class="errl">${esc(L(t))}</span>`:esc(L(t)))).join('');
-function trNew(){tr.src='gen';tr.scr=genScramble();tr.st=applyAlg(solvedState(),tr.scr);tr.inp={e:[],c:[]};tr.act=tr.mode==='c'?'c':'e';tr.t0=performance.now();tr.res=null;tr.tries=0;tr.mark={e:-1,c:-1};tr.ins={e:{s:0,f:0},c:{s:0,f:0}};trDraw();}
+function trNew(){tr.src='gen';tr.scr=genScramble();tr.st=applyAlg(solvedState(),tr.scr);tr.inp={e:[],c:[]};tr.act=tr.mode==='c'?'c':'e';tr.t0=performance.now();tr.res=null;tr.tries=0;tr.mark={e:-1,c:-1};tr.miss={e:-1,c:-1};tr.ins={e:{s:0,f:0},c:{s:0,f:0}};trDraw();}
 function trDraw(){if(!tr.st)return;$('#tr-scr').textContent=tr.src==='scan'?'Отсканированный кубик':tr.scr;const v3=tr.view==='3d';$('#tr-net').hidden=v3;$('#tr-3dbox').hidden=!v3;if(v3){if(!ct)ct=Cube3D($('#tr-3d'),null);ct.paint({st:tr.st,hl:-1});}else $('#tr-net').innerHTML=net({st:tr.st,hl:-1});
   for(const k of 'ec'){const el=$('#tr-'+k);el.hidden=tr.mode!=='both'&&tr.mode!==k;el.classList.toggle('on',tr.act===k&&!tr.res);
-    const b=el.querySelector('b'),m=tr.mark[k];if(m>=0&&m<tr.inp[k].length)b.innerHTML=pairsMark(tr.inp[k],m);else b.textContent=pairs(tr.inp[k])||'пусто';b.className=tr.inp[k].length?'':'mute';}
+    const b=el.querySelector('b'),m=tr.mark[k],u=tr.inp[k],ms=tr.miss[k]>=0&&tr.miss[k]===u.length;
+    if(m>=0&&m<u.length)b.innerHTML=pairsMark(u,m);else if(ms)b.innerHTML=pairsMark(u,-1)+(u.length&&u.length%2===0?' ':'')+'<span class="errl" aria-label="Здесь не хватает буквы">?</span>';else b.textContent=pairs(u)||'пусто';b.className=u.length||ms?'':'mute';}
   const ks=tr.mode==='both'?['e','c']:[tr.mode];
   $('#tr-insp-body').innerHTML=ks.map(k=>{const v=tr.ins[k],mx=k==='e'?11:7,st=(f,lbl)=>`<div class="stp"><span>${lbl}</span><div><button data-ik="${k}" data-if="${f}" data-d="-1" aria-label="Меньше">−</button><b>${v[f]}</b><button data-ik="${k}" data-if="${f}" data-d="1" aria-label="Больше">+</button></div></div>`;
     return `<div class="ir"><h4>${k==='e'?'Рёбра':'Углы'}</h4>${st('s','Собрано')}${st('f',k==='e'?'Перевёрнуто':'Повёрнуто')}<p class="left">Значит, не на месте: <b style="color:var(--ink)">${mx-v.s-v.f}</b> из ${mx} (без буфера). Столько ${k==='e'?'рёбер':'углов'} должно попасть в цепочки.</p></div>`;}).join('');
@@ -627,7 +628,7 @@ function trBack(){if(!tr.st)return;tr.res=null;tr.inp[tr.act].pop();if(tr.inp[tr
 function trCheck(){if(tr.res||!tr.st)return;const dt=performance.now()-tr.t0,ks=tr.mode==='both'?['e','c']:[tr.mode],R={ms:dt,par:trace(tr.st,'e').length%2===1};
   tr.tries++;const first=tr.tries===1;
   if($('#tr-insp').open){R.ins={};let all=true;for(const k of ks){const c=census(tr.st,k),v=tr.ins[k];R.ins[k]={s:v.s,f:v.f,cs:c.s,cf:c.f};if(v.s!==c.s.length||v.f!==c.f.length)all=false;}if(first){S.tr.ia++;if(all)S.tr.io++;}}
-  for(const k of ks){const ref=trace(tr.st,k),ok=verify(tr.st,k,tr.inp[k]),fb=ok?null:firstBad(tr.st,k,tr.inp[k]);tr.mark[k]=fb?fb.j:-1;R[k]={ok,ref,fb,same:ok&&ref.join()===tr.inp[k].join()};if(first){S.tr[k+'a']++;if(ok)S.tr[k+'o']++;}}
+  for(const k of ks){const ref=trace(tr.st,k),ok=verify(tr.st,k,tr.inp[k]),fb=ok?null:firstBad(tr.st,k,tr.inp[k]);tr.mark[k]=fb?fb.j:-1;tr.miss[k]=fb&&fb.j<0&&fb.left>0?tr.inp[k].length:-1;R[k]={ok,ref,fb,same:ok&&ref.join()===tr.inp[k].join()};if(first){S.tr[k+'a']++;if(ok)S.tr[k+'o']++;}}
   if(first){dlog('tr',ks.every(k=>R[k].ok),dt);S.tr.n++;S.tr.ms+=Math.round(dt);S.tr.h.unshift({d:Date.now(),ms:Math.round(dt),e:R.e?R.e.ok:null,c:R.c?R.c.ok:null});S.tr.h=S.tr.h.slice(0,30);touch();}
   tr.res=R;trDraw();progDraw();}
 function census(st,k){const s=SET[k],seen=new Set([s.bufPiece]),out={s:[],f:[]};
@@ -806,7 +807,7 @@ $('#scan-size').addEventListener('input',e=>{const s=+e.target.value,g=sc2.g;g.s
 $('#scan-net').addEventListener('click',e=>{const r=e.target.closest('[data-loc]');if(!r)return;const i=+r.dataset.loc;if(i%9===4)return;sc2.sel=sc2.sel===i?-1:i;scanReview();});
 $('#scan-pal').addEventListener('click',e=>{const b=e.target.closest('[data-pc]');if(!b||sc2.sel<0)return;sc2.fc[sc2.sel]=+b.dataset.pc;sc2.sel=-1;scanReview();});
 $('#scan-again').addEventListener('click',()=>{const t=sc2.target;scanClose();scanOpen(t);});
-function loadScanned(st){tr.st=st;tr.scr='';tr.src='scan';tr.inp={e:[],c:[]};tr.act=tr.mode==='c'?'c':'e';tr.t0=performance.now();tr.res=null;tr.tries=0;tr.mark={e:-1,c:-1};tr.ins={e:{s:0,f:0},c:{s:0,f:0}};
+function loadScanned(st){tr.st=st;tr.scr='';tr.src='scan';tr.inp={e:[],c:[]};tr.act=tr.mode==='c'?'c':'e';tr.t0=performance.now();tr.res=null;tr.tries=0;tr.mark={e:-1,c:-1};tr.miss={e:-1,c:-1};tr.ins={e:{s:0,f:0},c:{s:0,f:0}};
   cancelAnimationFrame(so.raf);so.st=st;so.scr='';so.src='scan';so.ph='idle';so.dnf=false;so.rs=new Set();so.inp={e:[],c:[]};so.act='e';so.chk=0;so.chkRes=null;so.diag='';$('#so-memo').open=false;
   if(so.cv==='hide'){so.cv='3d';segSet('#so-cv','3d');}}
 $('#scan-use').addEventListener('click',()=>{if(!sc2.res||!sc2.res.ok)return;const t=sc2.target,st=sc2.res.st;scanClose();
