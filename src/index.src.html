@@ -276,6 +276,8 @@ h2{font-size:21px;margin:28px 0 10px;letter-spacing:-.01em}
 .pcube{width:0;height:0;position:relative;transform-style:preserve-3d;-webkit-transform-style:preserve-3d}
 .pst,.ppl{position:absolute;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#07080a}
 .pst{left:calc(var(--cell) * -.5);top:calc(var(--cell) * -.5);width:var(--cell);height:var(--cell);padding:calc(var(--cell) * .06)}
+.pcube{will-change:transform}
+.pst.touch i{filter:brightness(1.25);box-shadow:inset 0 0 0 3px rgba(255,255,255,.7)}
 .pst i{display:grid;place-items:center;width:100%;height:100%;border-radius:14%;font:600 calc(var(--cell) * .42) Rubik,sans-serif;font-style:normal;color:#fff;text-shadow:0 0 3px #000,0 0 5px #000}
 .pst i.fd{color:rgba(255,255,255,.4)}
 .pst.pring{background:#fff;padding:calc(var(--cell) * .1)}
@@ -318,19 +320,21 @@ h2{font-size:21px;margin:28px 0 10px;letter-spacing:-.01em}
   <div id="al-ex" hidden>
     <p class="mute" id="ex-intro" style="margin:0 2px 10px;font-size:15px">Возьми <b style="color:var(--ink)">собранный</b> кубик: белый сверху, зелёный к себе. Для каждой буквы сделай сетап, формулу и сетап обратно, потом нажми на карточку. Вторая половина серии повторяет буквы в обратном порядке, поэтому в конце кубик снова собран. Это и есть проверка.</p>
     <p class="mute" id="ex-intro2" hidden style="margin:0 2px 10px;font-size:15px">Кубика нет под рукой? Делай только сетап: проведи пальцем по наклейке, и слой повернётся в эту сторону. Широкий ход (l, d) делается двумя пальцами рядом или кнопкой «2 слоя» перед свайпом. Чтобы повернуть весь кубик для обзора, тяни за пустое место рядом с ним. Потом жми «Готово». Приложение проверит, что сетап привёл наклейку на место обмена и не задел буфер, а формулу и сетап обратно сделает само.</p>
+    <div id="ex-set">
     <div class="ctrls trc">
       <div class="seg" id="ex-type"><button data-v="e">Рёбра</button><button data-v="c">Углы</button><button data-v="all">Всё</button></div>
       <div class="seg" id="ex-len"><button data-v="6">6</button><button data-v="10">10</button><button data-v="16">16</button></div>
     </div>
     <div class="seg" id="ex-cube" style="margin-bottom:10px"><button data-v="real">Настоящий кубик</button><button data-v="virt">Кубик на экране</button></div>
+    </div>
     <button class="pad" id="ex-pad"><span id="ex-top"></span><b id="ex-big"></b><span id="ex-sub"></span></button>
     <div id="ex-virt" hidden>
       <div class="fsq"><b class="big" id="ev-letter"></b><p id="ev-info"></p></div>
-      <div class="netbox" style="margin-top:8px"><div class="pscene" id="ev-3d"></div><div class="row" style="margin-top:0"><span class="mute" style="font-size:14px">Свайп по наклейке крутит слой, двумя пальцами два слоя, по пустому месту весь кубик</span><span><button class="ghost" id="ev-wide" aria-pressed="false">2 слоя</button> <button class="ghost" id="ev-view">Вид спереди</button></span></div></div>
+      <div class="netbox" style="margin-top:8px"><div class="pscene" id="ev-3d"></div><div class="row" style="margin-top:0"><span class="mute" style="font-size:13px;line-height:1.35">Свайп по наклейке: слой<br>Двумя пальцами: два слоя<br>По пустому месту: весь кубик</span><span><button class="ghost" id="ev-wide" aria-pressed="false">2 слоя</button> <button class="ghost" id="ev-view">Вид спереди</button></span></div></div>
       <div class="fsseq" id="ev-seq"></div>
-      <div class="mkb" id="ev-kb"></div>
-      <div class="trow"><button class="ghost" id="ev-del">Стереть</button><button class="ghost" id="ev-clr">Сбросить</button><button class="btn" id="ev-ok">Готово</button></div>
+      <div class="trow" style="margin-top:6px"><button class="ghost" id="ev-del">Стереть</button><button class="ghost" id="ev-clr">Сбросить</button><button class="btn" id="ev-ok">Готово</button></div>
       <div id="ev-msg"></div>
+      <details id="ev-kbd"><summary>Кнопки ходов</summary><div class="mkb" id="ev-kb"></div></details>
     </div>
     <div class="trow" id="ex-ctl"><button class="ghost" id="ex-hint" aria-pressed="false">Подсказки</button><button class="ghost" id="ex-help">Не помню</button><button class="ghost" id="ex-stop">Прервать</button></div>
     <div id="ex-res"></div>
@@ -524,16 +528,19 @@ let d0='k';try{const d=localStorage.getItem('bld-dir');if('kfrp'.includes(d)&&d)
 let pc0=false;try{pc0=localStorage.getItem('bld-pcube')==='1';}catch(e){}
 const sc={view:v0,type:'c',dir:d0,pcube:pc0,q:null,ok:0,n:0,ms:0,lock:false,cheat:false,res:null,pick:[]};
 /* swipe on a sticker: the layer that moves this sticker in the swipe direction */
-function swipeMove(els,loc,dx,dy){const ctr=el=>{const r=el.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2];};
-  const P=LOC[loc].p,n=LOC[loc].n,a=ctr(els[loc]);let best=null;
+function swipeMove(els,loc,dx,dy,force=true){const ctr=el=>{const r=el.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2];};
+  const P=LOC[loc].p,n=LOC[loc].n,a=ctr(els[loc]);let best=null,sec=null;
   for(const ax of [[1,0,0],[0,1,0],[0,0,1]]){if(dot(ax,n)!==0)continue;for(const sg of [1,-1]){const d=ax.map(v=>v*sg);let q=P.map((v,j)=>v+d[j]),neg=1;
     if(q.some(v=>Math.abs(v)>1)){q=P.map((v,j)=>v-d[j]);neg=-1;}const b=ctr(els[KEY[q.concat(n).join()]]),sx=(b[0]-a[0])*neg,sy=(b[1]-a[1])*neg,sc=(sx*dx+sy*dy)/(Math.hypot(sx,sy)||1);
-    if(!best||sc>best.sc)best={sc,d};}}
-  if(!best||best.sc<=0)return null;const axis=cross(n,best.d);
-  for(const m of ['R','L','U','D','F','B','M','E','S']){const [nm,pr]=MDEF[m];if(!pr(P)||Math.abs(dot(nm,axis))!==1)continue;const p2=rotCW(P,nm);return dot(p2.map((v,j)=>v-P[j]),best.d)>0?m:m+"'";}
+    if(!best||sc>best.sc){sec=best;best={sc,d};}else if(!sec||sc>sec.sc)sec={sc,d};}}
+  if(!best||best.sc<=0)return null;
+  /* a diagonal swipe between two directions waits for more movement before choosing */
+  if(!force&&sec&&best.sc-sec.sc<.3*Math.hypot(dx,dy))return undefined;
+  const axis=cross(n,best.d);
+  for(const m of ['R','L','U','D','F','B','M','E','S']){const [nm,pr]=MDEF[m];if(!pr(P)||Math.abs(dot(nm,axis))!==1)continue;const v=cross(nm,P.map((x,j)=>x+.5*n[j]));return dot(v,best.d)<0?m:m+"'";}
   return null;}
 /* animated cube you can turn with your fingers */
-function AnimCube(box,onTurn){const A={st:solvedState(),hl:-1,rx:-30,ry:-40,cell:Math.round(Math.min(window.innerWidth*.13,58)),q:[],busy:false,gen:0};
+function AnimCube(box,onTurn){const A={st:solvedState(),hl:-1,rx:-30,ry:-40,cell:Math.round(Math.min(window.innerWidth*.15,64)),q:[],busy:false,gen:0};
   let h='<div class="pcube">';for(const f of FACES)h+='<div class="ppl"></div>';for(let i=0;i<54;i++)h+=`<div class="pst" data-loc="${i}"><i></i></div>`;
   box.innerHTML=h+'</div>';box.style.setProperty('--cell',A.cell+'px');const cube=box.firstChild,els=[...box.querySelectorAll('.pst')];
   box.querySelectorAll('.ppl').forEach((el,j)=>el.style.transform=`${FR[FACES[j]]}translateZ(${(1.05*A.cell).toFixed(1)}px)`);
@@ -549,18 +556,19 @@ function AnimCube(box,onTurn){const A={st:solvedState(),hl:-1,rx:-30,ry:-40,cell
   A.turn=async m=>{A.q.push(m);if(A.busy)return;A.busy=true;const g=A.gen;while(A.q.length&&g===A.gen)await anim(A.q.shift());if(g===A.gen)A.busy=false;};
   A.set=(st,hl)=>{A.gen++;A.q=[];A.busy=false;A.st=st.slice();A.hl=hl;paint();};
   A.reset=()=>{A.rx=-30;A.ry=-40;rot(true);};
+  A.view=(x,y)=>{A.rx=x;A.ry=y;rot(false);};
   let dr=null;A.wide=false;
   /* two fingers (or the two-layer button): the outer layer plus the middle slice next to it */
   const widen=(ms)=>{const o=ms.find(m=>m&&'RLUDFB'.includes(m[0]));return o?o[0].toLowerCase()+o.slice(1):ms[0];};
   box.addEventListener('pointerdown',e=>{const st=e.target.closest&&e.target.closest('.pst'),loc=st?+st.dataset.loc:-1;try{box.setPointerCapture(e.pointerId);}catch(_){}
     if(dr&&dr.id!==e.pointerId){if(dr.turn>=0)dr.two=loc;return;}
-    dr={id:e.pointerId,x:e.clientX,y:e.clientY,rx:A.rx,ry:A.ry,turn:loc,two:null};});
+    dr={id:e.pointerId,x:e.clientX,y:e.clientY,rx:A.rx,ry:A.ry,turn:loc,two:null};if(loc>=0)els[loc].classList.add('touch');});
   box.addEventListener('pointermove',e=>{if(!dr||e.pointerId!==dr.id)return;const dx=e.clientX-dr.x,dy=e.clientY-dr.y;
-    if(dr.turn>=0){if(Math.hypot(dx,dy)<14)return;let m=swipeMove(els,dr.turn,dx,dy);
+    if(dr.turn>=0){const ds=Math.hypot(dx,dy);if(ds<14)return;let m=swipeMove(els,dr.turn,dx,dy,ds>=34);if(m===undefined)return;
       if(m&&(dr.two!==null||A.wide)){const m2=dr.two!==null&&dr.two>=0?swipeMove(els,dr.two,dx,dy):null;m=widen([m,m2]);A.wide=false;}
-      dr=null;if(m){A.turn(m);if(onTurn)onTurn(m);}return;}
+      els[dr.turn].classList.remove('touch');dr=null;if(m){A.turn(m);if(onTurn)onTurn(m);}return;}
     A.ry=dr.ry+dx*.5;A.rx=dr.rx-dy*.5;rot(false);});
-  const up=e=>{if(dr&&e.pointerId===dr.id)dr=null;};box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up);
+  const up=e=>{if(dr&&e.pointerId===dr.id){if(dr.turn>=0)els[dr.turn].classList.remove('touch');dr=null;}};box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up);
   paint();return A;}
 function Cube3D(box,onTap,onTurn){const c={rx:-34,ry:-45},T={F:'',B:'rotateY(180deg) ',R:'rotateY(90deg) ',L:'rotateY(-90deg) ',U:'rotateX(90deg) ',D:'rotateX(-90deg) '};let h='<div class="cube">';
   for(let fi=0;fi<6;fi++){h+=`<div class="face" style="transform:${T[FACES[fi]]}translateZ(var(--h))">`;for(let j=0;j<9;j++)h+=`<div class="st" data-loc="${fi*9+j}"></div>`;h+='</div>';}
@@ -1168,6 +1176,7 @@ function exBuild(){const n=+ex.len/2;if(ex.type!=='all')return mirror(exHalf(ex.
 const exHow=(k,i)=>{const su=SETUP[k][i],nm=k==='e'?'T-perm':'Y-perm';return su?`${su} · ${nm} · ${invAlg(su)}`:`${nm}, без сетапа`;};
 function exTick(){if(ex.ph!=='run')return;const e=$('#ex-clock');if(e)e.textContent=fmt(performance.now()-ex.t0);ex.raf=requestAnimationFrame(exTick);}
 let evc=null;
+window.__bld={get ex(){return ex;},get evc(){return evc;},applyAlg,solvedState,LOC,COL};
 const exSetupOk=(k,i,mv)=>{const s=SET[k],sw=s.L[k==='e'?3:15],st=applyAlg(solvedState(),mv.join(' '));return st[sw]===s.L[i]&&locsAt(LOC[s.L[s.buf]].p).every(x=>st[x]===x)&&SIDE[k].every(p=>locsAt(p).every(x=>st[x]===x));};
 function evDraw(sync=true){const V=ex.cube==='virt'&&ex.ph==='run';$('#ex-virt').hidden=!V;$('#ex-pad').hidden=V;if(!V)return;
   const [k,i]=ex.seq[ex.pos],nx=ex.seq[ex.pos+1],show=ex.hint||ex.help.includes(ex.pos);
@@ -1178,7 +1187,7 @@ function evDraw(sync=true){const V=ex.cube==='virt'&&ex.ph==='run';$('#ex-virt')
   const wb=$('#ev-wide');wb.classList.toggle('on',!!(evc&&evc.wide));wb.setAttribute('aria-pressed',!!(evc&&evc.wide));
   $('#ev-msg').innerHTML=ex.msg;}
 function evPush(m){const q=t=>t[1]==='2'?2:t[1]==="'"?3:1,last=ex.mv[ex.mv.length-1];
-  if(last&&last[0]===m[0]){const k=(q(last)+q(m))%4;ex.mv.pop();if(k)ex.mv.push(m[0]+['','','2',"'"][k]);}else if(ex.mv.length<12)ex.mv.push(m);}
+  if(last&&last[0]===m[0]){const k=(q(last)+q(m))%4;ex.mv.pop();if(k)ex.mv.push(m[0]+['','','2',"'"][k]);}else ex.mv.push(m);}
 function evTurn(m){if(ex.ph!=='run'||ex.cube!=='virt')return;evPush(m);evDraw(false);}
 function evOk(){if(ex.ph!=='run'||ex.cube!=='virt')return;const now=performance.now(),[k,i]=ex.seq[ex.pos],ok=exSetupOk(k,i,ex.mv),su=ok?ex.mv.join(' '):SETUP[k][i];
   ex.times.push(now-ex.tl);ex.tl=now;if(!ok){ex.bad.push(ex.pos);if(!ex.help.includes(ex.pos))ex.help.push(ex.pos);}
@@ -1192,8 +1201,8 @@ $('#ev-kb').addEventListener('click',e=>{const b=e.target.closest('button');if(!
   evDraw();});
 $('#ev-view').addEventListener('click',()=>{if(evc)evc.reset();});
 $('#ev-wide').addEventListener('click',()=>{if(!evc)return;evc.wide=!evc.wide;evDraw(false);});
-$('#ev-del').addEventListener('click',()=>{ex.mv.pop();evDraw();});$('#ev-clr').addEventListener('click',()=>{ex.mv=[];evDraw();});$('#ev-ok').addEventListener('click',evOk);
-function exDraw(){const pad=$('#ex-pad');$('#ex-intro').hidden=ex.ph!=='idle'||!!ex.res||ex.cube==='virt';$('#ex-intro2').hidden=ex.ph!=='idle'||!!ex.res||ex.cube!=='virt';evDraw();pad.className='pad'+(ex.ph==='run'?' exec':ex.ph==='end'?' done':' idle');
+$('#ev-del').addEventListener('click',()=>{const m=ex.mv.pop();if(!m)return;if(evc){evc.turn(invAlg(m));evDraw(false);}else evDraw();});$('#ev-clr').addEventListener('click',()=>{ex.mv=[];evDraw();});$('#ev-ok').addEventListener('click',evOk);
+function exDraw(){const pad=$('#ex-pad');$('#ex-set').hidden=ex.ph==='run';$('#ex-intro').hidden=ex.ph!=='idle'||!!ex.res||ex.cube==='virt';$('#ex-intro2').hidden=ex.ph!=='idle'||!!ex.res||ex.cube!=='virt';evDraw();pad.className='pad'+(ex.ph==='run'?' exec':ex.ph==='end'?' done':' idle');
   $('#ex-help').disabled=ex.ph!=='run';$('#ex-stop').disabled=ex.ph!=='run';
   $('#ex-hint').classList.toggle('on',ex.hint);$('#ex-hint').setAttribute('aria-pressed',ex.hint);
   if(ex.ph==='run'){const [k,i]=ex.seq[ex.pos],nx=ex.seq[ex.pos+1],show=ex.hint||ex.help.includes(ex.pos);
