@@ -201,7 +201,7 @@ svg.tap rect[data-loc]{cursor:pointer}
 #ex-pad{min-height:300px}#ex-pad b{font-size:clamp(80px,26vw,130px);color:var(--acc)}#ex-pad.idle b{color:var(--ink);font-size:clamp(44px,13vw,64px)}
 #ex-pad .how{font:500 19px/1.4 Rubik,sans-serif;color:var(--ink);word-spacing:.12em}
 #ex-ctl{grid-template-columns:repeat(3,minmax(0,1fr))}
-#ev-wide.on,#ex-hint.on{border-color:var(--acc);color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+#set-tilt.on,#ev-wide.on,#ex-hint.on{border-color:var(--acc);color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
 #ex-ctl button:disabled{opacity:.4}
 .exl{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
 .exl span{padding:4px 9px;border-radius:8px;background:var(--bg);font-size:15px;font-variant-numeric:tabular-nums}
@@ -456,9 +456,11 @@ textarea{width:100%;height:120px;background:var(--pan);color:var(--ink);border:1
     <label class="lbl" for="set-sch" style="display:block">Буквенная схема: 24 буквы по порядку Speffz (грани U, L, F, R, B, D; на каждой по часовой стрелке от левого верхнего угла и от верхнего ребра)</label>
     <input id="set-sch" autocomplete="off" autocapitalize="characters" spellcheck="false">
     <div class="row"><span class="mute" id="set-msg"></span><span><button class="ghost" id="set-reset">По умолчанию</button> <button class="btn" id="set-save">Сохранить</button></span></div>
+    <div class="row"><span class="mute" style="flex:1 1 12em">Наклон телефона поворачивает все 3D-кубики. «Вид спереди» запоминает текущее положение телефона как прямое.</span><button class="ghost" id="set-tilt" aria-pressed="false">Наклон: выкл</button></div>
+    <p class="mute" id="set-tiltmsg" style="font-size:14px;margin:6px 0 0" hidden></p>
     <div class="row"><span class="mute">Все данные (схема, статистика, попытки)</span><button class="ghost" id="set-copy">Скопировать JSON</button></div>
     <textarea id="set-out" hidden readonly></textarea>
-    <p class="mute" style="font-size:13px;margin-top:14px">Версия приложения: 2026-12-11 12:58 UTC</p>
+    <p class="mute" style="font-size:13px;margin-top:14px">Версия приложения: 2026-12-11 13:03 UTC</p>
     <div class="row"><span class="mute">Перенести данные с другого устройства или версии</span><button class="ghost" id="set-imp">Вставить JSON</button></div>
     <div id="set-impbox" hidden>
       <textarea id="set-in" placeholder="Вставь сюда скопированный JSON" style="margin-top:8px"></textarea>
@@ -590,6 +592,29 @@ function net(o){let h='<svg viewBox="-12 -12 1224 924" class="net'+(o.tap?' tap'
 const keys=m=>letters().map((ch,i)=>`<button data-k="${i}" class="${m[i]||''}" aria-label="Буква ${esc(ch)}">${esc(ch)}</button>`).join('');
 function seg(id,obj,key,cb){$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;obj[key]=b.dataset.v;$$(id+' button').forEach(x=>x.classList.toggle('on',x===b));cb();});}
 
+/* tilt: the phone's orientation sensor turns every 3D cube a little, like looking through a window */
+const Tilt={on:false,x:0,y:0,tx:0,ty:0,b0:null,g0:null,subs:new Set(),seen:false,raf:0,
+  zero(){this.b0=null;this.g0=null;},
+  tick(){const k=.22;this.x+=(this.tx-this.x)*k;this.y+=(this.ty-this.y)*k;this.subs.forEach(f=>f());
+    this.raf=Math.abs(this.tx-this.x)+Math.abs(this.ty-this.y)>.05?requestAnimationFrame(()=>this.tick()):0;},
+  onEv(e){if(!this.on||e.beta==null)return;this.seen=true;const a=(screen.orientation&&screen.orientation.angle)||window.orientation||0;
+    let b=e.beta,g=e.gamma;if(a===90){[b,g]=[-g,b];}else if(a===-90||a===270){[b,g]=[g,-b];}
+    if(this.b0===null){this.b0=b;this.g0=g;}const cl=v=>Math.max(-55,Math.min(55,v));
+    this.tx=cl(-(b-this.b0)*1.3);this.ty=cl(-(g-this.g0)*1.3);if(!this.raf)this.raf=requestAnimationFrame(()=>this.tick());},
+  async start(){if(typeof DeviceOrientationEvent==='undefined')return 'none';
+    try{if(typeof DeviceOrientationEvent.requestPermission==='function'){const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted')return 'denied';}}catch(e){return 'blocked';}
+    if(!this.bound){window.addEventListener('deviceorientation',e=>this.onEv(e));this.bound=true;}this.on=true;this.zero();return 'ok';},
+  stop(){this.on=false;this.tx=this.ty=0;if(!this.raf)this.raf=requestAnimationFrame(()=>this.tick());}};
+let tiltPref=false;try{tiltPref=localStorage.getItem('bld-tilt')==='1';}catch(e){}
+if(tiltPref){const go=()=>{document.removeEventListener('click',go,true);Tilt.start().then(r=>{if(r!=='ok')tiltMsg(r);});};document.addEventListener('click',go,true);}
+
+function tiltMsg(r){const m=$('#set-tiltmsg');if(!m)return;m.hidden=!r;m.textContent=r==='denied'?'Доступ к датчику движения не дан. На iPhone разреши его, когда Safari спросит, или в настройках Safari для этого сайта.':r==='blocked'||r==='none'?'Здесь датчик движения недоступен. Он работает в веб-приложении с GitHub на телефоне, но не внутри Claude.':r==='quiet'?'Датчик не отвечает. На компьютере его обычно нет, попробуй на телефоне.':'';}
+function tiltBtn(){const b=$('#set-tilt');if(!b)return;b.textContent=Tilt.on||tiltPref?'Наклон: вкл':'Наклон: выкл';b.setAttribute('aria-pressed',Tilt.on||tiltPref);b.classList.toggle('on',Tilt.on||tiltPref);}
+
+/* iPhone Safari ignores touch-action for scrolling: stop the page from moving while a finger is on a cube */
+function noScroll(el){if(!el||el.dataset.ns)return;el.dataset.ns='1';const stop=e=>{if(e.cancelable)e.preventDefault();};
+  el.addEventListener('touchmove',stop,{passive:false});el.addEventListener('gesturestart',stop);el.addEventListener('gesturechange',stop);}
+
 /* scheme trainer */
 let v0='net';try{v0=localStorage.getItem('bld-view')||'net';}catch(e){}
 let d0='k';try{const d=localStorage.getItem('bld-dir');if('kfrp'.includes(d)&&d)d0=d;}catch(e){}
@@ -608,12 +633,12 @@ function swipeMove(els,loc,dx,dy,force=true){const ctr=el=>{const r=el.getBoundi
   for(const m of ['R','L','U','D','F','B','M','E','S']){const [nm,pr]=MDEF[m];if(!pr(P)||Math.abs(dot(nm,axis))!==1)continue;const v=cross(nm,P.map((x,j)=>x+.5*n[j]));return dot(v,best.d)<0?m:m+"'";}
   return null;}
 /* animated cube you can turn with your fingers */
-function AnimCube(box,onTurn){const A={st:solvedState(),hl:-1,rx:-30,ry:-40,cell:Math.round(Math.min(window.innerWidth*.15,64)),q:[],busy:false,gen:0};
+function AnimCube(box,onTurn){noScroll(box);const A={st:solvedState(),hl:-1,rx:-30,ry:-40,cell:Math.round(Math.min(window.innerWidth*.15,64)),q:[],busy:false,gen:0};
   let h='<div class="pcube">';for(const f of FACES)h+='<div class="ppl"></div>';for(let i=0;i<54;i++)h+=`<div class="pst" data-loc="${i}"><i></i></div>`;
   box.innerHTML=h+'</div>';box.style.setProperty('--cell',A.cell+'px');const cube=box.firstChild,els=[...box.querySelectorAll('.pst')];
   box.querySelectorAll('.ppl').forEach((el,j)=>el.style.transform=`${FR[FACES[j]]}translateZ(${(1.05*A.cell).toFixed(1)}px)`);
   els.forEach((el,i)=>{const l=LOC[i],c=A.cell;el.style.transform=`${FR[l.f]}translate3d(${(l.c-1)*c}px, ${(l.r-1)*c}px, ${1.5*c}px)`;});
-  const rot=an=>{cube.style.transition=an?'transform .5s cubic-bezier(.3,.7,.2,1)':'none';cube.style.transform=`rotateX(${A.rx}deg) rotateY(${A.ry}deg)`;};rot(false);
+  const rot=an=>{cube.style.transition=an?'transform .5s cubic-bezier(.3,.7,.2,1)':'none';cube.style.transform=`rotateX(${A.rx+Tilt.x}deg) rotateY(${A.ry+Tilt.y}deg)`;};rot(false);Tilt.subs.add(()=>rot(false));
   const paint=()=>els.forEach((el,i)=>{el.firstChild.style.background=COL[LOC[A.st[i]].fi];el.classList.toggle('pring',i===A.hl);});
   const anim=m=>new Promise(res=>{const g=A.gen,f=m[0],k=m[1]==="'"?-1:m[1]==='2'?2:1,[n,pr]=MDEF[f],locs=[];for(let i=0;i<54;i++)if(pr(LOC[i].p))locs.push(i);
     const total=90*k,dur=Math.abs(k)===2?340:230,t0=performance.now(),grp=document.createElement('div');grp.className='pgrp';cube.appendChild(grp);for(const i of locs)grp.appendChild(els[i]);
@@ -623,7 +648,7 @@ function AnimCube(box,onTurn){const A={st:solvedState(),hl:-1,rx:-30,ry:-40,cell
       A.st=applyAlg(A.st,m);done();paint();res();};requestAnimationFrame(step);});
   A.turn=async m=>{A.q.push(m);if(A.busy)return;A.busy=true;const g=A.gen;while(A.q.length&&g===A.gen)await anim(A.q.shift());if(g===A.gen)A.busy=false;};
   A.set=(st,hl)=>{A.gen++;A.q=[];A.busy=false;A.st=st.slice();A.hl=hl;paint();};
-  A.reset=()=>{A.rx=-30;A.ry=-40;rot(true);};
+  A.reset=()=>{A.rx=-30;A.ry=-40;Tilt.zero();rot(true);};
   A.view=(x,y)=>{A.rx=x;A.ry=y;rot(false);};
   let dr=null;A.wide=false;
   /* two fingers (or the two-layer button): the outer layer plus the middle slice next to it */
@@ -638,10 +663,10 @@ function AnimCube(box,onTurn){const A={st:solvedState(),hl:-1,rx:-30,ry:-40,cell
     A.ry=dr.ry+dx*.5;A.rx=dr.rx-dy*.5;rot(false);});
   const up=e=>{if(dr&&e.pointerId===dr.id){if(dr.turn>=0)els[dr.turn].classList.remove('touch');dr=null;}};box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up);
   paint();return A;}
-function Cube3D(box,onTap,onTurn){const c={rx:-34,ry:-45},T={F:'',B:'rotateY(180deg) ',R:'rotateY(90deg) ',L:'rotateY(-90deg) ',U:'rotateX(90deg) ',D:'rotateX(-90deg) '};let h='<div class="cube">';
+function Cube3D(box,onTap,onTurn){noScroll(box);const c={rx:-34,ry:-45},T={F:'',B:'rotateY(180deg) ',R:'rotateY(90deg) ',L:'rotateY(-90deg) ',U:'rotateX(90deg) ',D:'rotateX(-90deg) '};let h='<div class="cube">';
   for(let fi=0;fi<6;fi++){h+=`<div class="face" style="transform:${T[FACES[fi]]}translateZ(var(--h))">`;for(let j=0;j<9;j++)h+=`<div class="st" data-loc="${fi*9+j}"></div>`;h+='</div>';}
   box.innerHTML=h+'</div>';const cube=box.querySelector('.cube'),sts=[...box.querySelectorAll('.st')];
-  const set=anim=>{cube.style.transition=anim?'transform .55s cubic-bezier(.3,.7,.2,1)':'none';cube.style.transform=`rotateX(${c.rx}deg) rotateY(${c.ry}deg)`;};set(false);
+  const set=anim=>{cube.style.transition=anim?'transform .55s cubic-bezier(.3,.7,.2,1)':'none';cube.style.transform=`rotateX(${c.rx+Tilt.x}deg) rotateY(${c.ry+Tilt.y}deg)`;};set(false);Tilt.subs.add(()=>set(false));
   let dr=null;
   const turnFor=(loc,dx,dy)=>swipeMove(sts,loc,dx,dy);
   box.addEventListener('pointerdown',e=>{const st=onTurn&&e.target.closest&&e.target.closest('.st');dr={x:e.clientX,y:e.clientY,rx:c.rx,ry:c.ry,m:false,turn:st?+st.dataset.loc:-1};try{box.setPointerCapture(e.pointerId);}catch(_){}});
@@ -655,7 +680,7 @@ function Cube3D(box,onTap,onTurn){const c={rx:-34,ry:-45},T={F:'',B:'rotateY(180
       for(const ry of [-45,45,135,-135])for(const rx of [-34,34])if([...fs].every(f=>f==='U'?rx<0:f==='D'?rx>0:SD[f].includes(ry)))cand.push([rx,ry]);
       const up=cand.filter(v=>v[0]<0),pool=up.length&&Math.random()<.75?up:cand,[rx,ry]=pool[Math.floor(Math.random()*pool.length)]||[-34,-45];
       c.ry=ry+360*Math.round((c.ry-ry)/360);c.rx=rx+360*Math.round((c.rx-rx)/360);set(true);},
-    reset(){c.ry=-45+360*Math.round((c.ry+45)/360);c.rx=-34+360*Math.round((c.rx+34)/360);set(true);},
+    reset(){Tilt.zero();c.ry=-45+360*Math.round((c.ry+45)/360);c.rx=-34+360*Math.round((c.rx+34)/360);set(true);},
     paint(o){sts.forEach(el=>{const i=+el.dataset.loc,l=LOC[i],ctr=l.r===1&&l.c===1,col=COL[LOC[o.st?o.st[i]:i].fi];
       el.style.background=o.dim&&i!==o.hl&&!ctr&&!(o.keep&&o.keep.includes(i))?`color-mix(in srgb,${col} 30%,#16181e)`:col;
       el.classList.toggle('hl',i===o.hl);el.classList.toggle('pulse',i===o.hl&&!o.ringCol);el.style.setProperty('--rc',o.ringCol||'#fff');
@@ -1106,11 +1131,12 @@ let am0='both';try{am0=localStorage.getItem('bld-al-mode')||'both';}catch(e){}
 const pl={why:false,wx:null,cell:74,lab:0,mode:am0,st:solvedState(),seq:[],grp:[],pos:0,busy:false,play:false,speed:1,rx:-30,ry:-40,mark:null,ring:[],dim:true,gen:0,built:false};
 let plEls=[];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-function plRot(){const c=$('#pcube');if(c)c.style.transform=`rotateX(${pl.rx}deg) rotateY(${pl.ry}deg)`;}
+function plRot(){const c=$('#pcube');if(c)c.style.transform=`rotateX(${pl.rx+Tilt.x}deg) rotateY(${pl.ry+Tilt.y}deg)`;}
+Tilt.subs.add(plRot);
 function plSize(){const box=$('#al-3d');pl.cell=pcell();box.style.setProperty('--cell',pl.cell+'px');
   $$('#pcube .ppl').forEach((el,j)=>el.style.transform=`${FR[FACES[j]]}translateZ(${(1.05*pl.cell).toFixed(1)}px)`);plEls.forEach((el,i)=>el.style.transform=pbase(i));}
 window.addEventListener('resize',()=>{if(pl.built&&!pl.busy)plSize();});
-function plBuild(){const box=$('#al-3d');let h='<div class="pcube" id="pcube">';
+function plBuild(){const box=$('#al-3d');noScroll(box);let h='<div class="pcube" id="pcube">';
   for(const f of FACES)h+='<div class="ppl"></div>';
   for(let i=0;i<54;i++)h+=`<div class="pst" data-p="${i}"><i></i></div>`;
   box.innerHTML=h+'</div>';plEls=[...box.querySelectorAll('.pst')];pl.built=true;plSize();plRot();
@@ -1188,7 +1214,7 @@ $('#al-speed').addEventListener('click',e=>{pl.speed=pl.speed===1?2:pl.speed===2
 $('#al-whyb').addEventListener('click',e=>{pl.why=!pl.why;e.currentTarget.setAttribute('aria-pressed',pl.why);e.currentTarget.textContent=pl.why?'Скрыть объяснение':'Почему так';plPaint();});
 $('#al-dim').addEventListener('click',e=>{pl.dim=!pl.dim;e.currentTarget.setAttribute('aria-pressed',pl.dim);e.currentTarget.textContent=pl.dim?'Подсветка: вкл':'Подсветка: выкл';plPaint();});
 $('#al-lab').addEventListener('click',e=>{pl.lab=(pl.lab+1)%3;e.currentTarget.textContent=['Буквы: выкл','Буквы: наклеек','Буквы: мест'][pl.lab];$('#al-labhint').hidden=!pl.lab;$('#al-labhint').textContent=pl.lab===1?'Буквы едут вместе с наклейками: видно, куда алгоритм переносит каждую наклейку.':'Буквы закреплены за местами: видно, какая наклейка сейчас стоит на каком месте.';plPaint();});
-$('#al-view').addEventListener('click',()=>{const c=$('#pcube');if(c)c.style.transition='transform .5s';pl.rx=-30;pl.ry=-40;plRot();setTimeout(()=>{if(c)c.style.transition='';},520);});
+$('#al-view').addEventListener('click',()=>{const c=$('#pcube');if(c)c.style.transition='transform .5s';pl.rx=-30;pl.ry=-40;Tilt.zero();plRot();setTimeout(()=>{if(c)c.style.transition='';},520);});
 
 /* find-the-setup trainer */
 const fs={type:'e',i:-1,mv:[],res:null,tried:false};
@@ -1318,6 +1344,10 @@ function setTab(t){if(t!=='solve'&&typeof scanClose==='function'&&!$('#scan').hi
   document.body.classList.toggle('on-prog',t==='prog');$$('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+t));$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
   if(t==='trace'&&!tr.st)trNew();if(t==='solve'&&!so.st)soNew();if(t==='prog')progDraw();if(t==='alg'&&!pl.built){alGrid();showAlg(ALGS[0],false);fsNew();}
   try{localStorage.setItem('bld-tab',t);}catch(e){}window.scrollTo(0,0);}
+$('#set-tilt').addEventListener('click',async()=>{if(Tilt.on||tiltPref){tiltPref=false;Tilt.stop();try{localStorage.setItem('bld-tilt','0');}catch(e){}tiltMsg('');tiltBtn();return;}
+  const r=await Tilt.start();if(r!=='ok'){tiltMsg(r);return;}tiltPref=true;try{localStorage.setItem('bld-tilt','1');}catch(e){}tiltMsg('');tiltBtn();
+  setTimeout(()=>{if(Tilt.on&&!Tilt.seen)tiltMsg('quiet');},2500);});
+tiltBtn();
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)setTab(b.dataset.t);});
 function refresh(){sc.ptk=null;if(pl.built)alGrid();if(sc.sect==='img')imDraw();scDraw();trDraw();if(so.st&&so.ph==='idle')soDraw();soList();progDraw();}
 document.addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea'))return;
