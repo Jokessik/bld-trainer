@@ -197,7 +197,7 @@ svg.tap rect[data-loc]{cursor:pointer}
 .pad{width:100%;min-height:250px;border-radius:20px;border:0;background:var(--pan);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:18px;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:background .2s}
 .pad.memo{background:#2b2410}
 .pad.small{min-height:120px}
-#ex-pad[hidden]{display:none}#ev-3d{--s:min(44vw,190px)}
+#ex-pad[hidden]{display:none}
 #ex-pad{min-height:300px}#ex-pad b{font-size:clamp(80px,26vw,130px);color:var(--acc)}#ex-pad.idle b{color:var(--ink);font-size:clamp(44px,13vw,64px)}
 #ex-pad .how{font:500 19px/1.4 Rubik,sans-serif;color:var(--ink);word-spacing:.12em}
 #ex-ctl{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -341,7 +341,7 @@ h2{font-size:21px;margin:28px 0 10px;letter-spacing:-.01em}
     <button class="pad" id="ex-pad"><span id="ex-top"></span><b id="ex-big"></b><span id="ex-sub"></span></button>
     <div id="ex-virt" hidden>
       <div class="fsq"><b class="big" id="ev-letter"></b><p id="ev-info"></p></div>
-      <div class="netbox" style="margin-top:8px"><div class="scene" id="ev-3d"></div><div class="row" style="margin-top:0"><span class="mute" style="font-size:14px">Свайп по наклейке крутит слой, по пустому месту весь кубик</span><button class="ghost" id="ev-view">Вид спереди</button></div></div>
+      <div class="netbox" style="margin-top:8px"><div class="pscene" id="ev-3d"></div><div class="row" style="margin-top:0"><span class="mute" style="font-size:14px">Свайп по наклейке крутит слой, по пустому месту весь кубик</span><button class="ghost" id="ev-view">Вид спереди</button></div></div>
       <div class="fsseq" id="ev-seq"></div>
       <div class="mkb" id="ev-kb"></div>
       <div class="trow"><button class="ghost" id="ev-del">Стереть</button><button class="ghost" id="ev-clr">Сбросить</button><button class="btn" id="ev-ok">Готово</button></div>
@@ -454,7 +454,7 @@ textarea{width:100%;height:120px;background:var(--pan);color:var(--ink);border:1
     <div class="row"><span class="mute" id="set-msg"></span><span><button class="ghost" id="set-reset">По умолчанию</button> <button class="btn" id="set-save">Сохранить</button></span></div>
     <div class="row"><span class="mute">Все данные (схема, статистика, попытки)</span><button class="ghost" id="set-copy">Скопировать JSON</button></div>
     <textarea id="set-out" hidden readonly></textarea>
-    <p class="mute" style="font-size:13px;margin-top:14px">Версия приложения: 2026-12-11 12:41 UTC</p>
+    <p class="mute" style="font-size:13px;margin-top:14px">Версия приложения: 2026-12-11 12:44 UTC</p>
     <div class="row"><span class="mute">Перенести данные с другого устройства или версии</span><button class="ghost" id="set-imp">Вставить JSON</button></div>
     <div id="set-impbox" hidden>
       <textarea id="set-in" placeholder="Вставь сюда скопированный JSON" style="margin-top:8px"></textarea>
@@ -591,20 +591,45 @@ let v0='net';try{v0=localStorage.getItem('bld-view')||'net';}catch(e){}
 let d0='k';try{const d=localStorage.getItem('bld-dir');if('kfrp'.includes(d)&&d)d0=d;}catch(e){}
 let pc0=false;try{pc0=localStorage.getItem('bld-pcube')==='1';}catch(e){}
 const sc={view:v0,type:'c',dir:d0,pcube:pc0,q:null,ok:0,n:0,ms:0,lock:false,cheat:false,res:null,pick:[]};
+/* swipe on a sticker: the layer that moves this sticker in the swipe direction */
+function swipeMove(els,loc,dx,dy){const ctr=el=>{const r=el.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2];};
+  const P=LOC[loc].p,n=LOC[loc].n,a=ctr(els[loc]);let best=null;
+  for(const ax of [[1,0,0],[0,1,0],[0,0,1]]){if(dot(ax,n)!==0)continue;for(const sg of [1,-1]){const d=ax.map(v=>v*sg);let q=P.map((v,j)=>v+d[j]),neg=1;
+    if(q.some(v=>Math.abs(v)>1)){q=P.map((v,j)=>v-d[j]);neg=-1;}const b=ctr(els[KEY[q.concat(n).join()]]),sx=(b[0]-a[0])*neg,sy=(b[1]-a[1])*neg,sc=(sx*dx+sy*dy)/(Math.hypot(sx,sy)||1);
+    if(!best||sc>best.sc)best={sc,d};}}
+  if(!best||best.sc<=0)return null;const axis=cross(n,best.d);
+  for(const m of ['R','L','U','D','F','B','M','E','S']){const [nm,pr]=MDEF[m];if(!pr(P)||Math.abs(dot(nm,axis))!==1)continue;const p2=rotCW(P,nm);return dot(p2.map((v,j)=>v-P[j]),best.d)>0?m:m+"'";}
+  return null;}
+/* animated cube you can turn with your fingers */
+function AnimCube(box,onTurn){const A={st:solvedState(),hl:-1,rx:-30,ry:-40,cell:Math.round(Math.min(window.innerWidth*.13,58)),q:[],busy:false,gen:0};
+  let h='<div class="pcube">';for(const f of FACES)h+='<div class="ppl"></div>';for(let i=0;i<54;i++)h+=`<div class="pst" data-loc="${i}"><i></i></div>`;
+  box.innerHTML=h+'</div>';box.style.setProperty('--cell',A.cell+'px');const cube=box.firstChild,els=[...box.querySelectorAll('.pst')];
+  box.querySelectorAll('.ppl').forEach((el,j)=>el.style.transform=`${FR[FACES[j]]}translateZ(${(1.05*A.cell).toFixed(1)}px)`);
+  els.forEach((el,i)=>{const l=LOC[i],c=A.cell;el.style.transform=`${FR[l.f]}translate3d(${(l.c-1)*c}px, ${(l.r-1)*c}px, ${1.5*c}px)`;});
+  const rot=an=>{cube.style.transition=an?'transform .5s cubic-bezier(.3,.7,.2,1)':'none';cube.style.transform=`rotateX(${A.rx}deg) rotateY(${A.ry}deg)`;};rot(false);
+  const paint=()=>els.forEach((el,i)=>{el.firstChild.style.background=COL[LOC[A.st[i]].fi];el.classList.toggle('pring',i===A.hl);});
+  const anim=m=>new Promise(res=>{const g=A.gen,f=m[0],k=m[1]==="'"?-1:m[1]==='2'?2:1,[n,pr]=MDEF[f],locs=[];for(let i=0;i<54;i++)if(pr(LOC[i].p))locs.push(i);
+    const total=90*k,dur=Math.abs(k)===2?340:230,t0=performance.now(),grp=document.createElement('div');grp.className='pgrp';cube.appendChild(grp);for(const i of locs)grp.appendChild(els[i]);
+    const done=()=>{for(const i of locs)cube.appendChild(els[i]);grp.remove();};
+    const step=t=>{if(g!==A.gen){done();res();return;}const u=Math.min(1,(t-t0)/dur),e=u<.5?2*u*u:1-((-2*u+2)**2)/2;
+      grp.style.transform=`rotate3d(${n[0]},${-n[1]},${n[2]},${(total*e).toFixed(2)}deg)`;if(u<1){requestAnimationFrame(step);return;}
+      A.st=applyAlg(A.st,m);done();paint();res();};requestAnimationFrame(step);});
+  A.turn=async m=>{A.q.push(m);if(A.busy)return;A.busy=true;const g=A.gen;while(A.q.length&&g===A.gen)await anim(A.q.shift());if(g===A.gen)A.busy=false;};
+  A.set=(st,hl)=>{A.gen++;A.q=[];A.busy=false;A.st=st.slice();A.hl=hl;paint();};
+  A.reset=()=>{A.rx=-30;A.ry=-40;rot(true);};
+  let dr=null;
+  box.addEventListener('pointerdown',e=>{const st=e.target.closest&&e.target.closest('.pst');dr={x:e.clientX,y:e.clientY,rx:A.rx,ry:A.ry,turn:st?+st.dataset.loc:-1};try{box.setPointerCapture(e.pointerId);}catch(_){}});
+  box.addEventListener('pointermove',e=>{if(!dr)return;const dx=e.clientX-dr.x,dy=e.clientY-dr.y;
+    if(dr.turn>=0){if(Math.hypot(dx,dy)<14)return;const m=swipeMove(els,dr.turn,dx,dy);dr=null;if(m){A.turn(m);if(onTurn)onTurn(m);}return;}
+    A.ry=dr.ry+dx*.5;A.rx=dr.rx-dy*.5;rot(false);});
+  box.addEventListener('pointerup',()=>{dr=null;});box.addEventListener('pointercancel',()=>{dr=null;});
+  paint();return A;}
 function Cube3D(box,onTap,onTurn){const c={rx:-34,ry:-45},T={F:'',B:'rotateY(180deg) ',R:'rotateY(90deg) ',L:'rotateY(-90deg) ',U:'rotateX(90deg) ',D:'rotateX(-90deg) '};let h='<div class="cube">';
   for(let fi=0;fi<6;fi++){h+=`<div class="face" style="transform:${T[FACES[fi]]}translateZ(var(--h))">`;for(let j=0;j<9;j++)h+=`<div class="st" data-loc="${fi*9+j}"></div>`;h+='</div>';}
   box.innerHTML=h+'</div>';const cube=box.querySelector('.cube'),sts=[...box.querySelectorAll('.st')];
   const set=anim=>{cube.style.transition=anim?'transform .55s cubic-bezier(.3,.7,.2,1)':'none';cube.style.transform=`rotateX(${c.rx}deg) rotateY(${c.ry}deg)`;};set(false);
   let dr=null;
-  const ctr=el=>{const r=el.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2];};
-  /* swipe on a sticker turns the layer that moves this sticker in the swipe direction */
-  const turnFor=(loc,dx,dy)=>{const P=LOC[loc].p,n=LOC[loc].n,a=ctr(sts[loc]);let best=null;
-    for(const ax of [[1,0,0],[0,1,0],[0,0,1]]){if(dot(ax,n)!==0)continue;for(const sg of [1,-1]){const d=ax.map(v=>v*sg);let q=P.map((v,j)=>v+d[j]),neg=1;
-      if(q.some(v=>Math.abs(v)>1)){q=P.map((v,j)=>v-d[j]);neg=-1;}const b=ctr(sts[KEY[q.concat(n).join()]]),sx=(b[0]-a[0])*neg,sy=(b[1]-a[1])*neg,sc=(sx*dx+sy*dy)/(Math.hypot(sx,sy)||1);
-      if(!best||sc>best.sc)best={sc,d};}}
-    if(!best||best.sc<=0)return null;const axis=cross(n,best.d);
-    for(const m of ['R','L','U','D','F','B','M','E','S']){const [nm,pr]=MDEF[m];if(!pr(P)||Math.abs(dot(nm,axis))!==1)continue;const p2=rotCW(P,nm);return dot(p2.map((v,j)=>v-P[j]),best.d)>0?m:m+"'";}
-    return null;};
+  const turnFor=(loc,dx,dy)=>swipeMove(sts,loc,dx,dy);
   box.addEventListener('pointerdown',e=>{const st=onTurn&&e.target.closest&&e.target.closest('.st');dr={x:e.clientX,y:e.clientY,rx:c.rx,ry:c.ry,m:false,turn:st?+st.dataset.loc:-1};try{box.setPointerCapture(e.pointerId);}catch(_){}});
   box.addEventListener('pointermove',e=>{if(!dr)return;const dx=e.clientX-dr.x,dy=e.clientY-dr.y;
     if(dr.turn>=0){if(Math.hypot(dx,dy)<14)return;const mv=turnFor(dr.turn,dx,dy);dr=null;if(mv)onTurn(mv);return;}
@@ -1206,16 +1231,16 @@ const exHow=(k,i)=>{const su=SETUP[k][i],nm=k==='e'?'T-perm':'Y-perm';return su?
 function exTick(){if(ex.ph!=='run')return;const e=$('#ex-clock');if(e)e.textContent=fmt(performance.now()-ex.t0);ex.raf=requestAnimationFrame(exTick);}
 let evc=null;
 const exSetupOk=(k,i,mv)=>{const s=SET[k],sw=s.L[k==='e'?3:15],st=applyAlg(solvedState(),mv.join(' '));return st[sw]===s.L[i]&&locsAt(LOC[s.L[s.buf]].p).every(x=>st[x]===x)&&SIDE[k].every(p=>locsAt(p).every(x=>st[x]===x));};
-function evDraw(){const V=ex.cube==='virt'&&ex.ph==='run';$('#ex-virt').hidden=!V;$('#ex-pad').hidden=V;if(!V)return;
+function evDraw(sync=true){const V=ex.cube==='virt'&&ex.ph==='run';$('#ex-virt').hidden=!V;$('#ex-pad').hidden=V;if(!V)return;
   const [k,i]=ex.seq[ex.pos],nx=ex.seq[ex.pos+1],show=ex.hint||ex.help.includes(ex.pos);
   $('#ev-letter').textContent=L(i);
   $('#ev-info').innerHTML=`<span class="kind">${k==='e'?'ребро':'угол'}</span> Буква ${ex.pos+1} из ${ex.seq.length}`+(nx?`, дальше ${esc(L(nx[1]))}`:', последняя')+`<br><span id="ex-clock">${fmt(performance.now()-ex.t0)}</span>`+(show?`<br><b style="color:var(--acc)">${esc(SETUP[k][i]||'без сетапа')}</b>`:'');
-  if(!evc)evc=Cube3D($('#ev-3d'),null,evTurn);evc.paint({st:applyAlg(ex.vst,ex.mv.join(' ')),hl:show?SET[k].L[i]:-1});
+  if(!evc)evc=AnimCube($('#ev-3d'),evTurn);if(sync||evc.hl!==(show?SET[k].L[i]:-1))evc.set(applyAlg(ex.vst,ex.mv.join(' ')),show?SET[k].L[i]:-1);
   $('#ev-seq').innerHTML=ex.mv.length?ex.mv.map(m=>`<span class="mv g0">${esc(m)}</span>`).join(''):`<span class="mute">${SETUP[k][i]===''?'Сетап не нужен: сразу «Готово»':'Проведи пальцем по наклейке, чтобы повернуть слой'}</span>`;
   $('#ev-msg').innerHTML=ex.msg;}
 function evPush(m){const q=t=>t[1]==='2'?2:t[1]==="'"?3:1,last=ex.mv[ex.mv.length-1];
   if(last&&last[0]===m[0]){const k=(q(last)+q(m))%4;ex.mv.pop();if(k)ex.mv.push(m[0]+['','','2',"'"][k]);}else if(ex.mv.length<12)ex.mv.push(m);}
-function evTurn(m){if(ex.ph!=='run'||ex.cube!=='virt')return;evPush(m);evDraw();}
+function evTurn(m){if(ex.ph!=='run'||ex.cube!=='virt')return;evPush(m);evDraw(false);}
 function evOk(){if(ex.ph!=='run'||ex.cube!=='virt')return;const now=performance.now(),[k,i]=ex.seq[ex.pos],ok=exSetupOk(k,i,ex.mv),su=ok?ex.mv.join(' '):SETUP[k][i];
   ex.times.push(now-ex.tl);ex.tl=now;if(!ok){ex.bad.push(ex.pos);if(!ex.help.includes(ex.pos))ex.help.push(ex.pos);}
   ex.msg=ok?'':`<div class="res" style="margin-top:10px"><p class="badc">Сетап для ${esc(L(i))} не тот${ex.mv.length?`: ${esc(ex.mv.join(' '))}`:''}.</p><p>Правильно: <b>${esc(SETUP[k][i]||'без сетапа')}</b>. Приложение сделало его за тебя, продолжай.</p></div>`;
