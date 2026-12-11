@@ -467,7 +467,7 @@ textarea{width:100%;height:120px;background:var(--pan);color:var(--ink);border:1
     <p class="mute" id="set-tiltmsg" style="font-size:14px;margin:6px 0 0" hidden></p>
     <div class="row"><span class="mute">Все данные (схема, статистика, попытки)</span><button class="ghost" id="set-copy">Скопировать JSON</button></div>
     <textarea id="set-out" hidden readonly></textarea>
-    <p class="mute" style="font-size:13px;margin-top:14px">Версия приложения: 2026-12-11 14:35 UTC</p>
+    <p class="mute" style="font-size:13px;margin-top:14px">Версия приложения: 2026-12-11 14:40 UTC</p>
     <div class="row"><span class="mute">Перенести данные с другого устройства или версии</span><button class="ghost" id="set-imp">Вставить JSON</button></div>
     <div id="set-impbox" hidden>
       <textarea id="set-in" placeholder="Вставь сюда скопированный JSON" style="margin-top:8px"></textarea>
@@ -605,7 +605,7 @@ const Q={mul:(a,b)=>[a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3],a[0]*b[1]+a[1]*b[0]
   conj:a=>[a[0],-a[1],-a[2],-a[3]],ax:(i,deg)=>{const h=deg*Math.PI/360,q=[Math.cos(h),0,0,0];q[i]=Math.sin(h);return q;},
   norm:a=>{const l=Math.hypot(...a)||1;return a.map(v=>v/l);}};
 const Tilt={gain:2,on:false,q0:null,qt:[1,0,0,0],qc:[1,0,0,0],css:'',subs:new Set(),seen:false,raf:0,
-  zero(){this.q0=null;},
+  zero(){this.q0=null;this.f=null;},
   tick(){let t=this.qt;if(t[0]*this.qc[0]+t[1]*this.qc[1]+t[2]*this.qc[2]+t[3]*this.qc[3]<0)t=t.map(v=>-v);
     this.qc=t;const [w,x,y,z]=this.qc;
     /* rotation matrix in phone axes (x right, y up, z towards you), then flipped to CSS axes (y down) */
@@ -618,7 +618,13 @@ const Tilt={gain:2,on:false,q0:null,qt:[1,0,0,0],qc:[1,0,0,0],css:'',subs:new Se
     if(!this.q0)this.q0=q;else{let a=q;const dd=a[0]*this.q0[0]+a[1]*this.q0[1]+a[2]*this.q0[2]+a[3]*this.q0[3];if(dd<0)a=a.map(v=>-v);
       /* only small deviations are pulled back; while you deliberately look at another face the straight position stays put */
       const dev=2*Math.acos(Math.min(1,Math.abs(dd)))*180/Math.PI;if(dev<12){const k=1-Math.exp(-dt/3);this.q0=Q.norm(this.q0.map((v,i)=>v+(a[i]-v)*k));}}
-    let d=Q.mul(Q.conj(this.q0),q);
+    let d=Q.mul(Q.conj(this.q0),q);if(d[0]<0)d=d.map(v=>-v);
+    /* sensor noise filter (One Euro): strong smoothing while the phone is almost still, almost none during a fast turn,
+       so the cube neither shakes nor lags */
+    {const w0=Math.min(1,d[0]),a0=2*Math.acos(w0),s1=Math.sin(a0/2)||1,rv=a0>1e-6?d.slice(1).map(v=>v/s1*a0*180/Math.PI):[0,0,0];
+      const F=this.f||(this.f={x:rv,dx:0}),ts=Math.max(.004,dt||.016),al=c=>1/(1+1/(2*Math.PI*c*ts));
+      const sp=Math.hypot(...rv.map((v,k)=>v-F.x[k]))/ts;F.dx+=al(1)*(sp-F.dx);const cut=.45+.006*F.dx,a=al(cut);F.x=F.x.map((v,k)=>v+a*(rv[k]-v));
+      const an=Math.hypot(...F.x);d=an>1e-6?[Math.cos(an*Math.PI/360),...F.x.map(v=>v/an*Math.sin(an*Math.PI/360))]:[1,0,0,0];}
     /* small hand shake is ignored; bigger turns grow faster: about 30 degrees shows a side face, about 55 the back face */
     {const w=Math.min(1,Math.abs(d[0])),ang=2*Math.acos(w)*180/Math.PI,dz=4;if(ang<dz)d=[1,0,0,0];else{const s0=Math.sin(Math.acos(w))||1,ax=d.slice(1).map(v=>v/s0*(d[0]<0?-1:1)),x0=ang-dz,h=Math.min(178,2*x0+x0*x0/30)*Math.PI/360;d=[Math.cos(h),...ax.map(v=>v*Math.sin(h))];}}
     const a=(screen.orientation&&screen.orientation.angle)||window.orientation||0;if(a){const r=Q.ax(3,a);d=Q.mul(Q.mul(Q.conj(r),d),r);}
