@@ -277,6 +277,10 @@ h2{font-size:21px;margin:28px 0 10px;letter-spacing:-.01em}
 .pst,.ppl{position:absolute;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#07080a}
 .pst{left:calc(var(--cell) * -.5);top:calc(var(--cell) * -.5);width:var(--cell);height:var(--cell);padding:calc(var(--cell) * .06)}
 .pcube{will-change:transform}
+.tiltw{position:relative}
+.tiltw:has(> [hidden]) .tiltb{display:none}
+.tiltb{position:absolute;top:4px;right:4px;z-index:2;width:36px;height:36px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line);background:rgba(17,19,24,.75);color:var(--mute);padding:0}
+.tiltb.on{color:#1d1800;background:var(--acc);border-color:var(--acc)}
 .pst.touch i{filter:brightness(1.25);box-shadow:inset 0 0 0 3px rgba(255,255,255,.7)}
 .pst i{display:grid;place-items:center;width:100%;height:100%;border-radius:14%;font:600 calc(var(--cell) * .42) Rubik,sans-serif;font-style:normal;color:#fff;text-shadow:0 0 3px #000,0 0 5px #000}
 .pst i.fd{color:rgba(255,255,255,.4)}
@@ -551,9 +555,18 @@ let tiltPref=false;try{tiltPref=localStorage.getItem('bld-tilt')==='1';}catch(e)
 if(tiltPref){const go=()=>{document.removeEventListener('click',go,true);Tilt.start().then(r=>{if(r!=='ok')tiltMsg(r);});};document.addEventListener('click',go,true);}
 
 function tiltMsg(r){const m=$('#set-tiltmsg');if(!m)return;m.hidden=!r;m.textContent=r==='denied'?'Доступ к датчику движения не дан. На iPhone разреши его, когда Safari спросит, или в настройках Safari для этого сайта.':r==='blocked'||r==='none'?'Здесь датчик движения недоступен. Он работает в веб-приложении с GitHub на телефоне, но не внутри Claude.':r==='quiet'?'Датчик не отвечает. На компьютере его обычно нет, попробуй на телефоне.':'';}
-function tiltBtn(){const b=$('#set-tilt');if(!b)return;b.textContent=Tilt.on||tiltPref?'Наклон: вкл':'Наклон: выкл';b.setAttribute('aria-pressed',Tilt.on||tiltPref);b.classList.toggle('on',Tilt.on||tiltPref);}
+function tiltBtn(){const on=Tilt.on||tiltPref,b=$('#set-tilt');if(b){b.textContent=on?'Наклон: вкл':'Наклон: выкл';b.setAttribute('aria-pressed',on);b.classList.toggle('on',on);}
+  $$('.tiltb').forEach(x=>{x.classList.toggle('on',on);x.setAttribute('aria-pressed',on);x.setAttribute('aria-label',on?'Поворот телефоном: включён':'Поворот телефоном: выключен');x.title=x.getAttribute('aria-label');});}
+async function tiltToggle(){if(Tilt.on||tiltPref){tiltPref=false;Tilt.stop();try{localStorage.setItem('bld-tilt','0');}catch(e){}tiltMsg('');tiltBtn();toast('Поворот телефоном выключен');return;}
+  const r=await Tilt.start();if(r!=='ok'){tiltMsg(r);toast(r==='denied'?'Нет доступа к датчику движения':'Датчик движения здесь недоступен');return;}
+  tiltPref=true;try{localStorage.setItem('bld-tilt','1');}catch(e){}tiltMsg('');tiltBtn();toast('Поворот телефоном включён');
+  setTimeout(()=>{if(Tilt.on&&!Tilt.seen){tiltMsg('quiet');toast('Датчик не отвечает: попробуй на телефоне');}},2500);}
 
 /* iPhone Safari ignores touch-action for scrolling: stop the page from moving while a finger is on a cube */
+/* small tilt switch in the top right corner of every 3D cube */
+const TICON='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="3" width="8" height="15" rx="2" transform="rotate(18 12 10.5)"/><path d="M3.5 15.5a9 9 0 0 0 5 5"/><path d="M6.2 21.4l2.6-.9-.7-2.6"/><path d="M20.5 8.5a9 9 0 0 0-5-5"/><path d="M17.8 2.6l-2.6.9.7 2.6"/></svg>';
+function tiltAttach(box){if(!box||box.parentNode.classList.contains('tiltw'))return;const w=document.createElement('div');w.className='tiltw';box.parentNode.insertBefore(w,box);w.appendChild(box);
+  const b=document.createElement('button');b.className='tiltb';b.type='button';b.innerHTML=TICON;b.addEventListener('click',tiltToggle);w.appendChild(b);tiltBtn();}
 function noScroll(el){if(!el||el.dataset.ns)return;el.dataset.ns='1';const stop=e=>{if(e.cancelable)e.preventDefault();};
   el.addEventListener('touchmove',stop,{passive:false});el.addEventListener('gesturestart',stop);el.addEventListener('gesturechange',stop);}
 
@@ -575,7 +588,7 @@ function swipeMove(els,loc,dx,dy,force=true){const ctr=el=>{const r=el.getBoundi
   for(const m of ['R','L','U','D','F','B','M','E','S']){const [nm,pr]=MDEF[m];if(!pr(P)||Math.abs(dot(nm,axis))!==1)continue;const v=cross(nm,P.map((x,j)=>x+.5*n[j]));return dot(v,best.d)<0?m:m+"'";}
   return null;}
 /* animated cube you can turn with your fingers */
-function AnimCube(box,onTurn){noScroll(box);const A={st:solvedState(),hl:-1,rx:-30,ry:-40,cell:Math.round(Math.min(window.innerWidth*.15,64)),q:[],busy:false,gen:0};
+function AnimCube(box,onTurn){noScroll(box);tiltAttach(box);const A={st:solvedState(),hl:-1,rx:-30,ry:-40,cell:Math.round(Math.min(window.innerWidth*.15,64)),q:[],busy:false,gen:0};
   let h='<div class="pcube">';for(const f of FACES)h+='<div class="ppl"></div>';for(let i=0;i<54;i++)h+=`<div class="pst" data-loc="${i}"><i></i></div>`;
   box.innerHTML=h+'</div>';box.style.setProperty('--cell',A.cell+'px');const cube=box.firstChild,els=[...box.querySelectorAll('.pst')];
   box.querySelectorAll('.ppl').forEach((el,j)=>el.style.transform=`${FR[FACES[j]]}translateZ(${(1.05*A.cell).toFixed(1)}px)`);
@@ -605,7 +618,7 @@ function AnimCube(box,onTurn){noScroll(box);const A={st:solvedState(),hl:-1,rx:-
     A.ry=dr.ry+dx*.5;A.rx=dr.rx-dy*.5;rot(false);});
   const up=e=>{if(dr&&e.pointerId===dr.id){if(dr.turn>=0)els[dr.turn].classList.remove('touch');dr=null;}};box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up);
   paint();return A;}
-function Cube3D(box,onTap,onTurn){noScroll(box);const c={rx:-34,ry:-45},T={F:'',B:'rotateY(180deg) ',R:'rotateY(90deg) ',L:'rotateY(-90deg) ',U:'rotateX(90deg) ',D:'rotateX(-90deg) '};let h='<div class="cube">';
+function Cube3D(box,onTap,onTurn){noScroll(box);tiltAttach(box);const c={rx:-34,ry:-45},T={F:'',B:'rotateY(180deg) ',R:'rotateY(90deg) ',L:'rotateY(-90deg) ',U:'rotateX(90deg) ',D:'rotateX(-90deg) '};let h='<div class="cube">';
   for(let fi=0;fi<6;fi++){h+=`<div class="face" style="transform:${T[FACES[fi]]}translateZ(var(--h))">`;for(let j=0;j<9;j++)h+=`<div class="st" data-loc="${fi*9+j}"></div>`;h+='</div>';}
   box.innerHTML=h+'</div>';const cube=box.querySelector('.cube'),sts=[...box.querySelectorAll('.st')];
   const set=anim=>{cube.style.transition=anim?'transform .55s cubic-bezier(.3,.7,.2,1)':'none';cube.style.transform=`${Tilt.css}rotateX(${c.rx}deg) rotateY(${c.ry}deg)`;};set(false);Tilt.subs.add(()=>set(false));
@@ -1078,7 +1091,7 @@ Tilt.subs.add(plRot);
 function plSize(){const box=$('#al-3d');pl.cell=pcell();box.style.setProperty('--cell',pl.cell+'px');
   $$('#pcube .ppl').forEach((el,j)=>el.style.transform=`${FR[FACES[j]]}translateZ(${(1.05*pl.cell).toFixed(1)}px)`);plEls.forEach((el,i)=>el.style.transform=pbase(i));}
 window.addEventListener('resize',()=>{if(pl.built&&!pl.busy)plSize();});
-function plBuild(){const box=$('#al-3d');noScroll(box);let h='<div class="pcube" id="pcube">';
+function plBuild(){const box=$('#al-3d');noScroll(box);tiltAttach(box);let h='<div class="pcube" id="pcube">';
   for(const f of FACES)h+='<div class="ppl"></div>';
   for(let i=0;i<54;i++)h+=`<div class="pst" data-p="${i}"><i></i></div>`;
   box.innerHTML=h+'</div>';plEls=[...box.querySelectorAll('.pst')];pl.built=true;plSize();plRot();
@@ -1244,7 +1257,7 @@ function exDraw(){const pad=$('#ex-pad');$('#ex-set').hidden=ex.ph==='run';$('#e
   if(ex.ph==='run'){const [k,i]=ex.seq[ex.pos],nx=ex.seq[ex.pos+1],show=ex.hint||ex.help.includes(ex.pos);
     $('#ex-top').innerHTML=`<span class="kind">${k==='e'?'ребро':'угол'}</span> Буква ${ex.pos+1} из ${ex.seq.length}`;
     $('#ex-big').textContent=L(i);
-    $('#ex-sub').innerHTML=(show?`<span class="how">${esc(exHow(k,i))}</span><br>`:'')+`<span id="ex-clock">${fmt(performance.now()-ex.t0)}</span>`+(nx?`, дальше ${esc(L(nx[1]))}`:', последняя');}
+    if(ex.cube==='virt'){$('#ex-sub').innerHTML='';}else $('#ex-sub').innerHTML=(show?`<span class="how">${esc(exHow(k,i))}</span><br>`:'')+`<span id="ex-clock">${fmt(performance.now()-ex.t0)}</span>`+(nx?`, дальше ${esc(L(nx[1]))}`:', последняя');}
   else if(ex.ph==='end'){$('#ex-top').textContent='Серия закончена';$('#ex-big').textContent=fmt(ex.total);$('#ex-sub').textContent='Ответь ниже, собран ли кубик';}
   else{$('#ex-top').textContent=`Серия из ${ex.len} букв: ${ex.type==='e'?'рёбра':ex.type==='c'?'углы':'сначала рёбра, потом углы'}`;
     $('#ex-big').textContent=ex.res?'Ещё серия':'Старт';$('#ex-sub').textContent='Нажми, и появится первая буква. Пробел тоже работает';}
@@ -1286,9 +1299,7 @@ function setTab(t){if(t!=='solve'&&typeof scanClose==='function'&&!$('#scan').hi
   document.body.classList.toggle('on-prog',t==='prog');$$('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+t));$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
   if(t==='trace'&&!tr.st)trNew();if(t==='solve'&&!so.st)soNew();if(t==='prog')progDraw();if(t==='alg'&&!pl.built){alGrid();showAlg(ALGS[0],false);fsNew();}
   try{localStorage.setItem('bld-tab',t);}catch(e){}window.scrollTo(0,0);}
-$('#set-tilt').addEventListener('click',async()=>{if(Tilt.on||tiltPref){tiltPref=false;Tilt.stop();try{localStorage.setItem('bld-tilt','0');}catch(e){}tiltMsg('');tiltBtn();return;}
-  const r=await Tilt.start();if(r!=='ok'){tiltMsg(r);return;}tiltPref=true;try{localStorage.setItem('bld-tilt','1');}catch(e){}tiltMsg('');tiltBtn();
-  setTimeout(()=>{if(Tilt.on&&!Tilt.seen)tiltMsg('quiet');},2500);});
+$('#set-tilt').addEventListener('click',tiltToggle);
 tiltBtn();
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)setTab(b.dataset.t);});
 function refresh(){sc.ptk=null;if(pl.built)alGrid();if(sc.sect==='img')imDraw();scDraw();trDraw();if(so.st&&so.ph==='idle')soDraw();soList();progDraw();}
