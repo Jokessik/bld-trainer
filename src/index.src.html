@@ -47,6 +47,8 @@ svg.net{display:block;width:100%;height:auto}
 svg.net text{font:600 46px Rubik,sans-serif;text-anchor:middle;dominant-baseline:central;fill:#fff;paint-order:stroke;stroke:#000;stroke-width:10px;pointer-events:none}
 svg.tap rect[data-loc]{cursor:pointer}
 .ring{animation:pulse 1.3s ease-in-out infinite}
+.netbox.veil{position:relative}.netbox.veil>*{visibility:hidden}
+.netbox.veil::after{content:'Вспомни по буквам. Кубик покажет деталь после ответа';position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--mute);font-size:16px}
 @keyframes pulse{50%{opacity:.35}}
 .kb{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:12px}
 .kb button{min-height:50px;border:1px solid var(--line);background:var(--pan);border-radius:10px;font-size:21px;font-weight:500}
@@ -84,7 +86,7 @@ svg.tap rect[data-loc]{cursor:pointer}
   <div class="netbox" id="sc-net"></div>
   <div class="netbox" id="sc-3dbox" hidden><div class="scene" id="sc-3d"></div><div class="row" style="margin-top:0"><span class="mute" style="font-size:14px">Крути кубик пальцем или мышью</span><button class="ghost" id="sc-reset">Вид спереди</button></div></div>
   <div class="kb" id="sc-kb"></div>
-  <div class="row"><span class="mute" id="sc-score"></span><button class="ghost" id="sc-cheat" aria-pressed="false">Шпаргалка</button></div>
+  <div class="row"><span class="mute" id="sc-score"></span><span><button class="ghost" id="sc-pcube" hidden>Кубик: после ответа</button> <button class="ghost" id="sc-cheat" aria-pressed="false">Шпаргалка</button></span></div>
   <p class="mute" style="font-size:14px" id="sc-khint" hidden>Так выглядит каждый шаг трассировки: кубик перемешан, ты стоишь на выделенном месте. Записываешь букву того места, где выделенная наклейка живёт в собранном кубике. Если на выделенном месте стоит своя деталь, но перевёрнутая, ответ это её другая буква.</p>
   <p class="mute" style="font-size:14px">Буквы буферных деталей (угол ULB и ребро UR) не спрашиваются: в Old Pochmann их не запоминают. Чаще выпадают буквы, на которых ты ошибаешься или думаешь дольше.</p>
   </div>
@@ -494,7 +496,8 @@ function seg(id,obj,key,cb){$(id).addEventListener('click',e=>{const b=e.target.
 /* scheme trainer */
 let v0='net';try{v0=localStorage.getItem('bld-view')||'net';}catch(e){}
 let d0='k';try{const d=localStorage.getItem('bld-dir');if('kfrp'.includes(d)&&d)d0=d;}catch(e){}
-const sc={view:v0,type:'c',dir:d0,q:null,ok:0,n:0,ms:0,lock:false,cheat:false,res:null,pick:[]};
+let pc0=false;try{pc0=localStorage.getItem('bld-pcube')==='1';}catch(e){}
+const sc={view:v0,type:'c',dir:d0,pcube:pc0,q:null,ok:0,n:0,ms:0,lock:false,cheat:false,res:null,pick:[]};
 function Cube3D(box,onTap){const c={rx:-34,ry:-45},T={F:'',B:'rotateY(180deg) ',R:'rotateY(90deg) ',L:'rotateY(-90deg) ',U:'rotateX(90deg) ',D:'rotateX(-90deg) '};let h='<div class="cube">';
   for(let fi=0;fi<6;fi++){h+=`<div class="face" style="transform:${T[FACES[fi]]}translateZ(var(--h))">`;for(let j=0;j<9;j++)h+=`<div class="st" data-loc="${fi*9+j}"></div>`;h+='</div>';}
   box.innerHTML=h+'</div>';const cube=box.querySelector('.cube'),sts=[...box.querySelectorAll('.st')];
@@ -534,8 +537,10 @@ function scDraw(){const q=sc.q;if(!q)return;const loc=SET[q.k].L[q.i],kind=q.k==
   if(sc.res&&K)lab[SET[q.k].L[q.at]]=L(q.i);
   const v3=sc.view==='3d',o=K?{st:q.st,hl:SET[q.k].L[q.at],dim:false,lab,ringCol:sc.res?(sc.res.ok?'#2fc46b':'#ff5b4f'):''}:{hl:sc.dir==='f'||sc.res?loc:-1,dim:sc.dir==='f'||(P&&!!sc.res),keep:P?mates.map(j=>SET[q.k].L[j]):null,lab,tap:sc.dir==='r'&&!sc.res,ringCol:sc.res?(sc.res.ok?'#2fc46b':'#ff5b4f'):''},fb=sc.res?(sc.res.ok?' good':' bad'):'';
   $('#sc-net').hidden=v3;$('#sc-3dbox').hidden=!v3;
-  if(v3){if(!cs)cs=Cube3D($('#sc-3d'),loc=>{if(sc.dir==='r'&&!sc.lock&&sc.q)scAnswer(loc===SET[sc.q.k].L[sc.q.i],null);});cs.paint(o);$('#sc-3dbox').className='netbox'+fb;}
-  else{$('#sc-net').innerHTML=net(o);$('#sc-net').className='netbox'+fb;}
+  const veil=P&&!sc.res&&!sc.pcube?' veil':'';
+  if(v3){if(!cs)cs=Cube3D($('#sc-3d'),loc=>{if(sc.dir==='r'&&!sc.lock&&sc.q)scAnswer(loc===SET[sc.q.k].L[sc.q.i],null);});cs.paint(o);$('#sc-3dbox').className='netbox'+fb+veil;}
+  else{$('#sc-net').innerHTML=net(o);$('#sc-net').className='netbox'+fb+veil;}
+  const pb=$('#sc-pcube');pb.hidden=!P;pb.textContent=sc.pcube?'Кубик: всегда':'Кубик: после ответа';
   const m={};
   if(P){sc.pick.forEach(j=>m[j]=sc.res?(mates.includes(j)?'ok':'no'):'sel');if(sc.res)mates.forEach(j=>m[j]='ok');}
   else if(sc.res){m[q.i]='ok';if(!sc.res.ok&&sc.res.pick!=null)m[sc.res.pick]='no';}
@@ -558,6 +563,7 @@ $('#sc-reset').addEventListener('click',()=>{if(cs)cs.reset();});
 segSet('#sc-dir',sc.dir);seg('#sc-dir',sc,'dir',()=>{try{localStorage.setItem('bld-dir',sc.dir);}catch(e){}sc.q=null;scNext();});
 $('#sc-kb').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;if(sc.dir==='p')scPair(+b.dataset.k);else scAnswer(+b.dataset.k===sc.q.i,+b.dataset.k);});
 $('#sc-net').addEventListener('click',e=>{if(sc.dir!=='r')return;const r=e.target.closest('[data-loc]');if(r)scAnswer(+r.dataset.loc===SET[sc.q.k].L[sc.q.i],null);});
+$('#sc-pcube').addEventListener('click',()=>{sc.pcube=!sc.pcube;try{localStorage.setItem('bld-pcube',sc.pcube?'1':'0');}catch(e){}scDraw();});
 $('#sc-cheat').addEventListener('click',e=>{sc.cheat=!sc.cheat;e.currentTarget.setAttribute('aria-pressed',sc.cheat);e.currentTarget.textContent=sc.cheat?'Скрыть шпаргалку':'Шпаргалка';scDraw();});
 
 /* tracing */
