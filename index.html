@@ -494,9 +494,11 @@ textarea{width:100%;height:120px;background:var(--pan);color:var(--ink);border:1
     <div class="row"><span class="mute" style="flex:1 1 12em">Наклон телефона поворачивает 3D-кубики: верх к себе или от себя поворачивает кубик вверх или вниз, наклон вбок, как руль, показывает боковые грани, около 55° заднюю. Ходьба и повороты корпусом не учитываются. Вернул телефон, и кубик вернулся. Медленный уход датчика и дрожь руки не учитываются, «Вид спереди» заново выставляет прямое положение.</span><button class="ghost" id="set-tilt" aria-pressed="false">Наклон: выкл</button></div>
     <p class="mute" id="set-tiltmsg" style="font-size:14px;margin:6px 0 0" hidden></p>
     <div class="row"><span class="mute" style="flex:1 1 10em">Если кубик крутится не в ту сторону</span><span><button class="ghost" id="set-tinvy">Вбок: прямо</button> <button class="ghost" id="set-tinvx">Вперёд: прямо</button></span></div>
+    <div class="row"><span class="mute" style="flex:1 1 12em">Напоминание каждый день в 19:00 (Берлин), если сегодня ещё не занимался. Работает в версии с экрана «Домой»</span><button class="ghost" id="set-push">Напоминания</button></div>
+    <div id="set-pushbox" hidden><p class="mute" id="set-pushmsg" style="font-size:14px;margin:6px 0 0"></p><textarea id="set-pushcode" readonly hidden style="margin-top:8px"></textarea><div class="row" id="set-pushrow" hidden><span></span><button class="ghost" id="set-pushcopy">Скопировать код</button></div></div>
     <div class="row"><span class="mute">Все данные (схема, статистика, попытки)</span><button class="ghost" id="set-copy">Скопировать JSON</button></div>
     <textarea id="set-out" hidden readonly></textarea>
-    <p class="mute" style="font-size:13px;margin-top:14px">Версия приложения: 2026-12-12 19:20 UTC</p>
+    <p class="mute" style="font-size:13px;margin-top:14px">Версия приложения: 2026-12-12 19:24 UTC</p>
     <div class="row"><span class="mute">Перенести данные с другого устройства или версии</span><button class="ghost" id="set-imp">Вставить JSON</button></div>
     <div id="set-impbox" hidden>
       <textarea id="set-in" placeholder="Вставь сюда скопированный JSON" style="margin-top:8px"></textarea>
@@ -597,7 +599,7 @@ const fmtS=ms=>(ms/1000).toFixed(1).replace('.',',')+' с';
 let db=null,saving=false,dirty=false,tmr=0;
 const sync=t=>{$('#sync').textContent=t;};
 function saveLocal(){try{localStorage.setItem(LSK,JSON.stringify(S));}catch(e){}}
-function touch(){S.upd=Date.now();saveLocal();dirty=true;clearTimeout(tmr);tmr=setTimeout(flush,1200);}
+function touch(){S.upd=Date.now();saveLocal();pushMeta();dirty=true;clearTimeout(tmr);tmr=setTimeout(flush,1200);}
 async function flush(){if(!db||saving||!dirty)return;saving=true;dirty=false;
   try{await db.doc('bld/profile').set(JSON.parse(JSON.stringify(S)));sync('Сохранено');}
   catch(e){sync(e&&e.code==='quota_exceeded'?'Хранилище заполнено':'Нет связи, данные на этом устройстве');}
@@ -1532,8 +1534,25 @@ document.addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('i
  const ask=()=>{if(!q)q=requestAnimationFrame(run);};
  new MutationObserver(ask).observe($('.app'),{subtree:true,attributes:true,attributeFilter:['hidden','class']});
  W.addEventListener('change',ask);run();}
+// daily reminder: Web Push from the GitHub Actions job (.github/workflows/remind.yml); the worker reads bld-meta to word it
+const VAPID='BHZvAPwWfhAF_a0dVxz9ANVZQigoKifc8HRB0x3DjG1fyLrfUF_KeYZIbd1IV7MMB2xcw08WD3YM9GYUv5g8Fmc';
+let pushMetaLast='';
+function pushMeta(){try{if(!('caches' in window))return;const k=streakInfo(),v=JSON.stringify({today:k.today?dkey():'',n:k.n,day:dkey()});if(v===pushMetaLast)return;pushMetaLast=v;
+  caches.open('bld-meta').then(c=>c.put('./meta',new Response(v,{headers:{'content-type':'application/json'}}))).catch(()=>{});}catch(e){}}
+function pushShow(msg,code){$('#set-pushbox').hidden=false;$('#set-pushmsg').textContent=msg;const t=$('#set-pushcode');t.hidden=!code;$('#set-pushrow').hidden=!code;if(code)t.value=code;}
+async function pushOn(){
+  const ok='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&!window.claude;
+  if(!ok){pushShow('Здесь уведомления недоступны. Открой jokessik.github.io/bld-trainer в Safari, добавь на экран «Домой» и включи там.');return;}
+  try{const perm=await Notification.requestPermission();if(perm!=='granted'){pushShow('Уведомления запрещены. Разреши их в настройках iPhone: Уведомления → Слепая сборка.');return;}
+    const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
+    if(!sub){const b=atob(VAPID.replace(/-/g,'+').replace(/_/g,'/')),key=Uint8Array.from(b,c=>c.charCodeAt(0));sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});}
+    pushMetaLast='';pushMeta();
+    pushShow('Уведомления разрешены. Скопируй код и пришли его Claude, он закончит настройку. Код нужен один раз на это устройство.',JSON.stringify(sub));
+  }catch(e){pushShow('Не получилось включить: '+(e&&e.message||e));}}
+$('#set-push').addEventListener('click',pushOn);
+$('#set-pushcopy').addEventListener('click',()=>{const t=$('#set-pushcode');t.select();(navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).then(()=>toast('Код скопирован'),()=>{document.execCommand('copy');toast('Код скопирован');});});
 let start='prog';try{start=localStorage.getItem('bld-tab')||'prog';}catch(e){}
-scNext();soList();progDraw();setTab(start);connect();
+scNext();soList();progDraw();setTab(start);connect();pushMeta();
 }
 </script>
 <script>if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;let done=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=true;location.reload();}});window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update();});}).catch(()=>{}));}</script>
