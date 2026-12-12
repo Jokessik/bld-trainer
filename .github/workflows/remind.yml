@@ -15,6 +15,5 @@ jobs:
       - run: npm install --no-save web-push@3.6.7
       - run: node tools/remind.js
         env:
-          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
-          PUSH_SUBS: ${{ secrets.PUSH_SUBS }}
+          PUSH_CONFIG: ${{ secrets.PUSH_CONFIG }}
           SCHED: ${{ github.event.schedule }}
