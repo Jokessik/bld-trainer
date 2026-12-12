@@ -173,7 +173,7 @@ svg.tap rect[data-loc]{cursor:pointer}
 .res h3:first-child{margin-top:0}
 </style>
 <section class="view" id="v-trace">
-  <div class="seg" id="tr-sect" style="margin-bottom:8px"><button class="on" data-v="trace">Трассировка</button><button data-v="brk">Найди разрыв</button></div>
+  <div class="seg" id="tr-sect" style="margin-bottom:8px"><button class="on" data-v="trace">Трассировка</button><button data-v="brk">Найди разрыв</button><button data-v="mem">Память</button></div>
   <div class="ctrls trc">
     <div class="seg" id="tr-mode"><button class="on" data-v="both">Всё</button><button data-v="e">Рёбра</button><button data-v="c">Углы</button></div>
     <div class="seg" id="tr-view"><button class="on" data-v="net" aria-label="Развёртка">2D</button><button data-v="3d" aria-label="3D-кубик">3D</button></div>
@@ -186,6 +186,24 @@ svg.tap rect[data-loc]{cursor:pointer}
     <div id="bk-res"></div>
     <div class="row"><span class="mute" id="bk-score" style="font-size:14px"></span><span><button class="ghost" id="bk-route" aria-pressed="false">Маршрут</button> <button class="btn" id="bk-next">Дальше</button></span></div>
     <details style="margin-top:12px"><summary>Маршрут осмотра</summary><p class="mute" style="font-size:15px;margin:8px 0 0">Ищи всегда в одном порядке, тогда искать не нужно: идёшь по маршруту до первой подходящей детали. <b style="color:var(--ink)">Рёбра:</b> верхний слой по кругу (перед, право, зад, лево), потом средний слой (перед-право, зад-право, зад-лево, перед-лево), потом нижний так же. <b style="color:var(--ink)">Углы:</b> верхний слой (перед-право, зад-право, перед-лево), потом нижний (перед-право, зад-право, зад-лево, перед-лево). Кнопка «Маршрут» пишет номера прямо на кубике.</p></details>
+  </div>
+  <div id="mem" class="flat" hidden>
+    <p class="mute" id="mm-intro" style="margin:0 2px 8px;font-size:15px">Запомни память для этого кубика, как перед сборкой вслепую. Нажми «Запомнил», подожди выбранное время без кубика и введи буквы по памяти. Так тренируется удержание памяти, а не только трассировка.</p>
+    <div class="row" style="margin:0 0 8px"><span class="mute" style="font-size:14px">Пауза перед ответом</span><div class="seg" id="mm-delay" style="flex:1 1 16em"><button data-v="0">Сразу</button><button data-v="30">30 с</button><button data-v="60">1 мин</button><button data-v="120">2 мин</button></div></div>
+    <p class="scr" id="mm-scr"></p>
+    <div class="netbox L" id="mm-net"></div>
+    <div class="netbox L" id="mm-3dbox" hidden><div class="scene" id="mm-3d"></div><div class="row" style="margin-top:0"><span class="mute" style="font-size:14px">Белый сверху, зелёный к тебе</span><button class="ghost" id="mm-reset">Вид спереди</button></div></div>
+    <div class="pad small" id="mm-wait" hidden><span>Держи память в голове</span><b id="mm-left"></b><span>Кубик спрятан</span></div>
+    <div class="kpanel" id="mm-panel" hidden>
+    <div class="slots">
+      <button class="slot on" id="mm-e" data-k="e"><span>Рёбра</span><b></b></button>
+      <button class="slot" id="mm-c" data-k="c"><span>Углы</span><b></b></button>
+    </div>
+    <div class="kb" id="mm-kb"></div>
+    <div class="trow"><button class="ghost" id="mm-back">Стереть</button><button class="ghost" id="mm-giveup">Не помню</button><button class="btn" id="mm-check">Проверить</button></div>
+    </div>
+    <div class="row"><span class="mute" id="mm-stat" style="font-variant-numeric:tabular-nums"></span><button class="btn" id="mm-go">Запомнил</button></div>
+    <div id="mm-res"></div>
   </div>
   <div id="tr-main" class="flat">
   <div class="row" style="margin:0 0 6px;align-items:flex-start"><p class="scr" id="tr-scr" style="flex:1 1 12em;margin:0"></p><button class="ghost" id="tr-scan">Сканировать кубик</button></div>
@@ -213,7 +231,7 @@ svg.tap rect[data-loc]{cursor:pointer}
 .pad{width:100%;min-height:250px;border-radius:20px;border:0;background:var(--pan);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:18px;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:background .2s}
 .pad.memo{background:#2b2410}
 .pad.small{min-height:120px}
-#ex-pad[hidden]{display:none}
+#ex-pad[hidden]{display:none}#mm-wait[hidden]{display:none}
 #ex-pad{min-height:300px}#ex-pad b{font-size:clamp(80px,26vw,130px);color:var(--acc)}#ex-pad.idle b{color:var(--ink);font-size:clamp(44px,13vw,64px)}
 #ex-pad .how{font:500 19px/1.4 Rubik,sans-serif;color:var(--ink);word-spacing:.12em}
 #ex-ctl{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -439,6 +457,17 @@ h2{font-size:21px;margin:28px 0 10px;letter-spacing:-.01em}
 .hc{border-radius:8px;padding:6px 0 5px;text-align:center;font-weight:600;font-size:19px;background:var(--line);line-height:1.2}
 .hc small{display:block;font-size:12px;font-weight:400}
 .hc.buf{background:none;border:1px dashed var(--line);color:var(--mute)}
+.chart{margin-top:14px;background:var(--pan);border-radius:12px;padding:10px 12px 6px;position:relative}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart .ct{font-size:14px;color:var(--mute);margin:0 0 4px}
+.chart .lg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute);margin:2px 0 4px}
+.chart .lg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.chart .tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.35;padding:5px 8px;border-radius:8px;white-space:nowrap;transform:translate(-50%,-100%);margin-top:-10px}
+.wk{display:grid;grid-template-columns:5.5em minmax(0,1fr) 6.5em;gap:10px;align-items:center;margin:6px 0;font-size:14px}
+.wk>i{height:10px;border-radius:5px;background:var(--line);overflow:hidden;display:block}.wk>i>i{display:block;height:100%;background:var(--ok);border-radius:5px}
+.wk b{font-weight:500;font-variant-numeric:tabular-nums;text-align:right}
+#rem-tok,#rem-hour{font:500 16px Rubik,sans-serif;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+#rem-on.on{border-color:var(--ok);color:var(--ok)}.rem-p{display:flex;flex-wrap:wrap;gap:6px}
 .lbl{font-size:14px;color:var(--mute);margin:12px 0 6px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:8px}
 .tile{background:var(--pan);border-radius:12px;padding:10px 12px}
@@ -467,9 +496,11 @@ textarea{width:100%;height:120px;background:var(--pan);color:var(--ink);border:1
   <div class="tiles" id="pg-pair" style="margin-top:12px"></div>
   </div>
   <div id="pg-trw"><h2>Трассировка</h2><div class="tiles" id="pg-tr"></div></div>
+  <div id="pg-mmw"><h2>Память</h2><div class="tiles" id="pg-mm"></div><div class="chart" id="pg-mmchart"></div></div>
   <div id="pg-exw"><h2>Исполнение</h2><div class="tiles" id="pg-ex"></div><p id="pg-exslow" style="margin:10px 0 0;font-size:15px"></p></div>
   <div id="pg-sow"><h2>Сборки вслепую</h2>
   <div class="tiles" id="pg-so"></div>
+  <div class="chart" id="pg-sochart"></div><div id="pg-week"></div>
   <div id="pg-why"></div></div>
   <details class="acard" id="set-box" style="margin-top:24px"><summary><b>Настройки и данные</b></summary>
   <div class="set">
@@ -479,8 +510,21 @@ textarea{width:100%;height:120px;background:var(--pan);color:var(--ink);border:1
     <div class="row"><span class="mute" style="flex:1 1 12em">Наклон телефона поворачивает 3D-кубики: верх к себе или от себя поворачивает кубик вверх или вниз, наклон вбок, как руль, показывает боковые грани, около 55° заднюю. Ходьба и повороты корпусом не учитываются. Вернул телефон, и кубик вернулся. Медленный уход датчика и дрожь руки не учитываются, «Вид спереди» заново выставляет прямое положение.</span><button class="ghost" id="set-tilt" aria-pressed="false">Наклон: выкл</button></div>
     <p class="mute" id="set-tiltmsg" style="font-size:14px;margin:6px 0 0" hidden></p>
     <div class="row"><span class="mute" style="flex:1 1 10em">Если кубик крутится не в ту сторону</span><span><button class="ghost" id="set-tinvy">Вбок: прямо</button> <button class="ghost" id="set-tinvx">Вперёд: прямо</button></span></div>
-    <div class="row"><span class="mute" style="flex:1 1 12em">Напоминание каждый день в 19:00 (Берлин), если сегодня ещё не занимался. Работает в версии с экрана «Домой»</span><button class="ghost" id="set-push">Напоминания</button></div>
+    <div class="row"><span class="mute" style="flex:1 1 12em">Напоминание раз в день, если сегодня ещё не занимался. Работает в версии с экрана «Домой»</span><button class="ghost" id="set-push">Напоминания</button></div>
     <div id="set-pushbox" hidden><p class="mute" id="set-pushmsg" style="font-size:14px;margin:6px 0 0"></p><textarea id="set-pushcode" readonly hidden style="margin-top:8px"></textarea><div class="row" id="set-pushrow" hidden><span></span><button class="ghost" id="set-pushcopy">Скопировать код</button></div></div>
+    <div id="set-rem" hidden>
+      <p class="lbl" style="margin-top:16px">Время и пауза напоминаний</p>
+      <div id="rem-tokbox">
+        <p class="mute" style="font-size:14px;margin:0">Нужен один раз ключ GitHub, через который приложение меняет настройки напоминаний. Создай его на <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener" style="color:var(--acc)">github.com → Fine-grained token</a>: Repository access → Only select repositories → bld-trainer; Permissions → Contents: Read and write; срок самый длинный. Ключ хранится только на этом устройстве.</p>
+        <div class="row"><input id="rem-tok" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…" style="flex:1 1 12em"><button class="btn" id="rem-toksave">Сохранить</button></div>
+      </div>
+      <div id="rem-ctl" hidden>
+        <div class="row"><label class="mute" for="rem-hour">Время</label><span><select id="rem-hour"></select> <button class="ghost" id="rem-on">Включены</button></span></div>
+        <div class="row"><span class="mute">Пауза</span><span class="rem-p"><button class="ghost" data-p="1">1 день</button> <button class="ghost" data-p="3">3 дня</button> <button class="ghost" data-p="7">Неделя</button> <button class="ghost" data-p="0">Снять</button></span></div>
+        <div class="row"><span class="mute" id="rem-st" style="font-size:14px;flex:1 1 14em"></span><button class="ghost" id="rem-forget">Забыть ключ</button></div>
+      </div>
+      <p class="mute" id="rem-msg" style="font-size:14px;margin:6px 0 0"></p>
+    </div>
     <div class="row"><span class="mute">Все данные (схема, статистика, попытки)</span><button class="ghost" id="set-copy">Скопировать JSON</button></div>
     <textarea id="set-out" hidden readonly></textarea>
     <p class="mute" style="font-size:13px;margin-top:14px">Версия приложения: __VER__</p>
@@ -832,7 +876,53 @@ function bkTap(loc){if(bk.res||!bk.q)return;const q=bk.q,s=SET[q.k],t=s.idx[loc]
   else if(ok)why=`Начинаем новый цикл с буквы ${esc(L(t))}.`;
   bk.n++;if(ok){bk.ok++;bk.ms+=ms;}if(!S.bk)S.bk={n:0,ok:0,ms:0};S.bk.n++;if(ok){S.bk.ok++;S.bk.ms+=Math.round(ms);}dlog('brk',ok,ms);touch();
   bk.res={t,ok,ms,why};bkDraw();}
-function trSect(v){segSet('#tr-sect',v);$('#brk').hidden=v!=='brk';$('#tr-main').hidden=v==='brk';if(v==='brk'){if(!bk.q)bkNew();else bkDraw();}}
+function trSect(v){segSet('#tr-sect',v);$('#brk').hidden=v!=='brk';$('#mem').hidden=v!=='mem';$('#tr-main').hidden=v!=='trace';if(v==='brk'){if(!bk.q)bkNew();else bkDraw();}if(v==='mem'){if(!mm.st||mm.ph==='done')mmNew();else mmDraw();}}
+/* memo drill: memorize a scramble on a timer, wait without the cube, recall the letters */
+let mmd0='30';try{mmd0=localStorage.getItem('bld-mm-delay')||'30';}catch(e){}
+const mm={ph:'memo',st:null,scr:'',k:[],ref:{},inp:{e:[],c:[]},act:'e',t0:0,ms:0,delay:mmd0,until:0,tick:0,res:null};let cmm=null;
+const memOn=()=>!$('#mem').hidden;
+function mmNew(){clearInterval(mm.tick);mm.scr=genScramble();mm.st=applyAlg(solvedState(),mm.scr);mm.k=tr.mode==='both'?['e','c']:[tr.mode];
+  mm.ref={e:trace(mm.st,'e'),c:trace(mm.st,'c')};mm.inp={e:[],c:[]};mm.act=mm.k[0];mm.ph='memo';mm.res=null;mm.t0=performance.now();
+  mm.tick=setInterval(mmTick,100);mmDraw();}
+function mmTick(){if(!memOn()||cur!=='trace')return;const now=performance.now();
+  if(mm.ph==='memo')$('#mm-stat').textContent='Запоминание: '+fmt(now-mm.t0);
+  else if(mm.ph==='wait'){const l=mm.until-now;if(l<=0){mm.ph='recall';clearInterval(mm.tick);mmDraw();}else $('#mm-left').textContent=Math.ceil(l/1000);}}
+function mmGo(){if(mm.ph==='memo'){mm.ms=Math.round(performance.now()-mm.t0);const d=+mm.delay*1000;if(d){mm.ph='wait';mm.until=performance.now()+d;}else{mm.ph='recall';clearInterval(mm.tick);}mmDraw();}
+  else if(mm.ph==='wait'){mm.ph='recall';clearInterval(mm.tick);mmDraw();}
+  else if(mm.ph==='done')mmNew();}
+function mmType(i){if(mm.ph!=='recall')return;mm.inp[mm.act].push(i);mmDraw();}
+function mmBack(){if(mm.ph!=='recall')return;const a=mm.inp[mm.act];if(a.length)a.pop();else if(mm.act==='c'&&mm.k.includes('e')){mm.act='e';}mmDraw();}
+function mmCheck(){if(mm.ph!=='recall')return;let n=0,c=0,ok=true;const R={};
+  for(const k of mm.k){const ref=mm.ref[k],u=mm.inp[k],good=verify(mm.st,k,u);let m=0;for(let j=0;j<ref.length;j++)if(u[j]===ref[j])m++;else break;
+    R[k]={good,m,ref,u};n+=ref.length;c+=good?ref.length:m;ok=ok&&good;}
+  mm.res=R;mm.ph='done';
+  if(!Array.isArray(S.mm))S.mm=[];S.mm.unshift({d:Date.now(),k:tr.mode,ms:mm.ms,dl:+mm.delay,n,c,ok});S.mm=S.mm.slice(0,300);
+  dlog('mem',ok,mm.ms);touch();checkDay();mmDraw();}
+function mmDraw(){if(!mm.st)return;const hide=mm.ph==='wait'||mm.ph==='recall',v3=tr.view==='3d';
+  $('#mm-scr').textContent=hide?'Скрамбл спрятан':mm.scr;
+  $('#mm-net').hidden=hide||v3;$('#mm-3dbox').hidden=hide||!v3;
+  if(!hide){if(v3){if(!cmm)cmm=Cube3D($('#mm-3d'),null);cmm.paint({st:mm.st,hl:-1});}else $('#mm-net').innerHTML=net({st:mm.st,hl:-1});}
+  $('#mm-wait').hidden=mm.ph!=='wait';if(mm.ph==='wait')$('#mm-left').textContent=Math.ceil((mm.until-performance.now())/1000);
+  $('#mm-panel').hidden=mm.ph!=='recall';$('#mm-intro').hidden=mm.ph!=='memo';
+  for(const k of 'ec'){const el=$('#mm-'+k);el.hidden=!mm.k.includes(k);el.classList.toggle('on',mm.act===k);const b=el.querySelector('b');b.textContent=pairs(mm.inp[k])||'пусто';b.className=mm.inp[k].length?'':'mute';}
+  $('#mm-kb').innerHTML=keys({});
+  const go=$('#mm-go');go.textContent=mm.ph==='memo'?'Запомнил':mm.ph==='wait'?'Вспомнить сейчас':'Дальше';go.hidden=mm.ph==='recall';
+  if(mm.ph==='recall')$('#mm-stat').textContent='Запоминание: '+fmt(mm.ms)+'. Введи буквы по памяти';
+  if(mm.ph==='done')$('#mm-stat').textContent='';
+  const R=mm.res;if(!R){$('#mm-res').innerHTML='';return;}
+  let h='<div class="res">';for(const k of mm.k){const x=R[k],name=k==='e'?'Рёбра':'Углы';
+    h+=`<h3 class="${x.good?'okc':'badc'}">${name}: ${x.good?'всё верно':'есть ошибка'}</h3><p>Твоя память: <b style="white-space:nowrap">${x.u.length?pairsMark(x.u,x.good?-1:x.m):'пусто'}</b></p>`;
+    if(!x.good)h+=`<p class="mute">Правильно: ${esc(pairs(x.ref)||'всё на месте')}. Верно ${x.m} из ${x.ref.length} букв с начала.</p>`;}
+  const st=Array.isArray(S.mm)?S.mm:[],l10=st.slice(0,10);
+  h+=`<p class="mute" style="font-size:14px">Запоминание ${fmt(mm.ms)}, пауза ${mm.delay==='0'?'без паузы':mm.delay+' с'}. За последние ${l10.length}: верно ${l10.filter(v=>v.ok).length}.</p></div>`;
+  $('#mm-res').innerHTML=h;}
+segSet('#mm-delay',mm.delay);seg('#mm-delay',mm,'delay',()=>{try{localStorage.setItem('bld-mm-delay',mm.delay);}catch(e){}});
+$('#mm-go').addEventListener('click',mmGo);$('#mm-check').addEventListener('click',mmCheck);$('#mm-back').addEventListener('click',mmBack);
+$('#mm-giveup').addEventListener('click',()=>{if(mm.ph==='recall')mmCheck();});
+$('#mm-kb').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)mmType(+b.dataset.k);});
+for(const k of 'ec')$('#mm-'+k).addEventListener('click',()=>{if(mm.ph==='recall'){mm.act=k;mmDraw();}});
+$('#mm-reset').addEventListener('click',()=>{if(cmm)cmm.reset();});
+
 $('#tr-sect').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)trSect(b.dataset.v);});
 $('#bk-net').addEventListener('click',e=>{const r=e.target.closest('[data-loc]');if(r)bkTap(+r.dataset.loc);});
 $('#bk-next').addEventListener('click',bkNew);$('#bk-reset').addEventListener('click',()=>{if(cbk)cbk.reset();});
@@ -884,10 +974,10 @@ function pvStop(){clearInterval(pvTimer);pvTimer=0;if(tr.pv)tr.pv.play=false;}
 function pvPlay(){if(!tr.pv)return;if(tr.pv.play){pvStop();pvDraw();return;}const memoN=()=>{const k=tr.pv.k;return pathSteps(tr.st,k,tr.pv.src==='ref'?trace(tr.st,k):tr.inp[k]).steps.length;};
   if(tr.pv.j>=memoN()-1)tr.pv.j=-1;tr.pv.play=true;pvDraw();pvTimer=setInterval(()=>{if(!tr.pv){pvStop();return;}if(tr.pv.j>=memoN()-1){pvStop();pvDraw();return;}tr.pv.j++;pvDraw();},1400);}
 function trCont(){if(!tr.res)return;const R=tr.res;tr.act=R.e&&!R.e.ok?'e':R.c&&!R.c.ok?'c':tr.act;tr.res=null;trDraw();}
-seg('#tr-mode',tr,'mode',()=>{trNew();if(!$('#brk').hidden)bkNew();});
+seg('#tr-mode',tr,'mode',()=>{trNew();if(!$('#brk').hidden)bkNew();if(memOn())mmNew();});
 $('#tr-insp-body').addEventListener('click',e=>{const b=e.target.closest('[data-ik]');if(!b||!tr.ins)return;const k=b.dataset.ik,f=b.dataset.if,v=tr.ins[k],mx=k==='e'?11:7,o=f==='s'?'f':'s';
   v[f]=Math.max(0,Math.min(mx-v[o],v[f]+ +b.dataset.d));trDraw();});
-seg('#tr-view',tr,'view',()=>{try{localStorage.setItem('bld-tr-view',tr.view);}catch(e){}trDraw();if(!$('#brk').hidden)bkDraw();});
+seg('#tr-view',tr,'view',()=>{try{localStorage.setItem('bld-tr-view',tr.view);}catch(e){}trDraw();if(!$('#brk').hidden)bkDraw();if(memOn())mmDraw();});
 $$('#tr-view button').forEach(b=>b.classList.toggle('on',b.dataset.v===tr.view));
 $('#tr-reset').addEventListener('click',()=>{if(ct)ct.reset();});
 $('#tr-kb').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)trType(+b.dataset.k);});
@@ -1136,7 +1226,7 @@ function streakInfo(){const t=dkey();let d=dayOk(t)?t:shift(t,-1),n=0;while(dayO
   let prev=0;if(last){let x=last;while(dayOk(x)){prev++;x=shift(x,-1);}}
   return {n,today:dayOk(t),gap:last?gap:0,prev};}
 function checkDay(){const t=dkey();if(S.days&&S.days[t])return;const g=curStage(),plan=PLAN[g?g.id:'done'];
-  if(plan.some(([k,n])=>today(k)>=n)){if(!S.days)S.days={};S.days[t]=1;const n=streakInfo().n;if(n>(S.best||0))S.best=n;touch();
+  if(plan.some(([k,n])=>today(k)>=n)){if(!S.days)S.days={};S.days[t]=1;if(typeof remMark==='function')remMark();const n=streakInfo().n;if(n>(S.best||0))S.best=n;touch();
     toast(`День засчитан. Серия: ${n} ${plural(n,['день','дня','дней'])}`);}}
 let toastT=0;function toast(m){const e=$('#toast');e.textContent=m;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{e.hidden=true;},3500);}
 function streakDraw(){const k=streakInfo(),left=fixLeft(),t=dkey(),mon=MONTHS[new Date().getMonth()];
@@ -1170,6 +1260,36 @@ const tile=(a,b)=>b==null?'':`<div class="tile"><span>${a}</span><b>${b}</b></di
 const pct=(a,b)=>b?Math.round(a/b*100)+'%':null;
 const pg={mode:'k',metric:'acc'};
 const plural=(n,f)=>{const a=n%10,h=n%100;return f[a===1&&h!==11?0:a>=2&&a<=4&&(h<12||h>14)?1:2];};
+
+/* progress charts: one dot per attempt (filled = success, ring = miss), yellow line = average of the last 5 successes */
+function dotChart(box,title,pts,yfmt,okL,badL){if(!box)return;if(pts.length<2){box.hidden=true;return;}box.hidden=false;
+  const W=Math.max(300,Math.round(box.clientWidth-24||340)),H=190,pl=44,pr=10,pt=10,pb=26,iw=W-pl-pr,ih=H-pt-pb;
+  const ys=pts.map(p=>p.y),mx=Math.max(...ys)*1.08,mn=0;const step=[1,2,5,10,15,20,30,60,120,300,600,900,1200,1800].find(s=>mx/1000/s<=4)||3600;
+  const X=i=>pl+(pts.length===1?iw/2:i*iw/(pts.length-1)),Y=v=>pt+ih-(v-mn)/(mx-mn)*ih;
+  let g='';for(let v=0;v*1000<=mx;v+=step){const y=Y(v*1000).toFixed(1);g+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="#2c313c" stroke-width="1"/><text x="${pl-6}" y="${y}" text-anchor="end" dominant-baseline="central" fill="#9ba1ad" font-size="12">${yfmt(v)}</text>`;}
+  const avg=[];let win=[];pts.forEach((p,i)=>{if(p.ok){win.push(p.y);if(win.length>5)win.shift();}if(win.length>=3)avg.push([X(i),Y(win.reduce((a,b)=>a+b,0)/win.length)]);});
+  const line=avg.length>1?`<polyline points="${avg.map(a=>a[0].toFixed(1)+','+a[1].toFixed(1)).join(' ')}" fill="none" stroke="#ffd31a" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`:'';
+  const dots=pts.map((p,i)=>p.ok?`<circle cx="${X(i).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="4.5" fill="#2fc46b" stroke="#1a1d24" stroke-width="2"/>`:`<circle cx="${X(i).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="4" fill="#1a1d24" stroke="#ff5b4f" stroke-width="2"/>`).join('');
+  const hits=pts.map((p,i)=>`<rect data-i="${i}" x="${(X(i)-iw/pts.length/2).toFixed(1)}" y="${pt}" width="${Math.max(6,iw/pts.length).toFixed(1)}" height="${ih}" fill="transparent"/>`).join('');
+  const xl=`<text x="${pl}" y="${H-6}" fill="#9ba1ad" font-size="12">${esc(pts[0].lab)}</text><text x="${W-pr}" y="${H-6}" text-anchor="end" fill="#9ba1ad" font-size="12">${esc(pts[pts.length-1].lab)}</text>`;
+  box.innerHTML=`<p class="ct">${title}</p><div class="lg"><span><i style="background:#2fc46b"></i>${okL}</span><span><i style="border:2px solid #ff5b4f;width:8px;height:8px"></i>${badL}</span>${avg.length>1?'<span><i style="background:#ffd31a;border-radius:2px;height:3px;vertical-align:3px"></i>среднее из 5 успешных</span>':''}</div>`+
+    `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(title)}">${g}${line}${dots}${xl}${hits}</svg><div class="tip" hidden></div>`;
+  const tip=box.querySelector('.tip'),svg=box.querySelector('svg');
+  const show=e=>{const r=e.target.closest('[data-i]');if(!r){tip.hidden=true;return;}const i=+r.dataset.i,p=pts[i],sr=svg.getBoundingClientRect(),br=box.getBoundingClientRect(),k=sr.width/W;
+    tip.innerHTML=p.tip;tip.hidden=false;tip.style.left=Math.min(Math.max(X(i)*k+sr.left-br.left,60),br.width-60)+'px';tip.style.top=(Y(p.y)*k+sr.top-br.top)+'px';};
+  svg.addEventListener('pointermove',show);svg.addEventListener('pointerdown',show);svg.addEventListener('pointerleave',()=>{tip.hidden=true;});}
+const dlab=t=>new Date(t).toLocaleDateString('ru-RU',{day:'numeric',month:'short'});
+const secLab=v=>v>=60?Math.floor(v/60)+':'+String(v%60).padStart(2,'0'):v+'с';
+function chartsDraw(){
+  const sv=S.sv.slice(0,50).reverse();
+  dotChart($('#pg-sochart'),'Время сборок, последние '+sv.length,sv.map(v=>({y:v.m+v.x,ok:v.ok,lab:dlab(v.d),tip:`${dlab(v.d)}: <b>${fmt(v.m+v.x)}</b> ${v.ok?'успех':'DNF'}<br>запоминание ${fmt(v.m)}`})),secLab,'успех','DNF');
+  const wk=[],now=new Date();now.setHours(0,0,0,0);const mon=new Date(now);mon.setDate(now.getDate()-((now.getDay()+6)%7));
+  for(let w=7;w>=0;w--){const a=new Date(mon);a.setDate(mon.getDate()-7*w);const b=new Date(a);b.setDate(a.getDate()+7);const vs=S.sv.filter(v=>v.d>=a&&v.d<b);if(vs.length)wk.push([a,vs]);}
+  $('#pg-week').innerHTML=wk.length>=2?'<div class="lbl" style="margin-top:16px">Успешных сборок по неделям</div>'+wk.map(([a,vs])=>{const ok=vs.filter(v=>v.ok).length,p=Math.round(ok/vs.length*100);
+    return `<div class="wk"><span>с ${dlab(a)}</span><i><i style="width:${p}%"></i></i><b>${p}% · ${ok} из ${vs.length}</b></div>`;}).join(''):'';
+  const M=(Array.isArray(S.mm)?S.mm:[]).slice(0,50).reverse();
+  dotChart($('#pg-mmchart'),'Время запоминания, последние '+M.length,M.map(v=>({y:v.ms,ok:v.ok,lab:dlab(v.d),tip:`${dlab(v.d)}: <b>${fmt(v.ms)}</b>, ${v.ok?'вспомнил всё':'ошибка'}<br>верно ${v.c} из ${v.n} букв, пауза ${v.dl} с`})),secLab,'вспомнил всё','с ошибкой');}
+{const ro=new ResizeObserver(()=>{if(cur==='prog')chartsDraw();});ro.observe($('#v-prog'));}
 function progDraw(){todayDraw();
   const pf=pg.mode,TM=pg.metric==='time',sec=r=>r[0]-r[1]?r[2]/(r[0]-r[1])/1000:null,fs=t=>(t<10?t.toFixed(1).replace('.',','):Math.round(t))+'с';
   let ta=0,tw=0,tm=0,tn=0;
@@ -1193,15 +1313,17 @@ function progDraw(){todayDraw();
   $('#pg-so').innerHTML=tile('Попыток',all.length)+tile('Успешных',ok.length?`${ok.length} (${pct(ok.length,all.length)})`:'0')+tile('Лучшее время',best)+tile('Среднее из 5 последних',l5.length===5?fmt(l5.reduce((s,v)=>s+v.m+v.x,0)/5):null)+tile('Запоминание, среднее',avg(v=>v.m))+tile('Исполнение, среднее',avg(v=>v.x));
   const rc=all.filter(v=>v.md==='rec');
   if(rc.length)$('#pg-so').innerHTML+=tile('С записью памяти',rc.length)+tile('Память верна',pct(rc.filter(v=>v.mo).length,rc.length))+tile('DNF при верной памяти',rc.filter(v=>v.mo&&!v.ok).length);
-  const cnt={};let dn=0;for(const v of all)if(!v.ok){dn++;for(const r of v.r||[])cnt[r]=(cnt[r]||0)+1;}
+  const cnt={},rec={};let dn=0;for(const v of all)if(!v.ok){dn++;for(const r of v.r||[]){cnt[r]=(cnt[r]||0)+1;if(dn<=10)rec[r]=(rec[r]||0)+1;}}
   const ent=Object.entries(cnt).sort((a,b)=>b[1]-a[1]),mx=ent.length?ent[0][1]:1;
-  $('#pg-why').innerHTML=ent.length?`<div class="lbl" style="margin-top:16px">Причины DNF (всего ${dn})</div>`+ent.map(([k,n])=>`<div class="bar"><span>${esc(WHY[k]||k)}</span><i style="width:${n/mx*100}%"></i><b>${n}</b></div>`).join(''):'';
+  $('#pg-why').innerHTML=ent.length?`<div class="lbl" style="margin-top:16px">Причины DNF (всего ${dn})</div>`+ent.map(([k,n])=>`<div class="bar" style="grid-template-columns:minmax(0,11em) minmax(0,1fr) 4.5em"><span>${esc(WHY[k]||k)}</span><i style="width:${n/mx*100}%"></i><b>${n}${dn>10?` <small class="mute" title="в последних 10 DNF">(${rec[k]||0})</small>`:''}</b></div>`).join('')+(dn>10?'<p class="mute" style="font-size:13px;margin:4px 0 0">В скобках: сколько раз среди последних 10 DNF. Если число в скобках близко к общему, эта ошибка стала чаще.</p>':''):'';
+  const MM=Array.isArray(S.mm)?S.mm:[],mok=MM.filter(v=>v.ok),ml=MM.reduce((a,v)=>a+v.n,0),mc=MM.reduce((a,v)=>a+v.c,0);
+  $('#pg-mm').innerHTML=tile('Попыток',MM.length)+tile('Вспомнил всё',MM.length?`${mok.length} (${pct(mok.length,MM.length)})`:null)+tile('Верных букв',pct(mc,ml))+tile('Запоминание, среднее',mok.length?fmt(mok.reduce((a,v)=>a+v.ms,0)/mok.length):null)+tile('Самая длинная пауза с успехом',mok.length?Math.max(...mok.map(v=>v.dl))+' с':null);
   const X=S.ex||{n:0,ok:0,lt:0,ms:0};
   $('#pg-ex').innerHTML=tile('Серий',X.n)+tile('Кубик собран в конце',X.n?`${X.ok} (${pct(X.ok,X.n)})`:null)+tile('Среднее на букву',X.lt?fmtS(X.ms/X.lt):null);
   const xs=[];for(const k of 'ce')for(let i=0;i<24;i++){const r=S.ls['x'+k+i];if(r&&r[0]-r[1]>=2)xs.push([r[2]/(r[0]-r[1]),i,k]);}
   xs.sort((a,b)=>b[0]-a[0]);$('#pg-exslow').innerHTML=xs.length>=3?'Самые долгие буквы: '+xs.slice(0,5).map(([t,i,k])=>`<b>${esc(L(i))}</b> (${k==='c'?'угол':'ребро'}, ${fmtS(t)})`).join(', '):'';
-  const hasL=Object.keys(S.ls).some(x=>/^[rpk]?[ce]\d+$/.test(x)),hasT=!!(T.n||S.fs.a||(S.bk&&S.bk.n)),hasS=!!all.length,hasX=!!X.n;
-  $('#pg-let').hidden=!hasL;$('#pg-trw').hidden=!hasT;$('#pg-sow').hidden=!hasS;$('#pg-exw').hidden=!hasX;$('#pg-none').hidden=hasL||hasT||hasS||hasX;
+  const hasL=Object.keys(S.ls).some(x=>/^[rpk]?[ce]\d+$/.test(x)),hasT=!!(T.n||S.fs.a||(S.bk&&S.bk.n)),hasS=!!all.length,hasX=!!X.n,hasM=!!MM.length;
+  $('#pg-let').hidden=!hasL;$('#pg-trw').hidden=!hasT;$('#pg-sow').hidden=!hasS;$('#pg-exw').hidden=!hasX;$('#pg-mmw').hidden=!hasM;$('#pg-none').hidden=hasL||hasT||hasS||hasX||hasM;chartsDraw();
   if(document.activeElement!==$('#set-sch'))$('#set-sch').value=S.scheme;}
 seg('#pg-mode',pg,'mode',()=>progDraw());seg('#pg-metric',pg,'metric',()=>progDraw());
 $('#set-save').addEventListener('click',()=>{const v=Array.from($('#set-sch').value.replace(/\s+/g,'').toUpperCase());
@@ -1458,6 +1580,7 @@ document.addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('i
   const idx=e.key.length===1?letters().findIndex(ch=>ch.toUpperCase()===e.key.toUpperCase()):-1;
   if(cur==='scheme'&&(sc.dir==='f'||sc.dir==='k')&&idx>=0)scAnswer(idx===sc.q.i,idx);
   if(cur==='scheme'&&sc.dir==='p'&&idx>=0)scPair(idx);
+  if(cur==='trace'&&memOn()){if(e.key==='Backspace'){e.preventDefault();mmBack();}else if(e.key==='Enter'||e.code==='Space'){e.preventDefault();if(mm.ph==='recall'&&e.key==='Enter')mmCheck();else if(mm.ph!=='recall')mmGo();}else if(idx>=0)mmType(idx);return;}
   if(cur==='trace'){if(e.key==='Backspace'){e.preventDefault();trBack();}else if(e.key==='Enter'){e.preventDefault();trCheck();}else if(idx>=0)trType(idx);}});
 
 // wide layout: two columns only while the open view shows a cube or net
@@ -1487,8 +1610,37 @@ async function pushOn(){
   }catch(e){pushShow('Не получилось включить: '+(e&&e.message||e));}}
 $('#set-push').addEventListener('click',pushOn);
 $('#set-pushcopy').addEventListener('click',()=>{const t=$('#set-pushcode');t.select();(navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).then(()=>toast('Код скопирован'),()=>{document.execCommand('copy');toast('Код скопирован');});});
+
+/* reminder settings: the app writes reminder.json on the settings branch with a fine-grained token kept on this device;
+   the hourly job reads it (hour, on, pause, last = day already counted, sent = day already reminded) */
+const REM={api:'https://api.github.com/repos/Jokessik/bld-trainer/contents/reminder.json',cfg:null,sha:''};
+const remTok=()=>{try{return localStorage.getItem('bld-ghtok')||'';}catch(e){return '';}};
+const b64u=t=>btoa(String.fromCharCode(...new TextEncoder().encode(t))),u64=b=>new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+async function remGet(){const r=await fetch(REM.api+'?ref=settings&t='+Date.now(),{headers:{Authorization:'Bearer '+remTok(),Accept:'application/vnd.github+json'},cache:'no-store'});
+  if(!r.ok)throw new Error(r.status===401?'ключ не подходит':r.status===404?'нет доступа к bld-trainer':'GitHub ответил '+r.status);
+  const j=await r.json();REM.sha=j.sha;REM.cfg=Object.assign({hour:19,on:true,pause:'',last:'',sent:''},JSON.parse(u64(j.content)));return REM.cfg;}
+async function remPut(mut,msg){for(let n=0;n<2;n++){const c=await remGet();if(mut(c)===false)return c;
+    const r=await fetch(REM.api,{method:'PUT',headers:{Authorization:'Bearer '+remTok(),Accept:'application/vnd.github+json'},body:JSON.stringify({message:msg,branch:'settings',sha:REM.sha,content:b64u(JSON.stringify(c,null,2)+'\n')})});
+    if(r.ok){REM.sha=(await r.json()).content.sha;return c;}if(r.status!==409&&r.status!==422)throw new Error(r.status===403?'у ключа нет права Contents: Read and write':'GitHub ответил '+r.status);}
+  throw new Error('не удалось сохранить, попробуй ещё раз');}
+function remDraw(){const box=$('#set-rem');if(!box)return;box.hidden=!!window.claude;if(box.hidden)return;const tok=!!remTok(),c=REM.cfg;
+  $('#rem-tokbox').hidden=tok;$('#rem-ctl').hidden=!tok||!c;if(!c)return;
+  $('#rem-hour').value=String(c.hour);const on=$('#rem-on');on.textContent=c.on?'Включены':'Выключены';on.classList.toggle('on',c.on);on.setAttribute('aria-pressed',c.on);
+  const t=dkey(),ps=c.pause&&c.pause>t,d=ps?new Date(c.pause+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long'}):'';
+  $('#rem-st').textContent=!c.on?'Напоминания выключены.':ps?`Пауза: следующее напоминание ${d} в ${c.hour}:00.`:c.last===t?`Сегодня уже засчитано, напоминания не будет. Дальше каждый день в ${c.hour}:00.`:`Каждый день в ${c.hour}:00, если день ещё не засчитан.`;}
+const remMsg=m=>{$('#rem-msg').textContent=m||'';};
+async function remDo(mut,msg){remMsg('Сохраняю…');try{await remPut(mut,msg);remMsg('');remDraw();}catch(e){remMsg('Не получилось: '+e.message);}}
+async function remInit(){remDraw();if(!remTok()||window.claude)return;try{const c=await remGet();remDraw();if(dayOk(dkey())&&S.days&&S.days[dkey()]&&c.last!==dkey())remMark();}catch(e){remMsg('Настройки напоминаний: '+e.message);}}
+function remMark(){if(!remTok()||window.claude)return;const t=dkey();remPut(c=>{if(c.last===t)return false;c.last=t;},'Day counted').then(remDraw,()=>{});}
+$('#rem-hour').innerHTML=Array.from({length:18},(_,i)=>i+6).map(h=>`<option value="${h}">${h}:00</option>`).join('');
+$('#rem-toksave').addEventListener('click',async()=>{const v=$('#rem-tok').value.trim();if(!v)return;try{localStorage.setItem('bld-ghtok',v);}catch(e){}remMsg('Проверяю ключ…');
+  try{await remGet();$('#rem-tok').value='';remMsg('Ключ работает.');remDraw();if(S.days&&S.days[dkey()])remMark();}catch(e){try{localStorage.removeItem('bld-ghtok');}catch(x){}remMsg('Ключ не сработал: '+e.message);remDraw();}});
+$('#rem-hour').addEventListener('change',e=>{const h=+e.target.value;remDo(c=>{c.hour=h;},'Reminder time '+h+':00');});
+$('#rem-on').addEventListener('click',()=>{const v=!(REM.cfg&&REM.cfg.on);remDo(c=>{c.on=v;},v?'Reminders on':'Reminders off');});
+$('.rem-p').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;const n=+b.dataset.p;remDo(c=>{c.pause=n?shift(dkey(),n):'';},n?'Pause '+n+' d':'Pause off');});
+$('#rem-forget').addEventListener('click',()=>{try{localStorage.removeItem('bld-ghtok');}catch(e){}REM.cfg=null;remMsg('Ключ удалён с этого устройства.');remDraw();});
 let start='prog';try{start=localStorage.getItem('bld-tab')||'prog';}catch(e){}
-scNext();soList();progDraw();setTab(start);connect();pushMeta();
+scNext();soList();progDraw();setTab(start);connect();pushMeta();remInit();
 }
 </script>
 </body>

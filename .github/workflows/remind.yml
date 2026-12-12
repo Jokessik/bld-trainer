@@ -1,14 +1,21 @@
 name: Daily reminder
+# Runs every hour; tools/remind.js sends once a day at the hour set in the app (settings branch, reminder.json)
 on:
   schedule:
-    - cron: '0 17 * * *'
-    - cron: '0 18 * * *'
+    - cron: '7 * * * *'
   workflow_dispatch:
+permissions:
+  contents: write
+concurrency: remind
 jobs:
   send:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: settings
+          path: s
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -16,4 +23,11 @@ jobs:
       - run: node tools/remind.js
         env:
           PUSH_CONFIG: ${{ secrets.PUSH_CONFIG }}
-          SCHED: ${{ github.event.schedule }}
+          EVENT: ${{ github.event_name }}
+      - name: Save sent date
+        run: |
+          cd s
+          git config user.name "reminder bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reminder.json
+          git diff --cached --quiet || (git commit -m "Reminder sent" && git push)
