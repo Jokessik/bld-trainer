@@ -25,6 +25,20 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 .btn{min-height:44px;padding:0 18px;border-radius:10px;border:0;background:var(--acc);color:#1d1800;font-weight:600}
 .ghost{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:none}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:12px}
+/* WIDE screens from 1000px: the cube in a left column that stays in view, controls and keyboard on the right.
+   A view gets .two from layoutTwo() only while one of its .L visuals is showing; wrappers flatten with display:contents */
+@media (min-width:1000px){
+.app{max-width:1200px}
+#v-prog,body.on-prog .top{max-width:760px;margin-left:auto;margin-right:auto}
+.view.on.two{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:repeat(60,auto) 1fr;column-gap:28px;align-items:start}
+.view.two>*,.view.two .flat>*{grid-column:2}
+.view.two .flat:not([hidden]){display:contents}
+.view.two .L{grid-column:1;grid-row:1/-1;position:sticky;top:14px;margin:0!important}
+.view.two .L.nost{position:static}
+.view.two .scene{--s:300px}
+#v-trace.two .scene{--s:280px}
+.tabs{justify-content:center}.tabs button{flex:0 1 190px}
+}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -85,15 +99,15 @@ svg.tap rect[data-loc]{cursor:pointer}
 
 <section class="view" id="v-scheme">
   <div class="seg" id="sc-sect" style="margin-bottom:8px"><button class="on" data-v="letters">Буквы</button><button data-v="img">Образы для пар</button></div>
-  <div id="sc-letters">
+  <div id="sc-letters" class="flat">
   <div class="ctrls">
     <div class="seg" id="sc-type"><button class="on" data-v="c">Углы</button><button data-v="e">Рёбра</button><button data-v="all">Всё</button></div>
     <div class="seg" id="sc-view"><button class="on" data-v="net">Развёртка</button><button data-v="3d">3D-кубик</button></div>
     <div class="seg" id="sc-dir"><button class="on" data-v="k">Цвета → буква</button><button data-v="f">Наклейка → буква</button><button data-v="r">Буква → наклейка</button><button data-v="p">Напарники</button></div>
   </div>
   <div class="ask" id="sc-ask"></div>
-  <div class="netbox" id="sc-net"></div>
-  <div class="netbox" id="sc-3dbox" hidden><div class="scene" id="sc-3d"></div><div class="row" style="margin-top:0"><span class="mute" style="font-size:14px">Крути кубик пальцем или мышью</span><button class="ghost" id="sc-reset">Вид спереди</button></div></div>
+  <div class="netbox L" id="sc-net"></div>
+  <div class="netbox L" id="sc-3dbox" hidden><div class="scene" id="sc-3d"></div><div class="row" style="margin-top:0"><span class="mute" style="font-size:14px">Крути кубик пальцем или мышью</span><button class="ghost" id="sc-reset">Вид спереди</button></div></div>
   <div class="kb" id="sc-kb"></div>
   <div class="row"><span class="mute" id="sc-score"></span><span><button class="ghost" id="sc-pcube" hidden>Кубик: после ответа</button> <button class="ghost" id="sc-cheat" aria-pressed="false">Шпаргалка</button></span></div>
   <div id="sc-ptab" hidden>
@@ -163,19 +177,19 @@ svg.tap rect[data-loc]{cursor:pointer}
     <div class="seg" id="tr-mode"><button class="on" data-v="both">Всё</button><button data-v="e">Рёбра</button><button data-v="c">Углы</button></div>
     <div class="seg" id="tr-view"><button class="on" data-v="net" aria-label="Развёртка">2D</button><button data-v="3d" aria-label="3D-кубик">3D</button></div>
   </div>
-  <div id="brk" hidden>
+  <div id="brk" class="flat" hidden>
     <p class="mute" id="bk-intro" style="margin:0 2px 8px;font-size:15px">Цикл только что замкнулся. Нажми на любую деталь, которая <b style="color:var(--ink)">не на месте</b> и <b style="color:var(--ink)">ещё не была в памяти</b>: с неё начнётся новый цикл. Удобнее всего каждый раз искать по одному маршруту.</p>
     <div class="acard" id="bk-memo"></div>
-    <div class="netbox" id="bk-net"></div>
-    <div class="netbox" id="bk-3dbox" hidden><div class="scene" id="bk-3d"></div><div class="row" style="margin-top:0"><span class="mute" style="font-size:14px">Белый сверху, зелёный к тебе</span><button class="ghost" id="bk-reset">Вид спереди</button></div></div>
+    <div class="netbox L" id="bk-net"></div>
+    <div class="netbox L" id="bk-3dbox" hidden><div class="scene" id="bk-3d"></div><div class="row" style="margin-top:0"><span class="mute" style="font-size:14px">Белый сверху, зелёный к тебе</span><button class="ghost" id="bk-reset">Вид спереди</button></div></div>
     <div id="bk-res"></div>
     <div class="row"><span class="mute" id="bk-score" style="font-size:14px"></span><span><button class="ghost" id="bk-route" aria-pressed="false">Маршрут</button> <button class="btn" id="bk-next">Дальше</button></span></div>
     <details style="margin-top:12px"><summary>Маршрут осмотра</summary><p class="mute" style="font-size:15px;margin:8px 0 0">Ищи всегда в одном порядке, тогда искать не нужно: идёшь по маршруту до первой подходящей детали. <b style="color:var(--ink)">Рёбра:</b> верхний слой по кругу (перед, право, зад, лево), потом средний слой (перед-право, зад-право, зад-лево, перед-лево), потом нижний так же. <b style="color:var(--ink)">Углы:</b> верхний слой (перед-право, зад-право, перед-лево), потом нижний (перед-право, зад-право, зад-лево, перед-лево). Кнопка «Маршрут» пишет номера прямо на кубике.</p></details>
   </div>
-  <div id="tr-main">
+  <div id="tr-main" class="flat">
   <div class="row" style="margin:0 0 6px;align-items:flex-start"><p class="scr" id="tr-scr" style="flex:1 1 12em;margin:0"></p><button class="ghost" id="tr-scan">Сканировать кубик</button></div>
-  <div class="netbox" id="tr-net"></div>
-  <div class="netbox" id="tr-3dbox" hidden><div class="scene" id="tr-3d"></div><div class="row" style="margin-top:0"><span class="mute" style="font-size:14px">Белый сверху, зелёный к тебе. Крути пальцем</span><button class="ghost" id="tr-reset">Вид спереди</button></div></div>
+  <div class="netbox L" id="tr-net"></div>
+  <div class="netbox L" id="tr-3dbox" hidden><div class="scene" id="tr-3d"></div><div class="row" style="margin-top:0"><span class="mute" style="font-size:14px">Белый сверху, зелёный к тебе. Крути пальцем</span><button class="ghost" id="tr-reset">Вид спереди</button></div></div>
   <details class="insp" id="tr-insp"><summary>Осмотр: собранные и перевёрнутые детали</summary><div id="tr-insp-body"></div></details>
   <div class="kpanel" id="tr-panel">
   <div class="slots">
@@ -253,12 +267,12 @@ h2{font-size:21px;margin:28px 0 10px;letter-spacing:-.01em}
       <div class="row"><button class="ghost" id="scan-again">Переснять всё</button><button class="btn" id="scan-use">Готово</button></div>
     </div>
   </div>
-  <div id="so-main">
+  <div id="so-main" class="flat">
   <div class="row" style="margin:0 0 6px"><span class="mute">Скрамбл (белый сверху, зелёный к себе)</span><span><button class="ghost" id="so-scan">Сканировать кубик</button> <button class="ghost" id="so-new">Новый</button></span></div>
   <p class="scrbig" id="so-scr"></p>
   <div class="seg" id="so-cv" style="margin-bottom:10px"><button class="on" data-v="hide">Без кубика</button><button data-v="net">Развёртка</button><button data-v="3d">3D-кубик</button></div>
-  <div class="netbox" id="so-net" hidden style="margin-bottom:10px"></div>
-  <div class="netbox" id="so-3dbox" hidden style="margin-bottom:10px"><div class="scene" id="so-3d"></div><div class="row" style="margin-top:0"><span class="mute" style="font-size:14px">Так кубик выглядит в начале попытки</span><button class="ghost" id="so-reset">Вид спереди</button></div></div>
+  <div class="netbox L" id="so-net" hidden style="margin-bottom:10px"></div>
+  <div class="netbox L" id="so-3dbox" hidden style="margin-bottom:10px"><div class="scene" id="so-3d"></div><div class="row" style="margin-top:0"><span class="mute" style="font-size:14px">Так кубик выглядит в начале попытки</span><button class="ghost" id="so-reset">Вид спереди</button></div></div>
   <button class="pad" id="so-pad"><span id="so-phase"></span><b id="so-time">0,00</b><span id="so-split"></span></button>
   <div id="so-rec" hidden>
     <div class="slots">
@@ -337,7 +351,7 @@ h2{font-size:21px;margin:28px 0 10px;letter-spacing:-.01em}
 </style>
 <section class="view" id="v-alg">
   <div class="seg" id="al-sect" style="margin-bottom:12px"><button class="on" data-v="ref">Справочник</button><button data-v="ex">Исполнение на время</button></div>
-  <div id="al-ex" hidden>
+  <div id="al-ex" class="flat" hidden>
     <p class="mute" id="ex-intro" style="margin:0 2px 10px;font-size:15px">Возьми <b style="color:var(--ink)">собранный</b> кубик: белый сверху, зелёный к себе. Для каждой буквы сделай сетап, формулу и сетап обратно, потом нажми на карточку. Вторая половина серии повторяет буквы в обратном порядке, поэтому в конце кубик снова собран. Это и есть проверка.</p>
     <p class="mute" id="ex-intro2" hidden style="margin:0 2px 10px;font-size:15px">Кубика нет под рукой? Делай только сетап: проведи пальцем по наклейке, и слой повернётся в эту сторону. Широкий ход (l, d) делается двумя пальцами рядом или кнопкой «2 слоя» перед свайпом. Чтобы повернуть весь кубик для обзора, тяни за пустое место рядом с ним. Потом жми «Готово». Приложение проверит, что сетап привёл наклейку на место обмена и не задел буфер, а формулу и сетап обратно сделает само.</p>
     <div id="ex-set">
@@ -348,9 +362,9 @@ h2{font-size:21px;margin:28px 0 10px;letter-spacing:-.01em}
     <div class="seg" id="ex-cube" style="margin-bottom:10px"><button data-v="real">Настоящий кубик</button><button data-v="virt">Кубик на экране</button></div>
     </div>
     <button class="pad" id="ex-pad"><span id="ex-top"></span><b id="ex-big"></b><span id="ex-sub"></span></button>
-    <div id="ex-virt" hidden>
+    <div id="ex-virt" class="flat" hidden>
       <div class="fsq"><b class="big" id="ev-letter"></b><p id="ev-info"></p></div>
-      <div class="netbox" style="margin-top:8px"><div class="pscene" id="ev-3d"></div><div class="row" style="margin-top:0"><span class="mute" style="font-size:13px;line-height:1.35">Свайп по наклейке: слой<br>Двумя пальцами: два слоя<br>По пустому месту: весь кубик</span><span><button class="ghost" id="ev-wide" aria-pressed="false">2 слоя</button> <button class="ghost" id="ev-view">Вид спереди</button></span></div></div>
+      <div class="netbox L" style="margin-top:8px"><div class="pscene" id="ev-3d"></div><div class="row" style="margin-top:0"><span class="mute" style="font-size:13px;line-height:1.35">Свайп по наклейке: слой<br>Двумя пальцами: два слоя<br>По пустому месту: весь кубик</span><span><button class="ghost" id="ev-wide" aria-pressed="false">2 слоя</button> <button class="ghost" id="ev-view">Вид спереди</button></span></div></div>
       <div class="fsseq" id="ev-seq"></div>
       <div class="trow" style="margin-top:6px"><button class="ghost" id="ev-del">Стереть</button><button class="ghost" id="ev-clr">Сбросить</button><button class="btn" id="ev-ok">Готово</button></div>
       <div id="ev-msg"></div>
@@ -359,8 +373,8 @@ h2{font-size:21px;margin:28px 0 10px;letter-spacing:-.01em}
     <div class="trow" id="ex-ctl"><button class="ghost" id="ex-hint" aria-pressed="false">Подсказки</button><button class="ghost" id="ex-help">Не помню</button><button class="ghost" id="ex-stop">Прервать</button></div>
     <div id="ex-res"></div>
   </div>
-  <div id="al-ref">
-  <div class="netbox">
+  <div id="al-ref" class="flat">
+  <div class="netbox L nost">
     <h3 id="al-title" style="margin:2px 4px 10px;font-size:18px"></h3>
     <div class="seg" id="al-mode"><button data-v="3d">3D-кубик</button><button data-v="net">Развёртка</button><button class="on" data-v="both">Оба</button></div>
     <div class="pscene" id="al-3d"></div>
@@ -698,8 +712,8 @@ function scDraw(){const q=sc.q;if(!q)return;const loc=SET[q.k].L[q.i],kind=q.k==
   const v3=sc.view==='3d',o=K?{st:q.st,hl:SET[q.k].L[q.at],dim:false,lab,ringCol:sc.res?(sc.res.ok?'#2fc46b':'#ff5b4f'):''}:{hl:sc.dir==='f'||sc.res?loc:-1,dim:sc.dir==='f'||(P&&!!sc.res),keep:P?mates.map(j=>SET[q.k].L[j]):null,lab,tap:sc.dir==='r'&&!sc.res,ringCol:sc.res?(sc.res.ok?'#2fc46b':'#ff5b4f'):''},fb=sc.res?(sc.res.ok?' good':' bad'):'';
   $('#sc-net').hidden=v3;$('#sc-3dbox').hidden=!v3;
   const veil=P&&!sc.res&&!sc.pcube?' veil':'';
-  if(v3){if(!cs)cs=Cube3D($('#sc-3d'),loc=>{if(sc.dir==='r'&&!sc.lock&&sc.q)scAnswer(loc===SET[sc.q.k].L[sc.q.i],null);});cs.paint(o);$('#sc-3dbox').className='netbox'+fb+veil;}
-  else{$('#sc-net').innerHTML=net(o);$('#sc-net').className='netbox'+fb+veil;}
+  if(v3){if(!cs)cs=Cube3D($('#sc-3d'),loc=>{if(sc.dir==='r'&&!sc.lock&&sc.q)scAnswer(loc===SET[sc.q.k].L[sc.q.i],null);});cs.paint(o);$('#sc-3dbox').className='netbox L'+fb+veil;}
+  else{$('#sc-net').innerHTML=net(o);$('#sc-net').className='netbox L'+fb+veil;}
   const pb=$('#sc-pcube');pb.hidden=!P;pb.textContent=sc.pcube?'Кубик: всегда':'Кубик: после ответа';
   const m={};
   if(P){sc.pick.forEach(j=>m[j]=sc.res?(mates.includes(j)?'ok':'no'):'sel');if(sc.res)mates.forEach(j=>m[j]='ok');}
@@ -1443,6 +1457,12 @@ document.addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('i
   if(cur==='scheme'&&sc.dir==='p'&&idx>=0)scPair(idx);
   if(cur==='trace'){if(e.key==='Backspace'){e.preventDefault();trBack();}else if(e.key==='Enter'){e.preventDefault();trCheck();}else if(idx>=0)trType(idx);}});
 
+// wide layout: two columns only while the open view shows a cube or net
+{const W=matchMedia('(min-width:1000px)');let q=0;
+ const run=()=>{q=0;$$('.view').forEach(v=>v.classList.toggle('two',W.matches&&v.classList.contains('on')&&[...v.querySelectorAll('.L')].some(e=>e.getClientRects().length)));};
+ const ask=()=>{if(!q)q=requestAnimationFrame(run);};
+ new MutationObserver(ask).observe($('.app'),{subtree:true,attributes:true,attributeFilter:['hidden','class']});
+ W.addEventListener('change',ask);run();}
 let start='prog';try{start=localStorage.getItem('bld-tab')||'prog';}catch(e){}
 scNext();soList();progDraw();setTab(start);connect();
 }
