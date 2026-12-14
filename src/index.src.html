@@ -63,6 +63,10 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 #help-body dt{font-weight:600;margin-top:10px}#help-body dd{margin:2px 0 0 0;color:var(--mute)}
 .intro-in{max-width:520px;border-radius:18px;margin-bottom:auto;margin-top:auto}
 @media (max-width:560px){.intro-in{border-radius:18px 18px 0 0;margin:auto 0 0}}
+.stg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.stg button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:78px}
+.stg button b{font-size:16px}.stg button span{font-size:13px;color:var(--mute);line-height:1.3}.stg button i{font-style:normal;font-size:22px;line-height:1}
+.stg button.main{grid-column:1/-1;background:var(--acc);border-color:var(--acc);color:#1d1800}.stg button.main span{color:#3d3500}
 .intro-big{font-size:52px;line-height:1;margin:6px 0 10px}
 #intro-body h2{margin:0 0 8px}#intro-body p,#intro-body li{font-size:16px;line-height:1.5}
 .dots3{display:flex;gap:6px;justify-content:center;margin:14px 0 10px}.dots3 i{width:8px;height:8px;border-radius:50%;background:var(--line)}.dots3 i.on{background:var(--acc)}
@@ -529,6 +533,7 @@ h2{font-size:21px;margin:28px 0 10px;letter-spacing:-.01em}
 textarea{width:100%;height:120px;background:var(--pan);color:var(--ink);border:1px solid var(--line);border-radius:10px;font:13px/1.4 ui-monospace,monospace}
 </style>
 <section class="view" id="v-prog">
+  <div id="td-start"></div>
   <div class="acard" id="td-streak"></div>
   <div id="td-plan"></div>
   <div class="acard" id="td-stage"></div>
@@ -1290,7 +1295,21 @@ $('#td-stage').addEventListener('click',e=>{const b=e.target.closest('[data-lsn]
 $('#td-streak').addEventListener('click',e=>{if(!e.target.closest('#sk-fix'))return;const k=streakInfo();if(!k.gap||k.gap>fixLeft())return;
   if(!S.fix)S.fix={};if(!S.fixm)S.fixm={};let x=shift(dkey(),-1);for(let i=0;i<k.gap;i++){S.fix[x]=1;x=shift(x,-1);}
   const m=dkey().slice(0,7);S.fixm[m]=(S.fixm[m]||0)+k.gap;const n=streakInfo().n;if(n>(S.best||0))S.best=n;touch();todayDraw();toast(`Серия восстановлена: ${n} ${plural(n,['день','дня','дней'])}`);});
-function todayDraw(){streakDraw();const g=curStage(),n=g?STAGES.indexOf(g)+1:STAGES.length;
+function startDraw(){let hide=false;try{hide=localStorage.getItem('bld-start')==='0';}catch(e){}const box=$('#td-start');
+  if(hide){box.innerHTML=`<div class="row" style="margin:0 2px 10px"><span class="mute" style="font-size:14px">Как работает метод, уроки и инструкция</span><button class="ghost" data-st="show">Показать</button></div>`;return;}
+  const g=curStage(),ls=g&&LESSONS[g.id];
+  box.innerHTML=`<div class="acard"><div class="row" style="margin:0"><b style="font-size:18px">С чего начать</b><button class="ghost" data-st="hide" style="min-height:34px">Скрыть</button></div>
+    <div class="stg"><button class="main" data-st="demo"><i>▶</i><b>Посмотреть, как это работает</b><span>Весь метод на 3D-кубике за минуту: память, буквы, формулы</span></button>
+    <button data-st="intro"><i>👋</i><b>Знакомство</b><span>5 коротких экранов</span></button>
+    <button data-st="gd"><i>🧩</i><b>Сборка с подсказками</b><span>С открытыми глазами, шаг за шагом</span></button>
+    ${ls?`<button data-st="lesson"><i>🎓</i><b>Урок ступени</b><span>«${LESSONS[g.id][0]}»</span></button>`:''}
+    <button data-st="help"><i>❓</i><b>Инструкция</b><span>Что где и как пользоваться</span></button></div></div>`;}
+$('#td-start').addEventListener('click',e=>{const b=e.target.closest('[data-st]');if(!b)return;const a=b.dataset.st;
+  if(a==='hide'||a==='show'){try{localStorage.setItem('bld-start',a==='hide'?'0':'1');}catch(x){}startDraw();return;}
+  if(a==='demo'){setTab('solve');soSect('gd');dm.last=true;gd.i=-1;demoRun(true);}
+  else if(a==='intro')introOpen();else if(a==='gd'){setTab('solve');soSect('gd');gd.i=-1;gdDraw();}
+  else if(a==='lesson'){const g=curStage();if(g)lessonOpen(g.id);}else if(a==='help')helpOpen('start');});
+function todayDraw(){startDraw();streakDraw();const g=curStage(),n=g?STAGES.indexOf(g)+1:STAGES.length;
   $('#td-stage').innerHTML=g?`<h3 style="margin:0 0 4px;font-size:17px">Ступень ${n} из ${STAGES.length}: ${g.name}</h3><p class="mute" style="margin:0 0 8px">Цель: ${g.what}.${g.key!=='sv'?' Считаются последние 7 дней.':''}</p>`+
     stCrit(g).map(([l,v,f])=>`<div class="crit"><span>${l}</span><i><b class="${f>=1?'done':''}" style="width:${Math.round(f*100)}%"></b></i><span class="${f>=1?'okc':''}" style="white-space:nowrap">${v}</span></div>`).join('')+
     (LESSONS[g.id]?`<div class="row" style="margin-top:10px"><span class="${S.lsn&&S.lsn[g.id]?'mute':''}" style="font-size:15px">${S.lsn&&S.lsn[g.id]?`Урок «${LESSONS[g.id][0]}» пройден`:`Начни с урока «${LESSONS[g.id][0]}», 2 минуты`}</span><button class="${S.lsn&&S.lsn[g.id]?'ghost':'btn'}" data-lsn="${g.id}">Урок</button></div>`:''):
@@ -1684,13 +1703,14 @@ const INTRO=[
  ['🔤','Кубик как буквы','<p>У каждой наклейки есть своя буква. Ты записываешь кубик цепочкой букв, например «ТД ПЧ РА», и запоминаешь её парами, как короткие слова.</p>'],
  ['🔁','Одна буква, одна формула','<p>При сборке каждая буква превращается в короткую последовательность: несколько ходов, одна из трёх выученных формул и те же ходы обратно. Буква за буквой кубик собирается.</p>'],
  ['🗺️','Что где','<ul><li><b>Сегодня</b>: план на день и твоя ступень.</li><li><b>Схема</b>: учить буквы.</li><li><b>Трассировка</b>: записывать кубик буквами.</li><li><b>Сборка</b>: настоящая попытка с таймером.</li><li><b>Формулы</b>: формулы, сетапы и исполнение.</li></ul>'],
- ['✅','С чего начать','<p>Держи кубик <b>белым сверху, зелёным к себе</b>. Открой «Сегодня» и нажми на первый блок плана. Одного блока в день достаточно, чтобы серия росла.</p><p>Кнопка <b>?</b> в правом верхнем углу на каждом экране объясняет, что на нём делать.</p>']];
+ ['✅','С чего начать','<p>Держи кубик <b>белым сверху, зелёным к себе</b>. Открой «Сегодня» и нажми на первый блок плана. Одного блока в день достаточно, чтобы серия росла.</p><p>Кнопка <b>?</b> в правом верхнем углу на каждом экране объясняет, что на нём делать.</p><p><button class="btn" id="intro-demo" style="width:100%">▶ Посмотреть, как это работает</button></p>']];
 let introI=0;
 function introOpen(){introI=0;$('#intro').hidden=false;document.body.style.overflow='hidden';introDraw();}
 function introDraw(){const [ic,h,t]=INTRO[introI];$('#intro-body').innerHTML=`<div class="intro-big" aria-hidden="true">${ic}</div><h2 id="intro-h">${h}</h2>${t}`;
   $('#intro-dots').innerHTML=INTRO.map((_,i)=>`<i class="${i===introI?'on':''}"></i>`).join('');$('#intro-back').disabled=introI===0;$('#intro-next').textContent=introI===INTRO.length-1?'Начать':'Дальше';}
 function introClose(){$('#intro').hidden=true;document.body.style.overflow='';try{localStorage.setItem('bld-intro','1');}catch(e){}}
 $('#intro-next').addEventListener('click',()=>{if(introI<INTRO.length-1){introI++;introDraw();}else{introClose();setTab('prog');}});
+$('#intro').addEventListener('click',e=>{if(e.target.closest('#intro-demo')){introClose();setTab('solve');soSect('gd');dm.last=true;gd.i=-1;demoRun(true);}});
 $('#intro-back').addEventListener('click',()=>{if(introI>0){introI--;introDraw();}});$('#intro-skip').addEventListener('click',introClose);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#help').hidden)helpClose();if(!$('#intro').hidden)introClose();if(!$('#lesson').hidden)lessonClose(false);}});
 
