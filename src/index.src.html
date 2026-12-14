@@ -1797,7 +1797,7 @@ $('#gd').addEventListener('click',e=>{const b=e.target.closest('[data-gd]');if(!
 $('#gd-view').addEventListener('click',()=>{if(gdc)gdc.reset();});
 
 /* demonstration: the whole method on the 3D cube, from the scramble to the solved cube, with a caption for every step */
-const dm={on:false,gen:0,paused:false,speed:1};
+const dm={on:false,gen:0,paused:false,speed:0.5};
 const dmSleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function dmGate(g){while(dm.paused&&g===dm.gen)await dmSleep(120);if(g!==dm.gen)throw 'stop';}
 async function dmWait(g,ms){const t=performance.now();while(true){await dmGate(g);const left=ms/dm.speed-(performance.now()-t);if(left<=0)return;await dmSleep(Math.min(60,left));}}

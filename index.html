@@ -598,7 +598,7 @@ textarea{width:100%;height:120px;background:var(--pan);color:var(--ink);border:1
     </div>
     <div class="row"><span class="mute">Все данные (схема, статистика, попытки)</span><button class="ghost" id="set-copy">Скопировать JSON</button></div>
     <textarea id="set-out" hidden readonly></textarea>
-    <p class="mute" style="font-size:13px;margin-top:14px">Версия приложения: 2026-12-14 12:04 UTC</p>
+    <p class="mute" style="font-size:13px;margin-top:14px">Версия приложения: 2026-12-14 12:09 UTC</p>
     <div class="row"><span class="mute">Перенести данные с другого устройства или версии</span><button class="ghost" id="set-imp">Вставить JSON</button></div>
     <div id="set-impbox" hidden>
       <textarea id="set-in" placeholder="Вставь сюда скопированный JSON" style="margin-top:8px"></textarea>
@@ -1865,7 +1865,7 @@ $('#gd').addEventListener('click',e=>{const b=e.target.closest('[data-gd]');if(!
 $('#gd-view').addEventListener('click',()=>{if(gdc)gdc.reset();});
 
 /* demonstration: the whole method on the 3D cube, from the scramble to the solved cube, with a caption for every step */
-const dm={on:false,gen:0,paused:false,speed:1};
+const dm={on:false,gen:0,paused:false,speed:0.5};
 const dmSleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function dmGate(g){while(dm.paused&&g===dm.gen)await dmSleep(120);if(g!==dm.gen)throw 'stop';}
 async function dmWait(g,ms){const t=performance.now();while(true){await dmGate(g);const left=ms/dm.speed-(performance.now()-t);if(left<=0)return;await dmSleep(Math.min(60,left));}}
