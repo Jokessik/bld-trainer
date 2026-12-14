@@ -101,6 +101,19 @@ async def main():
         await pg.click('#tabs [data-t="solve"]');await pg.click('#so-sect [data-v="gd"]');await pg.click('[data-gd="start"]')
         check('Шаг 1' in await pg.inner_text('#gd-top'),'guided solve shows the first step')
         await pg.click('#so-sect [data-v="blind"]')
+        # whole-method demonstration (short example, skipped through)
+        await pg.click('#tabs [data-t="solve"]');await pg.click('#so-sect [data-v="gd"]')
+        for _ in range(40):
+            if await pg.query_selector('[data-gd="demo1"]'): break
+            await pg.click('[data-gd="back"]')
+        await pg.click('[data-gd="demo1"]');await pg.click('[data-sp="4"]')
+        for _ in range(400):
+            if 'Кубик собран' in await pg.inner_text('#gd-top'): break
+            try: await pg.click('[data-dm="skip"]',timeout=300)
+            except Exception: pass
+            await pg.wait_for_timeout(80)
+        check('Кубик собран' in await pg.inner_text('#gd-top') and await pg.evaluate("window.__bld.gdc.st.every((v,i)=>v===i)"),'demonstration ends with a solved cube')
+        await pg.click('[data-dm="stop"]')
         check(not errs,'no JS errors '+str(errs))
         await b.close()
 asyncio.run(main())
