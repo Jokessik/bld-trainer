@@ -47,7 +47,25 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 <div class="app">
 
 <style>
-.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:14px}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:14px;padding-right:46px}
+.helpb{position:fixed;top:calc(10px + env(safe-area-inset-top));right:max(10px,calc((100vw - 640px)/2 + 6px));z-index:8;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:rgba(17,19,24,.85);color:var(--ink);font:600 19px Rubik,sans-serif;padding:0}
+@media (min-width:1000px){.helpb{right:max(10px,calc((100vw - 1200px)/2 + 6px))}}
+.view>:first-child{margin-right:46px}
+.sheet{position:fixed;inset:0;z-index:20;background:rgba(6,7,10,.72);display:flex;justify-content:center;align-items:flex-end}
+.sheet[hidden]{display:none}
+.sheet-in{background:var(--bg);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.5)}
+.sheet-top{display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:-16px;background:var(--bg);padding:6px 0 8px;z-index:1}
+.sheet-top h2{margin:0}
+.hchips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
+.hchips button{min-height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--line);background:none;color:var(--mute);font-size:14px}
+.hchips button.on{background:var(--acc);border-color:var(--acc);color:#1d1800}
+#help-body h3{margin:18px 0 6px}#help-body p,#help-body li{font-size:16px;line-height:1.5}#help-body ul{padding-left:20px;margin:6px 0}
+#help-body dt{font-weight:600;margin-top:10px}#help-body dd{margin:2px 0 0 0;color:var(--mute)}
+.intro-in{max-width:520px;border-radius:18px;margin-bottom:auto;margin-top:auto}
+@media (max-width:560px){.intro-in{border-radius:18px 18px 0 0;margin:auto 0 0}}
+.intro-big{font-size:52px;line-height:1;margin:6px 0 10px}
+#intro-body h2{margin:0 0 8px}#intro-body p,#intro-body li{font-size:16px;line-height:1.5}
+.dots3{display:flex;gap:6px;justify-content:center;margin:14px 0 10px}.dots3 i{width:8px;height:8px;border-radius:50%;background:var(--line)}.dots3 i.on{background:var(--acc)}
 .top h1{font-size:clamp(26px,7.4vw,34px);white-space:nowrap;line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:700}
 .top p{margin:4px 0 0;color:var(--mute);font-size:15px}
 body:not(.on-prog) .top{display:none}
@@ -93,6 +111,29 @@ svg.tap rect[data-loc]{cursor:pointer}
 .big{font-size:60px;font-weight:700;line-height:1;color:var(--acc)}
 .kind{font-size:13px;padding:3px 10px;border-radius:20px;background:var(--line);color:var(--ink)}
 </style>
+<button class="helpb" id="help-btn" aria-label="Инструкция к этому экрану">?</button>
+<div class="sheet" id="help" hidden role="dialog" aria-modal="true" aria-labelledby="help-h">
+  <div class="sheet-in">
+    <div class="sheet-top"><h2 id="help-h">Инструкция</h2><button class="ghost" id="help-x">Закрыть</button></div>
+    <div class="hchips" id="help-nav"></div>
+    <div id="help-body"></div>
+  </div>
+</div>
+<div class="sheet" id="intro" hidden role="dialog" aria-modal="true" aria-labelledby="intro-h">
+  <div class="sheet-in intro-in">
+    <div id="intro-body"></div>
+    <div class="dots3" id="intro-dots"></div>
+    <div class="trow"><button class="ghost" id="intro-skip">Пропустить</button><button class="ghost" id="intro-back">Назад</button><button class="btn" id="intro-next">Дальше</button></div>
+  </div>
+</div>
+<div class="sheet" id="lesson" hidden role="dialog" aria-modal="true" aria-labelledby="ls-h">
+  <div class="sheet-in intro-in">
+    <p class="mute" id="ls-k" style="margin:0 0 4px;font-size:14px"></p>
+    <div id="ls-body"></div>
+    <div class="dots3" id="ls-dots"></div>
+    <div class="trow"><button class="ghost" id="ls-x">Закрыть</button><button class="ghost" id="ls-back">Назад</button><button class="btn" id="ls-next">Дальше</button></div>
+  </div>
+</div>
 <header class="top">
   <div><h1>Слепая сборка</h1><p>Тренажёр Old Pochmann</p></div>
   <div id="sync">Загрузка…</div>
@@ -268,6 +309,13 @@ summary{cursor:pointer;min-height:28px}
 h2{font-size:21px;margin:28px 0 10px;letter-spacing:-.01em}
 </style>
 <section class="view" id="v-solve">
+  <div class="seg" id="so-sect" style="margin-bottom:10px"><button class="on" data-v="blind">Вслепую</button><button data-v="gd">С подсказками</button></div>
+  <div id="gd" class="flat" hidden>
+    <div id="gd-top"></div>
+    <div class="netbox L" id="gd-box" hidden><div class="pscene" id="gd-3d"></div><div class="row" style="margin-top:0"><span class="mute" style="font-size:13px">Так кубик должен выглядеть перед этим шагом. Обведено место буквы.</span><button class="ghost" id="gd-view">Вид спереди</button></div></div>
+    <div id="gd-ctl"></div>
+  </div>
+  <div id="so-wrap" class="flat">
   <div class="seg" id="so-mode" style="margin-bottom:12px"><button class="on" data-v="mind">Память в уме</button><button data-v="rec">С записью памяти</button></div>
   <div id="scan" hidden>
     <div class="row" style="margin:0 0 8px"><b id="scan-step" style="font-size:18px"></b><button class="ghost" id="scan-x">Отмена</button></div>
@@ -317,6 +365,7 @@ h2{font-size:21px;margin:28px 0 10px;letter-spacing:-.01em}
   <details id="so-memo"><summary>Правильная память для этого скрамбла</summary><div id="so-memo-body"></div></details>
   <h2>Последние попытки</h2>
   <div id="so-list"></div>
+  </div>
   </div>
 </section>
 
@@ -556,7 +605,7 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DEF='АБВГДЕЖЗИКЛМНОПРСТУФХЦЧШ',LSK='bld-trainer-v1';
 const COL=['#f5f4ef','#e4322b','#15a34a','#ffd31a','#ff8a1f','#2563d9'];
-const blank=()=>({v:1,scheme:DEF,ls:{},tr:{n:0,ea:0,eo:0,ca:0,co:0,ms:0,ia:0,io:0,h:[]},sv:[],fs:{a:0,o:0},ex:{n:0,ok:0,lt:0,ms:0},bk:{n:0,ok:0,ms:0},pw:{},dl:{},img:{},stg:[],days:{},fix:{},fixm:{},best:0,upd:0});
+const blank=()=>({v:1,scheme:DEF,ls:{},tr:{n:0,ea:0,eo:0,ca:0,co:0,ms:0,ia:0,io:0,h:[]},sv:[],fs:{a:0,o:0},ex:{n:0,ok:0,lt:0,ms:0},bk:{n:0,ok:0,ms:0},gd:{n:0},lsn:{},pw:{},dl:{},img:{},stg:[],days:{},fix:{},fixm:{},best:0,upd:0});
 let S=blank();
 function adopt(d){if(!d||d.v!==1)return false;const b=blank(),x=JSON.parse(JSON.stringify(d));S=Object.assign(b,x);S.tr=Object.assign(blank().tr,x.tr||{});if(typeof S.scheme!=='string'||Array.from(S.scheme).length!==24)S.scheme=DEF;if(!Array.isArray(S.sv))S.sv=[];S.fs=Object.assign({a:0,o:0},x.fs||{});return true;}
 try{adopt(JSON.parse(localStorage.getItem(LSK)));}catch(e){}
@@ -1204,9 +1253,9 @@ const STAGES=[
   {id:'s4',name:'Трассировка',what:'трассировка с первой проверки',key:'tr',acc:80,min:10},
   {id:'s5',name:'Образы',what:'образы для 100 самых частых пар (около трети всех пар в сборках) и тренировка',key:'im',acc:90,min:60,imgs:100},
   {id:'s6',name:'Первая сборка вслепую',what:'одна успешная сборка',key:'sv',succ:1}];
-const PLAN={s1:[['k',40],['f',20]],s3:[['k',40],['tr',3]],s4:[['tr',5],['brk',15],['ex',20]],s5:[['imn',10],['im',30],['tr',3]],s6:[['sv',2],['ex',20],['im',20]],done:[['sv',3],['ex',20],['im',20]]};
-const BNAME={f:'Наклейка → буква',r:'Буква → наклейка',p:'Напарники',k:'Цвета → буква',tr:'Трассировка',sv:'Сборка с записью памяти',im:'Образы: тренировка',imn:'Новые образы',ex:'Исполнение на время',brk:'Найди разрыв'};
-const BUNIT={tr:'скрамблов',sv:'попыток',imn:'образов',ex:'букв'};
+const PLAN={s1:[['k',40],['f',20]],s3:[['k',40],['tr',3]],s4:[['tr',5],['brk',15],['ex',20]],s5:[['imn',10],['im',30],['tr',3]],s6:[['gd',1],['sv',2],['ex',20]],done:[['sv',3],['ex',20],['im',20]]};
+const BNAME={f:'Наклейка → буква',r:'Буква → наклейка',p:'Напарники',k:'Цвета → буква',tr:'Трассировка',sv:'Сборка с записью памяти',im:'Образы: тренировка',imn:'Новые образы',ex:'Исполнение на время',brk:'Найди разрыв',gd:'Сборка с подсказками'};
+const BUNIT={tr:'скрамблов',sv:'попыток',imn:'образов',ex:'букв',gd:'сборка'};
 function stCrit(g){const w=win(g.key),a=w[0],acc=a?Math.round(w[1]/a*100):0,sec=w[1]?w[2]/w[1]/1000:null,rows=[];
   if(g.succ){const n=S.sv.filter(v=>v.ok).length;rows.push(['Успешных',`${n} из ${g.succ}`,Math.min(1,n/g.succ)]);return rows;}
   rows.push(['За 7 дней',`${a} из ${g.min}`,Math.min(1,a/g.min)]);
@@ -1236,12 +1285,14 @@ function streakDraw(){const k=streakInfo(),left=fixLeft(),t=dkey(),mon=MONTHS[ne
     (k.gap<=left?`<div class="row" style="margin-top:6px"><span class="mute" style="font-size:14px">Восстановлений в ${mon}: ${left} из 3</span><button class="btn" id="sk-fix">Восстановить (${k.gap})</button></div>`:`<p class="mute">Восстановлений в этом месяце осталось ${left}, а нужно ${k.gap}.</p>`)+'</div>';
   else h+=`<p class="mute" style="font-size:13px;margin:0">${fx?'Голубые дни восстановлены. ':''}Восстановлений в ${mon}: ${left} из 3</p>`;
   $('#td-streak').innerHTML=h;}
+$('#td-stage').addEventListener('click',e=>{const b=e.target.closest('[data-lsn]');if(b)lessonOpen(b.dataset.lsn);});
 $('#td-streak').addEventListener('click',e=>{if(!e.target.closest('#sk-fix'))return;const k=streakInfo();if(!k.gap||k.gap>fixLeft())return;
   if(!S.fix)S.fix={};if(!S.fixm)S.fixm={};let x=shift(dkey(),-1);for(let i=0;i<k.gap;i++){S.fix[x]=1;x=shift(x,-1);}
   const m=dkey().slice(0,7);S.fixm[m]=(S.fixm[m]||0)+k.gap;const n=streakInfo().n;if(n>(S.best||0))S.best=n;touch();todayDraw();toast(`Серия восстановлена: ${n} ${plural(n,['день','дня','дней'])}`);});
 function todayDraw(){streakDraw();const g=curStage(),n=g?STAGES.indexOf(g)+1:STAGES.length;
   $('#td-stage').innerHTML=g?`<h3 style="margin:0 0 4px;font-size:17px">Ступень ${n} из ${STAGES.length}: ${g.name}</h3><p class="mute" style="margin:0 0 8px">Цель: ${g.what}.${g.key!=='sv'?' Считаются последние 7 дней.':''}</p>`+
-    stCrit(g).map(([l,v,f])=>`<div class="crit"><span>${l}</span><i><b class="${f>=1?'done':''}" style="width:${Math.round(f*100)}%"></b></i><span class="${f>=1?'okc':''}" style="white-space:nowrap">${v}</span></div>`).join(''):
+    stCrit(g).map(([l,v,f])=>`<div class="crit"><span>${l}</span><i><b class="${f>=1?'done':''}" style="width:${Math.round(f*100)}%"></b></i><span class="${f>=1?'okc':''}" style="white-space:nowrap">${v}</span></div>`).join('')+
+    (LESSONS[g.id]?`<div class="row" style="margin-top:10px"><span class="${S.lsn&&S.lsn[g.id]?'mute':''}" style="font-size:15px">${S.lsn&&S.lsn[g.id]?`Урок «${LESSONS[g.id][0]}» пройден`:`Начни с урока «${LESSONS[g.id][0]}», 2 минуты`}</span><button class="${S.lsn&&S.lsn[g.id]?'ghost':'btn'}" data-lsn="${g.id}">Урок</button></div>`:''):
     '<h3 style="margin:0">Все ступени пройдены</h3><p class="mute" style="margin:4px 0 0">Дальше: регулярные сборки и скорость.</p>';
   const plan=PLAN[g?g.id:'done'];
   $('#td-plan').innerHTML=`<p class="lbl" style="margin:16px 2px 8px">План на сегодня. Любой один блок засчитывает день.</p>`+plan.map(([k,t])=>{const d=today(k),f=Math.min(1,d/t);return `<div class="blk${f>=1?' done':''}"><p><b>${BNAME[k]}</b><br><span class="mute" style="font-size:14px">${d} из ${t} ${BUNIT[k]||'ответов'}${f>=1?', готово':''}</span></p><button class="${f>=1?'ghost':'btn'}" data-go="${k}">${f>=1?'Ещё':'Начать'}</button><div class="bar"><b style="width:${Math.round(f*100)}%"></b></div></div>`;}).join('');
@@ -1252,7 +1303,8 @@ function goBlock(k){if('frpk'.includes(k)&&k.length===1){setTab('scheme');scSect
   else if(k==='sv'){setTab('solve');if(so.ph==='idle'){so.mode='rec';segSet('#so-mode','rec');soDraw();}}
   else if(k==='im'||k==='imn'){setTab('scheme');scSect('img');imMode(k==='imn'?'base':'drill');}
   else if(k==='ex'){setTab('alg');alSect('ex');}
-  else if(k==='brk'){setTab('trace');trSect('brk');}}
+  else if(k==='brk'){setTab('trace');trSect('brk');}
+  else if(k==='gd'){setTab('solve');soSect('gd');}}
 $('#td-plan').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)goBlock(b.dataset.go);});
 
 /* progress */
@@ -1491,7 +1543,7 @@ function exBuild(){const n=+ex.len/2;if(ex.type!=='all')return mirror(exHalf(ex.
 const exHow=(k,i)=>{const su=SETUP[k][i],nm=k==='e'?'T-perm':'Y-perm';return su?`${su} · ${nm} · ${invAlg(su)}`:`${nm}, без сетапа`;};
 function exTick(){if(ex.ph!=='run')return;const e=$('#ex-clock');if(e)e.textContent=fmt(performance.now()-ex.t0);ex.raf=requestAnimationFrame(exTick);}
 let evc=null;
-window.__bld={get tilt(){return Tilt;},Q,get ex(){return ex;},get evc(){return evc;},applyAlg,solvedState,LOC,COL};
+window.__bld={get tilt(){return Tilt;},get gd(){return gd;},gdNew:()=>gdNew(),gdState:n=>gdState(n),Q,get ex(){return ex;},get evc(){return evc;},applyAlg,solvedState,LOC,COL};
 const exSetupOk=(k,i,mv)=>{const s=SET[k],sw=s.L[k==='e'?3:15],st=applyAlg(solvedState(),mv.join(' '));return st[sw]===s.L[i]&&locsAt(LOC[s.L[s.buf]].p).every(x=>st[x]===x)&&SIDE[k].every(p=>locsAt(p).every(x=>st[x]===x));};
 function evDraw(sync=true){const V=ex.cube==='virt'&&ex.ph==='run';$('#ex-virt').hidden=!V;$('#ex-pad').hidden=V;if(!V)return;
   const [k,i]=ex.seq[ex.pos],nx=ex.seq[ex.pos+1],show=ex.hint||ex.help.includes(ex.pos);
@@ -1559,6 +1611,161 @@ $('#ex-help').addEventListener('click',()=>{if(ex.ph==='run'&&!ex.help.includes(
 $('#ex-stop').addEventListener('click',()=>{if(ex.ph!=='run')return;cancelAnimationFrame(ex.raf);ex.ph='idle';ex.res=null;ex.msg='';exDraw();$('#ex-res').innerHTML=`<p class="mute" style="margin-top:10px">Серия прервана и не записана.${ex.cube==='virt'?'':' Кубик, скорее всего, разобран: собери его обычным способом.'}</p>`;});
 $('#ex-res').addEventListener('click',e=>{const b=e.target.closest('[data-ex]');if(b)exSave(b.dataset.ex==='ok');});
 
+/* instructions: one chapter per screen, opened by the ? button; a short tour on first launch */
+const HELP=[
+ ['start','С чего начать',`<p>Сборка вслепую идёт в два этапа. Сначала ты смотришь на кубик и запоминаешь его как цепочку букв. Потом закрываешь глаза и собираешь по памяти: каждая буква означает одну короткую формулу.</p>
+  <p>Приложение учит этому по шагам. Открывай вкладку <b>«Сегодня»</b>: там серия дней, план на сегодня и твоя ступень. Нажимай на блок плана, и приложение откроет нужное упражнение. Достаточно сделать <b>любой один блок</b>, чтобы день засчитался.</p>
+  <h3>Ступени</h3><ul><li>Буквы по цветам: узнавать букву наклейки на размешанном кубике.</li><li>То же быстро, до 3 секунд.</li><li>Трассировка: записывать весь кубик буквами.</li><li>Образы для пар букв, чтобы память держалась.</li><li>Первая сборка вслепую.</li></ul>
+  <p>Ступень переключается сама, когда за последние 7 дней выполнены её условия. Условия видны в карточке ступени, там же короткий урок к ней.</p>
+  <h3>Как держать кубик</h3><p>Всегда <b>белым сверху и зелёным к себе</b>. Все упражнения, буквы и формулы считают кубик в таком положении.</p>`],
+ ['method','Метод',`<p>Приложение учит методу <b>Old Pochmann</b>: самому простому способу собирать вслепую. Он медленный, зато в нём всего три формулы.</p>
+  <h3>Буквы</h3><p>У каждой наклейки, кроме центров, есть своя буква: 24 буквы для рёбер и 24 для углов. Схема видна на вкладке «Схема», её можно поменять в настройках.</p>
+  <h3>Буфер и место обмена</h3><p><b>Буфер</b> это деталь, с которой всё начинается: бело-красное ребро и бело-оранжево-синий угол. Ты смотришь, какая наклейка сейчас стоит в буфере, и пишешь букву места, куда она должна попасть. Потом смотришь на то место, и так дальше.</p>
+  <p>При сборке каждая буква делается так: <b>сетап</b> (несколько ходов, которые приводят нужное место к месту обмена), <b>формула</b> (меняет буфер и место обмена местами), <b>сетап обратно</b>. Место обмена для рёбер это бело-оранжевое ребро, для углов красная наклейка красно-жёлто-зелёного угла.</p>
+  <h3>Циклы и разрыв</h3><p>Иногда в буфер возвращается сама буферная деталь, а кубик ещё не собран. Это значит, что цикл замкнулся. Тогда берут любую деталь, которая ещё не на месте и не встречалась в памяти, и пишут её букву: это <b>разрыв цикла</b>. Потом снова следуют за наклейками, пока не вернутся к этой детали.</p>
+  <h3>Чётность</h3><p>Если букв рёбер нечётное число, после рёбер делается ещё одна формула (Ra-perm), иначе углы не сойдутся.</p>
+  <h3>Сколько букв должно быть</h3><p>Деталей не на месте плюс число разрывов плюс по две буквы на каждую деталь, которая стоит на месте, но перевёрнута или повёрнута.</p>`],
+ ['prog','Сегодня',`<ul><li><b>Серия</b>: сколько дней подряд засчитано. Пропустил день, можно восстановить, 3 раза в месяц.</li>
+  <li><b>План на сегодня</b>: блоки упражнений для твоей ступени. Нажми на блок, и откроется нужный режим.</li>
+  <li><b>Ступень</b>: что сейчас учишь и сколько осталось до следующей. «Все ступени» показывает весь путь.</li>
+  <li><b>Статистика</b> появляется по мере тренировок: тепловая карта букв, трассировка, исполнение, сборки и причины неудач.</li>
+  <li><b>Настройки и данные</b>: буквенная схема, наклон телефона, перенос данных между устройствами.</li></ul>`],
+ ['scheme','Схема',`<p>Здесь учатся буквы. Вверху выбери углы, рёбра или всё и вид: развёртка или 3D-кубик.</p>
+  <ul><li><b>Цвета → буква</b> (главный режим): кубик размешан, одна наклейка отмечена. Назови её букву по цветам детали.</li>
+  <li><b>Наклейка → буква</b>: то же на собранном кубике, по месту. Хорошо для первых дней.</li>
+  <li><b>Буква → наклейка</b>: показана буква, нажми её место на кубике.</li>
+  <li><b>Напарники</b>: буквы одной детали. Под клавиатурой таблица напарников, каждую деталь удобно запомнить как слово.</li></ul>
+  <p><b>Шпаргалка</b> подписывает все буквы. <b>Образы для пар</b>: каждой паре букв даёшь слово или картинку, так память держится лучше. Начни с самых частых пар.</p>
+  <p>На компьютере буквы можно вводить с клавиатуры.</p>`],
+ ['trace','Трассировка',`<p>Здесь ты записываешь кубик буквами, как перед сборкой вслепую.</p>
+  <ul><li>Размешай настоящий кубик по скрамблу (белый сверху, зелёный к себе) или нажми «Сканировать кубик».</li>
+  <li>Набери буквы рёбер, потом переключись на углы и набери их. Нажми «Проверить».</li>
+  <li>Первая неверная буква подсвечивается красным, а если букв не хватает, красный «?» стоит на месте следующей. Под результатом объяснено, что должно было быть.</li>
+  <li><b>Продолжить этот скрамбл</b>: исправь память на том же кубике. <b>Показать путь</b>: твоя память стрелками по кубику, шаг за шагом, на развёртке или в 3D.</li>
+  <li><b>Осмотр</b> перед трассировкой: сколько деталей уже на месте и сколько перевёрнуто. Помогает проверить число букв.</li></ul>
+  <h3>Найди разрыв</h3><p>Переключатель вверху. Цикл только что замкнулся: нажми на деталь, которая не на месте и ещё не была в памяти. Кнопка «Маршрут» показывает порядок, в котором удобно искать.</p>`],
+ ['solve','Сборка',`<p>Настоящая попытка вслепую с таймером. Переключатель <b>«С подсказками»</b> вверху: сборка с открытыми глазами, где приложение ведёт по каждой букве, показывает сетап, формулу и как кубик должен выглядеть перед шагом. «Показать» прокручивает шаг на 3D-кубике.</p>
+  <ul><li>Размешай кубик по скрамблу или отсканируй. Нажми на большую карточку или пробел: пошла память. Запомнил, закрыл глаза, нажал: пошло исполнение. Собрал, нажал.</li>
+  <li><b>Память в уме</b> или <b>с записью памяти</b>: во втором режиме ты вводишь буквы, и приложение может их проверить.</li>
+  <li>Потом отметь, собран ли кубик. Если нет, выбери причину. Это видно в статистике.</li>
+  <li><b>Найти ошибку сканом</b>: сбился посреди сборки, отсканируй кубик, и приложение подскажет, на каком шаге и как ошибся, и даст память для текущего состояния.</li></ul>`],
+ ['alg','Формулы',`<h3>Справочник</h3><p>Три формулы метода с анимацией на 3D-кубике и на развёртке. Пуск и стрелки показывают ход за ходом, «Почему так» объясняет каждый шаг. Ниже таблица сетапов для каждой буквы и упражнение «Найди сетап сам».</p>
+  <h3>Исполнение на время</h3><ul><li><b>Настоящий кубик</b>: собранный кубик в руки. Для каждой буквы делаешь сетап, формулу, сетап обратно и нажимаешь на карточку. Вторая половина серии повторяет буквы наоборот, поэтому в конце кубик снова собран: это проверка.</li>
+  <li><b>Кубик на экране</b>: делаешь только сетап на 3D-кубике и жмёшь «Готово». Формулу приложение делает само и сразу говорит, верен ли сетап.</li></ul>`],
+ ['cube','3D-кубик',`<ul><li><b>Повернуть весь кубик</b>: тяни за пустое место рядом с ним (мышью или пальцем). «Вид спереди» возвращает обычное положение.</li>
+  <li><b>Повернуть слой</b> (кубик на экране): проведи по наклейке, и слой поедет туда, куда ведёшь. Двумя пальцами рядом или кнопкой «2 слоя» поворачиваются два слоя сразу.</li>
+  <li><b>Наклон телефона</b>: кнопка со значком телефона в углу кубика. Наклони телефон к себе или вбок, и кубик повернётся. Работает в веб-приложении на телефоне, направления можно перевернуть в настройках.</li></ul>`],
+ ['data','Данные и установка',`<ul><li>Внутри Claude прогресс хранится в твоём аккаунте. В веб-приложении он хранится на самом устройстве.</li>
+  <li><b>Перенос</b>: «Сегодня» → «Настройки и данные» → «Скопировать JSON» на одном устройстве, «Заменить данные» на другом.</li>
+  <li><b>Установка на iPhone</b>: открой ссылку в Safari → «Поделиться» → «На экран Домой». <b>На Mac</b>: Safari → «Файл» → «Добавить в Dock». <b>В Chrome или Edge</b>: значок установки в адресной строке.</li>
+  <li>Веб-приложение работает без интернета и обновляется само. Версия видна внизу настроек.</li></ul>`],
+ ['words','Словарик',`<dl><dt>Буфер</dt><dd>Деталь, с которой начинается память и через которую идут все обмены.</dd>
+  <dt>Место обмена</dt><dd>Место, куда сетап приводит нужную наклейку, чтобы формула поменяла её с буфером.</dd>
+  <dt>Сетап</dt><dd>Несколько ходов перед формулой, которые потом делаются обратно.</dd>
+  <dt>Трассировка</dt><dd>Перевод кубика в цепочку букв.</dd>
+  <dt>Цикл и разрыв</dt><dd>Цепочка наклеек, которая вернулась к началу, и новая деталь, с которой начинают следующую цепочку.</dd>
+  <dt>Чётность</dt><dd>Нечётное число букв рёбер. Требует одну дополнительную формулу.</dd>
+  <dt>Образ</dt><dd>Слово или картинка для пары букв, чтобы запоминать пары, а не отдельные буквы.</dd>
+  <dt>Скрамбл</dt><dd>Ходы, которыми размешивают кубик.</dd>
+  <dt>DNF</dt><dd>Попытка, в которой кубик не собран.</dd>
+  <dt>Нотация</dt><dd>R, L, U, D, F, B поворачивают правую, левую, верхнюю, нижнюю, переднюю и заднюю грань по часовой стрелке, если смотреть на неё. Штрих (R′) значит против часовой, 2 значит дважды. Маленькая буква (l, d) крутит два слоя, M и E крутят средний слой.</dd></dl>
+  <p style="margin-top:14px"><button class="ghost" id="help-tour">Показать знакомство ещё раз</button></p>`]];
+const TABHELP={prog:'prog',scheme:'scheme',trace:'trace',solve:'solve',alg:'alg'};
+function helpOpen(id){const box=$('#help');box.hidden=false;document.body.style.overflow='hidden';helpShow(id||TABHELP[cur]||'start');}
+function helpShow(id){const h=HELP.find(x=>x[0]===id)||HELP[0];$('#help-nav').innerHTML=HELP.map(x=>`<button data-h="${x[0]}" class="${x[0]===h[0]?'on':''}">${x[1]}</button>`).join('');
+  $('#help-body').innerHTML=`<h3 style="margin-top:4px">${h[1]}</h3>`+h[2];$('#help .sheet-in').scrollTop=0;}
+function helpClose(){$('#help').hidden=true;document.body.style.overflow='';}
+$('#help-btn').addEventListener('click',()=>helpOpen());$('#help-x').addEventListener('click',helpClose);
+$('#help').addEventListener('click',e=>{if(e.target.id==='help'){helpClose();return;}const b=e.target.closest('[data-h]');if(b){helpShow(b.dataset.h);return;}if(e.target.closest('#help-tour')){helpClose();introOpen();}});
+const INTRO=[
+ ['🧊','Сборка вслепую','<p>Ты смотришь на кубик, запоминаешь его, закрываешь глаза и собираешь по памяти. Звучит как фокус, но это навык, которому можно научиться за несколько недель по 15 минут в день.</p>'],
+ ['🔤','Кубик как буквы','<p>У каждой наклейки есть своя буква. Ты записываешь кубик цепочкой букв, например «ТД ПЧ РА», и запоминаешь её парами, как короткие слова.</p>'],
+ ['🔁','Одна буква, одна формула','<p>При сборке каждая буква превращается в короткую последовательность: несколько ходов, одна из трёх выученных формул и те же ходы обратно. Буква за буквой кубик собирается.</p>'],
+ ['🗺️','Что где','<ul><li><b>Сегодня</b>: план на день и твоя ступень.</li><li><b>Схема</b>: учить буквы.</li><li><b>Трассировка</b>: записывать кубик буквами.</li><li><b>Сборка</b>: настоящая попытка с таймером.</li><li><b>Формулы</b>: формулы, сетапы и исполнение.</li></ul>'],
+ ['✅','С чего начать','<p>Держи кубик <b>белым сверху, зелёным к себе</b>. Открой «Сегодня» и нажми на первый блок плана. Одного блока в день достаточно, чтобы серия росла.</p><p>Кнопка <b>?</b> в правом верхнем углу на каждом экране объясняет, что на нём делать.</p>']];
+let introI=0;
+function introOpen(){introI=0;$('#intro').hidden=false;document.body.style.overflow='hidden';introDraw();}
+function introDraw(){const [ic,h,t]=INTRO[introI];$('#intro-body').innerHTML=`<div class="intro-big" aria-hidden="true">${ic}</div><h2 id="intro-h">${h}</h2>${t}`;
+  $('#intro-dots').innerHTML=INTRO.map((_,i)=>`<i class="${i===introI?'on':''}"></i>`).join('');$('#intro-back').disabled=introI===0;$('#intro-next').textContent=introI===INTRO.length-1?'Начать':'Дальше';}
+function introClose(){$('#intro').hidden=true;document.body.style.overflow='';try{localStorage.setItem('bld-intro','1');}catch(e){}}
+$('#intro-next').addEventListener('click',()=>{if(introI<INTRO.length-1){introI++;introDraw();}else{introClose();setTab('prog');}});
+$('#intro-back').addEventListener('click',()=>{if(introI>0){introI--;introDraw();}});$('#intro-skip').addEventListener('click',introClose);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#help').hidden)helpClose();if(!$('#intro').hidden)introClose();if(!$('#lesson').hidden)lessonClose(false);}});
+
+/* lessons: one short lesson per stage, offered when the stage starts */
+const NETL=(k)=>{const lab={},s=SET[k];for(let i=0;i<24;i++)if(s.L[i]!==undefined)lab[s.L[i]]=L(i);const mark=new Set(s.L);return net({lab,mark});};
+const LESSONS={
+ s1:['Буквенная схема',[
+  ['Каждая наклейка это буква','<p>На кубике 24 наклейки рёбер и 24 наклейки углов, и у каждой своя буква. У центров букв нет: они никогда не двигаются.</p><p>Рёбра и углы считаются отдельно, поэтому одна и та же буква есть и у ребра, и у угла.</p>'],
+  ['Буквы рёбер',()=>`<p>Грани идут по порядку: белая, оранжевая, зелёная, красная, синяя, жёлтая. На каждой грани буквы рёбер идут по часовой стрелке, начиная с верхнего.</p><div class="netbox">${NETL('e')}</div>`],
+  ['Буквы углов',()=>`<p>Тот же порядок граней. Буквы углов идут по часовой стрелке, начиная с верхнего левого угла грани.</p><div class="netbox">${NETL('c')}</div>`],
+  ['Цвета → буква','<p>На размешанном кубике отмеченная наклейка стоит не на своём месте. Её буква зависит от цветов детали, а не от того, где она сейчас.</p><ul><li>Посмотри на цвета детали: два цвета это ребро, три это угол.</li><li>Вспомни, где эта деталь стоит на собранном кубике.</li><li>Назови букву той её наклейки, которая отмечена.</li></ul>'],
+  ['Как тренироваться','<p>Первые дни начинай с «Наклейка → буква» со шпаргалкой: так буквы привязываются к местам. Потом переходи на «Цвета → буква». Слабые буквы приложение показывает чаще.</p><p>Ступень пройдена, когда за 7 дней набрано 80 ответов в «Цвета → буква» с точностью от 90%.</p>',[['k','Цвета → буква'],['f','Наклейка → буква']]]]],
+ s3:['Узнавать быстро',[
+  ['Сначала деталь, потом наклейка','<p>Не перебирай буквы. Сначала по цветам узнай деталь: у ребра всего 2 буквы, у угла 3. Потом выбери одну из них по цвету отмеченной наклейки.</p>'],
+  ['Слабые буквы','<p>На «Сегодня» в тепловой карте переключись на «Время»: медленные буквы будут видны сразу. Приложение само показывает их чаще.</p><p>Цель ступени: 98% верных и в среднем до 3 секунд.</p>',[['k','Цвета → буква']]]]],
+ s4:['Трассировка',[
+  ['Буфер','<p>Память начинается с <b>буфера</b>: для рёбер это бело-красное ребро, для углов бело-оранжево-синий угол. Смотришь на наклейку, которая стоит на месте буфера, и пишешь букву места, куда она должна попасть.</p>'],
+  ['Следуй за наклейками','<p>Переходишь на это место и смотришь, какая наклейка стоит там. Пишешь букву её места. И так дальше: каждая буква ведёт к следующей.</p>'],
+  ['Разрыв цикла','<p>Иногда в буфер возвращается сама буферная деталь, а кубик ещё не собран. Цикл замкнулся. Берёшь любую деталь, которая ещё не на месте и не встречалась в памяти, пишешь её букву и снова идёшь за наклейками, пока не вернёшься к ней. Последняя буква снова будет буквой этой детали.</p>'],
+  ['Проверка счётом','<p>Букв должно быть: деталей не на месте плюс число разрывов плюс по две на каждую деталь, которая стоит на месте, но перевёрнута. Если букв рёбер нечётное число, при сборке понадобится чётность (Ra-perm).</p>'],
+  ['Попробуй','<p>В «Трассировке» набери буквы и нажми «Проверить». Ошибка подсветится красным, а «Показать путь» нарисует твою память стрелками. «Найди разрыв» тренирует самый трудный момент.</p>',[['tr','Трассировка'],['brk','Найди разрыв']]]]],
+ s5:['Образы для пар',[
+  ['Пары вместо букв','<p>Двадцать отдельных букв запомнить трудно. Десять пар, каждая превращённая в слово или картинку, запомнить легко. Например, пара БН может стать «банком», а ВК «вулканом».</p>'],
+  ['Хороший образ','<ul><li>Конкретный: предмет, животное или человек, а не идея.</li><li>Яркий: легко представить.</li><li>Один и тот же для этой пары всегда.</li></ul><p>Начни со 100 самых частых пар: они покрывают примерно треть всех пар в сборках.</p>'],
+  ['История','<p>При сборке соедини образы по порядку в короткую историю: банк взорвался, из него вылетел вулкан. Рёбра запоминают образами, углы многие просто проговаривают парами.</p>',[['imn','Новые образы'],['im','Тренировка образов']]]]],
+ s6:['Первая сборка',[
+  ['Порядок','<ul><li>Запомни рёбра образами, потом углы.</li><li>Надень повязку или закрой глаза.</li><li>Собери рёбра буква за буквой. Если букв рёбер нечётное число, сделай Ra-perm.</li><li>Собери углы.</li></ul>'],
+  ['Сначала с открытыми глазами','<p>Сделай сборку с подсказками: приложение ведёт по каждой букве, показывает сетап, формулу и как кубик должен выглядеть. Так весь метод складывается в одну картину.</p>',[['gd','Сборка с подсказками']]],
+  ['Советы','<ul><li>Не торопись: в первой сборке важна точность, а не время.</li><li>Перед повязкой посчитай буквы.</li><li>Если не получилось, отметь причину: статистика покажет, что подтянуть.</li></ul>',[['sv','Сборка вслепую']]]]]};
+let lsn=null;
+function lessonOpen(id){const L0=LESSONS[id];if(!L0)return;lsn={id,i:0};$('#lesson').hidden=false;document.body.style.overflow='hidden';lessonDraw();}
+function lessonDraw(){const [title,pages]=LESSONS[lsn.id],[h,body,acts]=pages[lsn.i],last=lsn.i===pages.length-1;
+  $('#ls-k').textContent=`Урок: ${title}`;$('#ls-body').innerHTML=`<h2 id="ls-h" style="margin:0 0 8px">${h}</h2>`+(typeof body==='function'?body():body)+
+    (acts?`<div class="row" style="margin-top:12px;justify-content:flex-start;gap:8px;flex-wrap:wrap">${acts.map(([k,t])=>`<button class="btn" data-lgo="${k}">${t}</button>`).join('')}</div>`:'');
+  $('#ls-dots').innerHTML=pages.map((_,i)=>`<i class="${i===lsn.i?'on':''}"></i>`).join('');$('#ls-back').disabled=lsn.i===0;$('#ls-next').textContent=last?'Готово':'Дальше';$('#lesson .sheet-in').scrollTop=0;}
+function lessonClose(done){if(lsn&&done){if(!S.lsn)S.lsn={};S.lsn[lsn.id]=1;touch();}$('#lesson').hidden=true;document.body.style.overflow='';lsn=null;todayDraw();}
+$('#ls-next').addEventListener('click',()=>{const n=LESSONS[lsn.id][1].length;if(lsn.i<n-1){lsn.i++;lessonDraw();}else lessonClose(true);});
+$('#ls-back').addEventListener('click',()=>{if(lsn.i>0){lsn.i--;lessonDraw();}});$('#ls-x').addEventListener('click',()=>lessonClose(lsn&&lsn.i===LESSONS[lsn.id][1].length-1));
+$('#lesson').addEventListener('click',e=>{const b=e.target.closest('[data-lgo]');if(!b)return;const k=b.dataset.lgo;lessonClose(true);goBlock(k);});
+
+/* guided solve: a full Old Pochmann solve with eyes open, every letter shown with its setup and formula */
+const gd={st:null,scr:'',steps:[],i:-1,show:false};let gdc=null;
+const toks=a=>a.trim().split(/\s+/).filter(Boolean);
+function gdNew(){gd.scr=genScramble();gd.st=applyAlg(solvedState(),gd.scr);const e=trace(gd.st,'e'),c=trace(gd.st,'c');gd.e=e;gd.c=c;gd.steps=[];
+  e.forEach(t=>gd.steps.push({k:'e',t,su:SETUP.e[t]}));if(e.length%2)gd.steps.push({par:true});c.forEach(t=>gd.steps.push({k:'c',t,su:SETUP.c[t]}));
+  gd.i=-1;gd.t0=0;gdDraw();}
+function gdState(n){let st=gd.st;for(let j=0;j<n;j++){const x=gd.steps[j];st=applyAlg(st,x.par?ALG.Ra:(x.su?x.su+' ':'')+(x.k==='e'?ALG.T:ALG.Y)+(x.su?' '+invAlg(x.su):''));}return st;}
+function gdDraw(){const n=gd.steps.length,box=$('#gd-box');
+  if(gd.i<0){box.hidden=true;
+    $('#gd-top').innerHTML=`<div class="acard"><p class="mute" style="margin:0 0 6px;font-size:15px">Сборка с открытыми глазами: приложение ведёт по каждой букве. Размешай кубик, держа его <b style="color:var(--ink)">белым сверху и зелёным к себе</b>:</p><p class="scr" style="margin:0">${esc(gd.scr)}</p></div>
+      <div class="acard"><p class="lbl" style="margin:0 0 4px">Память</p><p style="margin:0">Рёбра: <b style="font-size:19px">${esc(pairs(gd.e))||'нет'}</b></p>${imgLine(gd.e)}<p style="margin:6px 0 0">Углы: <b style="font-size:19px">${esc(pairs(gd.c))||'нет'}</b></p>
+      <p class="mute" style="font-size:14px;margin:6px 0 0">${gd.e.length%2?'Букв рёбер нечётное число: после рёбер будет чётность (Ra-perm).':'Букв рёбер чётное число: чётность не нужна.'} Всего шагов: ${n}.</p></div>`;
+    $('#gd-ctl').innerHTML=`<div class="trow" style="grid-template-columns:1fr 1fr"><button class="ghost" data-gd="new">Другой скрамбл</button><button class="btn" data-gd="start">Начать сборку</button></div>`;return;}
+  if(gd.i>=n){box.hidden=true;const t=gd.t0?fmt(performance.now()-gd.t0):'';
+    $('#gd-top').innerHTML=`<div class="res"><h3 style="margin:0 0 6px">Кубик должен быть собран${t?`, ${t}`:''}</h3><p>Если собран, весь метод у тебя в руках. Следующий шаг: то же самое, но память держишь в голове, а глаза закрыты.</p><p class="mute" style="font-size:14px">Если не собрался, вернись назад по шагам и сравни свой кубик с картинкой: ошибка там, где они разошлись.</p></div>`;
+    $('#gd-ctl').innerHTML=`<div class="trow" style="grid-template-columns:1fr 1fr 1fr"><button class="ghost" data-gd="back">Назад</button><button class="ghost" data-gd="new">Ещё раз</button><button class="btn" data-gd="blind">Вслепую</button></div>`;return;}
+  const x=gd.steps[gd.i];box.hidden=false;let h;
+  if(x.par)h=`<div class="acard"><p class="mute" style="margin:0;font-size:14px">Шаг ${gd.i+1} из ${n} · чётность</p><h3 style="margin:4px 0 6px">Ra-perm</h3><p style="margin:0">Букв рёбер нечётное число, поэтому перед углами делаем одну формулу чётности. Сетапа нет.</p>${gd.show?`<p class="scr" style="margin:8px 0 0">${esc(ALG.Ra)}</p>`:''}</div>`;
+  else{const s=SET[x.k],nm=x.k==='e'?'T-perm':'Y-perm',first=gd.steps.findIndex(y=>!y.par&&y.k===x.k)===gd.i;
+    h=`<div class="acard"><p class="mute" style="margin:0;font-size:14px">Шаг ${gd.i+1} из ${n} · <span class="kind">${x.k==='e'?'ребро':'угол'}</span>${first?(x.k==='e'?' · начинаем с рёбер':' · теперь углы'):''}</p>
+      <div style="display:flex;align-items:center;gap:14px;margin:6px 0"><b style="font-size:54px;line-height:1;color:var(--acc)">${esc(L(x.t))}</b>
+      <div style="font-size:17px;line-height:1.55"><div>Сетап: <b>${x.su?esc(x.su):'не нужен'}</b></div><div>Формула: <b>${nm}</b></div><div>Обратно: <b>${x.su?esc(invAlg(x.su)):'не нужно'}</b></div></div></div>
+      <p class="mute" style="margin:0;font-size:14px">Сетап приводит место ${esc(L(x.t))} к месту обмена, формула меняет его с буфером, обратный сетап возвращает всё на место.</p>${gd.show?`<p class="scr" style="margin:8px 0 0">${esc(nm)}: ${esc(x.k==='e'?ALG.T:ALG.Y)}</p>`:''}</div>`;}
+  $('#gd-top').innerHTML=h;
+  if(!gdc){gdc=AnimCube($('#gd-3d'),null,{noTurn:true});}
+  gdc.set(gdState(gd.i),x.par?-1:SET[x.k].L[x.t]);
+  $('#gd-ctl').innerHTML=`<div class="trow" style="grid-template-columns:1fr 1fr 1fr"><button class="ghost" data-gd="back">Назад</button><button class="ghost" data-gd="play">Показать</button><button class="btn" data-gd="next">Сделал</button></div>
+    <div class="row"><span class="mute" style="font-size:14px">«Показать» прокручивает шаг на кубике</span><button class="ghost" data-gd="alg">${gd.show?'Скрыть ходы':'Ходы формулы'}</button></div>`;}
+function gdPlay(){const x=gd.steps[gd.i];if(!x||!gdc)return;gdc.set(gdState(gd.i),-1);const seq=x.par?toks(ALG.Ra):[...(x.su?toks(x.su):[]),...toks(x.k==='e'?ALG.T:ALG.Y),...(x.su?toks(invAlg(x.su)):[])];seq.forEach(m=>gdc.turn(m));}
+$('#gd').addEventListener('click',e=>{const b=e.target.closest('[data-gd]');if(!b)return;const a=b.dataset.gd;
+  if(a==='new')gdNew();else if(a==='start'){gd.i=0;gd.t0=performance.now();gdDraw();}else if(a==='next'){gd.i++;if(gd.i>=gd.steps.length){if(!S.gd)S.gd={n:0};S.gd.n++;dlog('gd',true,performance.now()-gd.t0);touch();}gdDraw();}
+  else if(a==='back'){gd.i=Math.max(gd.i===gd.steps.length?gd.steps.length-1:gd.i-1,-1);gdDraw();}else if(a==='play')gdPlay();else if(a==='alg'){gd.show=!gd.show;gdDraw();}
+  else if(a==='blind')soSect('blind');});
+$('#gd-view').addEventListener('click',()=>{if(gdc)gdc.reset();});
+function soSect(v){segSet('#so-sect',v);$('#gd').hidden=v!=='gd';$('#so-wrap').hidden=v==='gd';if(v==='gd'&&!gd.st)gdNew();}
+$('#so-sect').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)soSect(b.dataset.v);});
+
 /* tabs and keys */
 let cur='scheme';
 function setTab(t){if(t!=='solve'&&typeof scanClose==='function'&&!$('#scan').hidden)scanClose();if(!['scheme','trace','solve','alg','prog'].includes(t))t='scheme';cur=t;
@@ -1572,7 +1779,7 @@ $('#set-tinvy').addEventListener('click',()=>{PSY=-PSY;tinvSave();});$('#set-tin
 tiltBtn();
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)setTab(b.dataset.t);});
 function refresh(){sc.ptk=null;if(pl.built)alGrid();if(sc.sect==='img')imDraw();scDraw();trDraw();if(so.st&&so.ph==='idle')soDraw();soList();progDraw();}
-document.addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea'))return;
+document.addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea'))return;if(!$('#help').hidden||!$('#intro').hidden||!$('#lesson').hidden)return;
   if(cur==='solve'&&e.code==='Space'){e.preventDefault();if(so.ph!=='done')soTap();return;}
   if(cur==='solve'&&so.mode==='rec'&&so.ph==='memo'){const ix=e.key.length===1?letters().findIndex(ch=>ch.toUpperCase()===e.key.toUpperCase()):-1;if(e.key==='Backspace'){e.preventDefault();soBack();}else if(ix>=0)soType(ix);return;}
   if(cur==='alg'&&!$('#al-ex').hidden){if(e.code==='Space'||e.key==='Enter'){e.preventDefault();if(ex.cube==='virt'&&ex.ph==='run')evOk();else exTap();}return;}
@@ -1641,6 +1848,7 @@ $('.rem-p').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if
 $('#rem-forget').addEventListener('click',()=>{try{localStorage.removeItem('bld-ghtok');}catch(e){}REM.cfg=null;remMsg('Ключ удалён с этого устройства.');remDraw();});
 let start='prog';try{start=localStorage.getItem('bld-tab')||'prog';}catch(e){}
 scNext();soList();progDraw();setTab(start);connect();pushMeta();remInit();
+{let seen=false;try{seen=localStorage.getItem('bld-intro')==='1';}catch(e){}const fresh=!Object.keys(S.ls||{}).length&&!(S.tr&&S.tr.n)&&!(S.sv&&S.sv.length);if(!seen&&fresh)introOpen();}
 }
 </script>
 </body>

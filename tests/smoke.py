@@ -22,6 +22,7 @@ async def main():
         pg=await b.new_page(viewport={'width':390,'height':844})
         errs=[];pg.on('pageerror',lambda e:errs.append(str(e)[:200]))
         await pg.goto(PAGE);await pg.wait_for_timeout(400)
+        check(not await pg.evaluate("document.getElementById('intro').hidden"),'first launch shows the tour');await pg.click('#intro-skip')
         check(await pg.evaluate("document.querySelector('#v-prog').classList.contains('on')"),'opens on Сегодня')
         # every scheme mode
         await pg.click('#tabs [data-t="scheme"]')
@@ -88,6 +89,18 @@ async def main():
         await pg.mouse.click(good[0],good[1]);await pg.wait_for_timeout(100)
         check(await pg.inner_text('#bk-res')!='','find-the-break answer checked')
         await pg.click('#tr-sect [data-v="trace"]')
+        # help, lesson, guided solve
+        await pg.click('#tabs [data-t="trace"]');await pg.click('#help-btn')
+        check('Трассировка' in await pg.inner_text('#help-body'),'help opens the chapter of the current screen')
+        await pg.click('#help-x')
+        await pg.click('#tabs [data-t="prog"]');await pg.click('[data-lsn]');n=0
+        while await pg.inner_text('#ls-next')!='Готово' and n<10: await pg.click('#ls-next');n+=1
+        await pg.click('#ls-next');check('пройден' in await pg.inner_text('#td-stage'),'stage lesson completes')
+        ok_all=await pg.evaluate("(()=>{const B=window.__bld;for(let i=0;i<100;i++){B.gdNew();if(!B.gdState(B.gd.steps.length).every((v,j)=>v===j))return false;}return true;})()")
+        check(ok_all,'100 guided solves end solved')
+        await pg.click('#tabs [data-t="solve"]');await pg.click('#so-sect [data-v="gd"]');await pg.click('[data-gd="start"]')
+        check('Шаг 1' in await pg.inner_text('#gd-top'),'guided solve shows the first step')
+        await pg.click('#so-sect [data-v="blind"]')
         check(not errs,'no JS errors '+str(errs))
         await b.close()
 asyncio.run(main())

@@ -33,7 +33,7 @@ async def main():
         b=await p.chromium.launch(executable_path='/usr/bin/google-chrome')
         pg=await (await b.new_context(viewport={'width':390,'height':844})).new_page()
         errs=[];pg.on('pageerror',lambda e:errs.append(str(e)[:200]))
-        await pg.goto(URL);await pg.evaluate("localStorage.clear()");await pg.reload();await pg.wait_for_timeout(400)
+        await pg.goto(URL);await pg.evaluate("localStorage.clear();localStorage.setItem('bld-intro','1')");await pg.reload();await pg.wait_for_timeout(400)
         await pg.click('#tabs [data-t="alg"]');await pg.click('#al-sect [data-v="ex"]');await pg.click('#ex-cube [data-v="virt"]');await pg.click('#ex-pad');await pg.wait_for_timeout(300)
         await (await pg.query_selector('#ev-3d')).scroll_into_view_if_needed()
         await pg.evaluate(JS)
