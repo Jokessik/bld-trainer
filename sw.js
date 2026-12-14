@@ -1,4 +1,4 @@
-const CACHE='bld-4b41fbf750';
+const CACHE='bld-3ee1e4e02d';
 const FILES=["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./fonts/rubik-cyrillic-400-normal.woff2", "./fonts/rubik-cyrillic-500-normal.woff2", "./fonts/rubik-cyrillic-600-normal.woff2", "./fonts/rubik-cyrillic-700-normal.woff2", "./fonts/rubik-latin-400-normal.woff2", "./fonts/rubik-latin-500-normal.woff2", "./fonts/rubik-latin-600-normal.woff2", "./fonts/rubik-latin-700-normal.woff2"];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE&&k!=='bld-meta').map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});

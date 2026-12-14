@@ -402,6 +402,8 @@ h2{font-size:21px;margin:28px 0 10px;letter-spacing:-.01em}
 .pst i{display:grid;place-items:center;width:100%;height:100%;border-radius:14%;font:600 calc(var(--cell) * .42) Rubik,sans-serif;font-style:normal;color:#fff;text-shadow:0 0 3px #000,0 0 5px #000}
 .pst i.fd{color:rgba(255,255,255,.4)}
 .pst.pring{background:#fff;padding:calc(var(--cell) * .1)}
+.pst.rb{background:#23c4ff;padding:calc(var(--cell) * .1)}.pst.rs{background:#ffd31a;padding:calc(var(--cell) * .1)}
+.bsw{display:inline-flex;gap:3px;vertical-align:-3px;margin:0 2px}.bsw i{width:14px;height:14px;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.6)}.bsw i.m{width:20px;height:20px;margin-top:-3px;box-shadow:0 0 0 2px #fff}
 .pst.pring i{box-shadow:0 0 0 calc(var(--cell) * .03) #000}
 .ppl{left:calc(var(--cell) * -1.05);top:calc(var(--cell) * -1.05);width:calc(var(--cell) * 2.1);height:calc(var(--cell) * 2.1)}
 .pgrp{position:absolute;left:0;top:0;width:0;height:0;transform-style:preserve-3d;-webkit-transform-style:preserve-3d}
@@ -596,7 +598,7 @@ textarea{width:100%;height:120px;background:var(--pan);color:var(--ink);border:1
     </div>
     <div class="row"><span class="mute">Все данные (схема, статистика, попытки)</span><button class="ghost" id="set-copy">Скопировать JSON</button></div>
     <textarea id="set-out" hidden readonly></textarea>
-    <p class="mute" style="font-size:13px;margin-top:14px">Версия приложения: 2026-12-14 11:57 UTC</p>
+    <p class="mute" style="font-size:13px;margin-top:14px">Версия приложения: 2026-12-14 12:02 UTC</p>
     <div class="row"><span class="mute">Перенести данные с другого устройства или версии</span><button class="ghost" id="set-imp">Вставить JSON</button></div>
     <div id="set-impbox" hidden>
       <textarea id="set-in" placeholder="Вставь сюда скопированный JSON" style="margin-top:8px"></textarea>
@@ -813,7 +815,7 @@ function AnimCube(box,onTurn,opt={}){noScroll(box);tiltAttach(box);const A={onVi
   els.forEach((el,i)=>{const l=LOC[i],c=A.cell;el.style.transform=`${FR[l.f]}translate3d(${(l.c-1)*c}px, ${(l.r-1)*c}px, ${1.5*c}px)`;});
   const rot=an=>{cube.style.transition=an?'transform .5s cubic-bezier(.3,.7,.2,1)':'none';cube.style.transform=`${Tilt.css}rotateX(${A.rx}deg) rotateY(${A.ry}deg)`;if(A.onView)A.onView();};rot(false);
   const sub=()=>{if(!box.isConnected){Tilt.subs.delete(sub);return;}rot(false);};Tilt.subs.add(sub);
-  const paint=()=>els.forEach((el,i)=>{const id=A.st[i],l=LOC[i],dim=A.mark&&!A.mark.has(id)&&!(l.r===1&&l.c===1),col=COL[LOC[id].fi];el.firstChild.style.background=dim?`color-mix(in srgb,${col} 26%,#16181e)`:col;el.classList.toggle('pring',i===A.hl);});
+  const paint=()=>els.forEach((el,i)=>{const id=A.st[i],l=LOC[i],dim=A.mark&&!A.mark.has(id)&&!(l.r===1&&l.c===1),col=COL[LOC[id].fi];el.firstChild.style.background=dim?`color-mix(in srgb,${col} 26%,#16181e)`:col;el.classList.toggle('pring',i===A.hl);const rr=A.rings&&A.rings[i];el.classList.toggle('rb',rr==='b');el.classList.toggle('rs',rr==='s');});
   const anim=m=>new Promise(res=>{const g=A.gen,f=m[0],k=m[1]==="'"?-1:m[1]==='2'?2:1,[n,pr]=MDEF[f],locs=[];for(let i=0;i<54;i++)if(pr(LOC[i].p))locs.push(i);
     const total=90*k,dur=(Math.abs(k)===2?340:230)/(A.speed||1),t0=performance.now(),grp=document.createElement('div');grp.className='pgrp';cube.appendChild(grp);for(const i of locs)grp.appendChild(els[i]);
     const done=()=>{for(const i of locs)cube.appendChild(els[i]);grp.remove();};
@@ -822,7 +824,7 @@ function AnimCube(box,onTurn,opt={}){noScroll(box);tiltAttach(box);const A={onVi
       A.st=applyAlg(A.st,m);done();paint();res();};requestAnimationFrame(step);});
   A.idle=()=>new Promise(r=>{const f=()=>{if(!A.busy&&!A.q.length)r();else requestAnimationFrame(f);};f();});
   A.turn=async m=>{A.q.push(m);if(A.busy)return;A.busy=true;const g=A.gen;while(A.q.length&&g===A.gen)await anim(A.q.shift());if(g===A.gen)A.busy=false;};
-  A.set=(st,hl,mark)=>{A.gen++;A.q=[];A.busy=false;A.st=st.slice();A.hl=hl;A.mark=mark||null;paint();};
+  A.set=(st,hl,mark,rings)=>{A.gen++;A.q=[];A.busy=false;A.st=st.slice();A.hl=hl;A.mark=mark||null;A.rings=rings||null;paint();};
   A.els=els;A.cube=cube;
   A.reset=()=>{A.rx=-30;A.ry=-40;Tilt.zero();rot(true);};
   A.view=(x,y)=>{A.rx=x;A.ry=y;rot(false);};
@@ -1088,9 +1090,14 @@ function pv3Overlay(C,spec,lab,ov0){const ov=ov0||$('#pv-ov');if(!ov||!ov.isConn
   const M=new DOMMatrix(getComputedStyle(C.cube).transform),vis=i=>{const n=LOC[i].n,v=M.transformPoint(new DOMPoint(n[0],-n[1],n[2],0));return v.z>0.08;};
   const P=i=>{const r=C.els[i].getBoundingClientRect();return [r.left+r.width/2-host.left,r.top+r.height/2-host.top];},cw=C.cell;
   const col={cur:'#ffd31a',old:'#c9ccd3',bad:'#ff5b4f',exp:'#2fc46b'};let h='<defs>'+Object.entries(col).map(([c,k])=>`<marker id="ah3-${c}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${k}"/></marker>`).join('')+'</defs>';
-  for(const [a,b,cls,dash] of spec){const A=P(a),B=P(b),dx=B[0]-A[0],dy=B[1]-A[1],L0=Math.hypot(dx,dy)||1,ux=dx/L0,uy=dy/L0,k=cw*.24,e=cw*.4,hid=!vis(a)||!vis(b);
-    const s0=[A[0]+ux*k,A[1]+uy*k],e0=[B[0]-ux*e,B[1]-uy*e],c=[(A[0]+B[0])/2-uy*L0*.16,(A[1]+B[1])/2+ux*L0*.16];
-    h+=`<path d="M${s0[0].toFixed(1)},${s0[1].toFixed(1)} Q${c[0].toFixed(1)},${c[1].toFixed(1)} ${e0[0].toFixed(1)},${e0[1].toFixed(1)}" fill="none" stroke="${col[cls]}" stroke-width="${(cw*.11).toFixed(1)}" stroke-linecap="round"${dash?` stroke-dasharray="${(cw*.22).toFixed(0)} ${(cw*.16).toFixed(0)}"`:''} opacity="${hid?.35:cls==='old'?.8:1}" marker-end="url(#ah3-${cls})"/>`;}
+  /* arrows go around the outside of the cube: each arc bulges away from the cube's centre on screen */
+  const cr=C.cube.getBoundingClientRect(),O=[cr.left+cr.width/2-host.left,cr.top+cr.height/2-host.top],nOld=spec.filter(x=>x[2]==='old').length;let oi=0;
+  for(const [a,b,cls,dash] of spec){const A=P(a),B=P(b),dx=B[0]-A[0],dy=B[1]-A[1],L0=Math.hypot(dx,dy)||1,ux=dx/L0,uy=dy/L0,hid=!vis(a)||!vis(b),faint=cls==='old'&&oi++<nOld-1;
+    const mid=[(A[0]+B[0])/2,(A[1]+B[1])/2];let ox=mid[0]-O[0],oy=mid[1]-O[1],ol=Math.hypot(ox,oy);if(ol<cw*.5){ox=-uy;oy=ux;ol=1;}ox/=ol;oy/=ol;
+    const bulge=L0*.45+cw*.9,c=[mid[0]+ox*bulge,mid[1]+oy*bulge],k=cw*.22,e=cw*.42;
+    const v0=[c[0]-A[0],c[1]-A[1]],l0=Math.hypot(...v0)||1,v1=[B[0]-c[0],B[1]-c[1]],l1=Math.hypot(...v1)||1;
+    const s0=[A[0]+v0[0]/l0*k,A[1]+v0[1]/l0*k],e0=[B[0]-v1[0]/l1*e,B[1]-v1[1]/l1*e];
+    h+=`<path d="M${s0[0].toFixed(1)},${s0[1].toFixed(1)} Q${c[0].toFixed(1)},${c[1].toFixed(1)} ${e0[0].toFixed(1)},${e0[1].toFixed(1)}" fill="none" stroke="${col[cls]}" stroke-width="${(cw*(faint?.06:.11)).toFixed(1)}" stroke-linecap="round"${dash?` stroke-dasharray="${(cw*.22).toFixed(0)} ${(cw*.16).toFixed(0)}"`:''} opacity="${faint?.3:hid?.4:cls==='old'?.8:1}" marker-end="url(#ah3-${cls})"/>`;}
   for(const i in lab){if(!vis(+i))continue;const p=P(+i);h+=`<text x="${p[0].toFixed(1)}" y="${(p[1]+1).toFixed(1)}" style="font:600 ${(cw*.42).toFixed(0)}px Rubik,sans-serif" text-anchor="middle" dominant-baseline="central" fill="#fff" stroke="#000" stroke-width="${(cw*.09).toFixed(1)}" paint-order="stroke">${esc(lab[i])}</text>`;}
   ov.innerHTML=h;}
 function pvStop(){clearInterval(pvTimer);pvTimer=0;if(tr.pv)tr.pv.play=false;}
@@ -1873,27 +1880,40 @@ function dmSimple(){/* a few letters only: build the cube backwards from a short
   const seq=[];pick('e',2).forEach(t=>seq.push(SETUP.e[t],ALG.T,invAlg(SETUP.e[t])));pick('c',2).forEach(t=>seq.push(SETUP.c[t],ALG.Y,invAlg(SETUP.c[t])));
   return invAlg(seq.join(' '));}
 /* the demonstration is a list of frames; each frame remembers the cube before it, so going back is exact */
+const pieceSw=(k,i)=>{const s=SET[k];return `<span class="bsw">`+[i,...s.sib[i]].map((j,n)=>`<i class="${n?'':'m'}" style="background:${COL[LOC[s.L[j]].fi]}"></i>`).join('')+'</span>';};
+const bufRings=(k,extra,role)=>{const s=SET[k],r={};r[s.L[s.buf]]='b';if(extra!=null)r[extra]=role||'s';return r;};
 function demoFrames(simple){const scr=simple?dmSimple():(gd.scr||genScramble()),st=applyAlg(solvedState(),scr),e=trace(st,'e'),c=trace(st,'c'),F=[];
+  /* why everything starts at the buffer: shown on a solved cube first */
+  {const s=SET.e,sw=s.L[3],bl=s.L[s.buf],x=[0,2,9,10,16,18,20].find(i=>SETUP.e[i]&&s.piece[i]!==s.bufPiece)??0,su=SETUP.e[x],one=su+' '+ALG.T+' '+invAlg(su),st0=applyAlg(solvedState(),invAlg(one)),solved=solvedState();
+   F.push({st:solved,hl:-1,rings:{[bl]:'b',[sw]:'s'},cap:['Буфер','Формула умеет одно','<b>Голубая рамка</b> это буфер, бело-красное ребро. <b>Жёлтая</b> это место обмена, бело-оранжевое ребро. Формула T-perm меняет местами только их.',''],post:3200});
+   F.push({st:solved,hl:-1,rings:{[bl]:'b',[sw]:'s'},cap:['Буфер','Смотри на обмен','T-perm: бело-красное и бело-оранжевое ребро поменялись местами. Заодно меняются два верхних угла, но это не страшно: при сборке это поправится само.',''],pre:600,mv:toks(ALG.T),post:1600});
+   F.push({st:st0,hl:-1,rings:bufRings('e',s.L[x],'s'),cap:['Буфер','Деталь едет домой через буфер',`В буфере стоит наклейка ${pieceSw('e',x)}, а её место <b>${esc(L(x))}</b> отмечено жёлтым. Значит, пишем букву ${esc(L(x))}.`,''],post:3400});
+   F.push({st:st0,hl:-1,rings:bufRings('e',s.L[x],'s'),cap:['Буфер',`${esc(L(x))}: сетап`,`<b>${esc(su)}</b> подводит место ${esc(L(x))} к месту обмена.`,''],pre:800,mv:toks(su),post:400});
+   const st1=applyAlg(st0,su);F.push({st:st1,hl:-1,rings:{[bl]:'b',[sw]:'s'},cap:['Буфер',`${esc(L(x))}: обмен`,'T-perm меняет буфер и место обмена: наклейка из буфера встаёт на место.',''],pre:600,mv:toks(ALG.T),post:400});
+   const st2=applyAlg(st1,ALG.T);F.push({st:st2,hl:-1,cap:['Буфер',`${esc(L(x))}: сетап обратно`,`<b>${esc(invAlg(su))}</b> возвращает всё на место. Кубик собран: одна буква, одна деталь домой.`,''],pre:600,mv:toks(invAlg(su)),post:1400});
+   F.push({st:solved,hl:-1,rings:{[bl]:'b'},cap:['Буфер','Поэтому начинаем с буфера','При обмене в буфер приходит деталь, которая стояла на месте буквы. Её отправляем следующей буквой, и так по цепочке. Поэтому память читается так: <b>что сейчас в буфере и куда оно должно попасть</b>.',''],post:4200});}
   F.push({st:solvedState(),hl:-1,cap:['Скрамбл','Размешиваем кубик',`Белый сверху, зелёный к себе. Ходы: <span class="scr" style="display:inline">${esc(simple?'короткий пример, всего несколько букв':scr)}</span>`],mv:toks(scr),mul:2,post:900});
   for(const k of ['e','c']){const s=SET[k],memo=k==='e'?e:c,{steps}=pathSteps(st,k,memo),nm=k==='e'?'рёбер':'углов',bl=s.L[s.buf],mark=new Set(s.L),spec=[],lab={};
-    F.push({st,hl:bl,mark,spec:[],lab:{},cap:[`Память ${nm}`,`Читаем ${k==='e'?'рёбра':'углы'}`,`Белая рамка это буфер: ${k==='e'?'бело-красное ребро':'бело-оранжево-синий угол'}. Смотрим на наклейку в буфере и идём туда, где она должна стоять.`,dmMemo(k==='e'?[]:e,[],null)],post:2600});
+    F.push({st,hl:-1,rings:{[bl]:'b'},mark,spec:[],lab:{},cap:[`Память ${nm}`,`Читаем ${k==='e'?'рёбра':'углы'}`,`Голубая рамка это буфер: ${k==='e'?'бело-красное ребро':'бело-оранжево-синий угол'}. Смотрим на наклейку в буфере и идём туда, где она должна стоять.`,dmMemo(k==='e'?[]:e,[],null)],post:2600});
     steps.forEach((x,j)=>{spec.forEach(a=>{a[2]='old';});spec.push([x.from,s.L[x.t],'cur',x.brk]);lab[s.L[x.t]]=L(x.t);
-      const t=x.brk?`Цикл замкнулся, в буфер вернулась буферная деталь. Разрыв: берём деталь, которая ещё не на месте, и пишем ${esc(L(x.t))}.`:`На месте ${x.first?'буфера':esc(L(x.prevT))} стоит наклейка, которая живёт на месте ${esc(L(x.t))}. Пишем ${esc(L(x.t))}.`+(x.close?' Это деталь, с которой начинался цикл: цикл закрыт.':'');
-      F.push({st,hl:bl,mark,spec:spec.map(a=>a.slice()),lab:{...lab},cap:[`Память ${nm} · буква ${j+1} из ${steps.length}`,esc(L(x.t)),t,dmMemo(k==='e'?memo.slice(0,j+1):e,k==='c'?memo.slice(0,j+1):[],[k,j])],post:2400});});
-    F.push({st,hl:bl,mark,spec:spec.map(a=>a.slice()),lab:{...lab},cap:[`Память ${nm}`,`Память ${nm} готова`,memo.length?`Все ${k==='e'?'рёбра':'углы'} пройдены. ${k==='e'&&memo.length%2?'Букв нечётное число, значит понадобится чётность.':''}`:`Все ${k==='e'?'рёбра':'углы'} уже на месте.`,dmMemo(e,k==='c'?c:[],null)],post:2200});}
+      const t=(x.brk?`<span class="mute">В буфере:</span> своя, буферная деталь. Цикл замкнулся. Разрыв: берём деталь, которая ещё не на месте, и пишем ${esc(L(x.t))}.`:`<span class="mute">В буфере сейчас:</span> ${pieceSw(k,x.t)} → место <b>${esc(L(x.t))}</b>. `+(x.first?'Эта наклейка стоит на месте буфера.':`Она пришла в буфер с места ${esc(L(x.prevT))}.`)+` Пишем ${esc(L(x.t))}.`+(x.close?' Это деталь, с которой начинался цикл: цикл закрыт.':''));
+      F.push({st,hl:-1,rings:{[bl]:'b'},mark,spec:spec.map(a=>a.slice()),lab:{...lab},cap:[`Память ${nm} · буква ${j+1} из ${steps.length}`,esc(L(x.t)),t,dmMemo(k==='e'?memo.slice(0,j+1):e,k==='c'?memo.slice(0,j+1):[],[k,j])],post:2400});});
+    F.push({st,hl:-1,rings:{[bl]:'b'},mark,spec:spec.map(a=>a.slice()),lab:{...lab},cap:[`Память ${nm}`,`Память ${nm} готова`,memo.length?`Все ${k==='e'?'рёбра':'углы'} пройдены. ${k==='e'&&memo.length%2?'Букв нечётное число, значит понадобится чётность.':''}`:`Все ${k==='e'?'рёбра':'углы'} уже на месте.`,dmMemo(e,k==='c'?c:[],null)],post:2200});}
   let cur=st;F.push({st:cur,hl:-1,cap:['Сборка','Теперь глаза закрыты','Каждая буква это три части: <b>сетап</b> приводит место буквы к месту обмена, <b>формула</b> меняет его с буфером, <b>сетап обратно</b> возвращает всё на место. Смотри, как буква за буквой детали встают на места.',dmMemo(e,c,null)],post:3200});
   const all=[...e.map((t,j)=>['e',t,j]),...(e.length%2?[['par']]:[]),...c.map((t,j)=>['c',t,j])];
   for(const [k,t,j] of all){if(k==='par'){F.push({st:cur,hl:-1,cap:['Чётность','Ra-perm','Букв рёбер было нечётное число. Одна формула чётности, и можно собирать углы.',dmMemo(e,c,null)],pre:1400,mv:toks(ALG.Ra),post:700});cur=applyAlg(cur,ALG.Ra);continue;}
     const s=SET[k],su=SETUP[k][t],nm=k==='e'?'T-perm':'Y-perm',A=ALG[k==='e'?'T':'Y'],head=`${k==='e'?'Рёбра':'Углы'} · буква ${j+1} из ${(k==='e'?e:c).length}`,mm=dmMemo(e,c,[k,j]);
-    F.push({st:cur,hl:s.L[t],cap:[head,`${esc(L(t))}: сетап`,su?`<b>${esc(su)}</b>: обведённое место едет к месту обмена.`:'Сетап не нужен: место буквы уже на месте обмена.',mm],pre:1100,mv:su?toks(su):[],post:300});if(su)cur=applyAlg(cur,su);
-    F.push({st:cur,hl:-1,cap:[head,`${esc(L(t))}: формула`,`<b>${nm}</b> меняет местами буфер и место обмена. Нужная наклейка встаёт на своё место.`,mm],pre:700,mv:toks(A),post:su?300:600});cur=applyAlg(cur,A);
+    const swp=s.L[k==='e'?3:15];F.push({st:cur,hl:-1,rings:bufRings(k,s.L[t],'s'),cap:[head,`${esc(L(t))}: сетап`,su?`<b>${esc(su)}</b>: место буквы (жёлтая рамка) едет к месту обмена. Голубая рамка: буфер.`:'Сетап не нужен: место буквы уже на месте обмена.',mm],pre:1100,mv:su?toks(su):[],post:300});if(su)cur=applyAlg(cur,su);
+    F.push({st:cur,hl:-1,rings:bufRings(k,swp,'s'),cap:[head,`${esc(L(t))}: формула`,`<b>${nm}</b> меняет местами буфер (голубая рамка) и место обмена (жёлтая). Наклейка из буфера встаёт на своё место.`,mm],pre:700,mv:toks(A),post:su?300:600});cur=applyAlg(cur,A);
     if(su){F.push({st:cur,hl:-1,cap:[head,`${esc(L(t))}: сетап обратно`,`<b>${esc(invAlg(su))}</b>: всё, что сдвинул сетап, возвращается.`,mm],pre:700,mv:toks(invAlg(su)),post:600});cur=applyAlg(cur,invAlg(su));}}
   F.push({st:cur,hl:-1,end:true,cap:['Готово','Кубик собран',`Вся сборка это ${e.length+c.length} ${plural(e.length+c.length,['буква','буквы','букв'])}${e.length%2?' и одна чётность':''}. Дальше то же самое на настоящем кубике: «Начать сборку» ведёт по шагам.`,dmMemo(e,c,null)]});
   return F;}
 function demoRun(simple){dm.F=demoFrames(simple);dm.i=0;dm.on=true;dm.paused=false;$('#gd-note').textContent='Крути кубик пальцем или мышью, чтобы посмотреть с другой стороны.';
   $('#gd-box').hidden=false;if(!gdc)gdc=AnimCube($('#gd-3d'),null,{noTurn:true});gdc.reset();gdc.onView=()=>{const f=dm.F&&dm.F[dm.i];pv3Overlay(gdc,(f&&f.spec)||[],(f&&f.lab)||{},$('#gd-ov'));};demoLoop();}
 async function demoLoop(){const g=++dm.gen;
-  try{while(dm.i<dm.F.length){const f=dm.F[dm.i];gdc.set(f.st,f.hl,f.mark||null);pv3Overlay(gdc,f.spec||[],f.lab||{},$('#gd-ov'));dmCap(...f.cap);
+  try{while(dm.i<dm.F.length){const f=dm.F[dm.i];gdc.set(f.st,f.hl,f.mark||null,f.rings||null);pv3Overlay(gdc,f.spec||[],f.lab||{},$('#gd-ov'));dmCap(...f.cap);
+      if(f.rings){const M=new DOMMatrix(getComputedStyle(gdc.cube).transform),hid=Object.keys(f.rings).filter(i=>{const n=LOC[+i].n;return M.transformPoint(new DOMPoint(n[0],-n[1],n[2],0)).z<0.08;});
+        if(hid.length){const p=$('#gd-top .acard > p:nth-of-type(2)');if(p)p.insertAdjacentHTML('beforeend',` <span class="mute">${hid.some(i=>f.rings[i]==='s')?'Жёлтая':'Голубая'} рамка сейчас на невидимой грани: поверни кубик пальцем, чтобы её увидеть.</span>`);}}
       if(f.end){$('#gd-ctl').innerHTML=`<div class="trow" style="grid-template-columns:1fr 1fr 1fr"><button class="ghost" data-dm="back">◀ Назад</button><button class="ghost" data-dm="again">Ещё раз</button><button class="btn" data-dm="stop">Готово</button></div>`;return;}
       dmCtl();if(f.pre)await dmWait(g,f.pre);if(f.mv&&f.mv.length)await dmPlay(g,f.mv,f.mul||1);if(f.post)await dmWait(g,f.post);dm.i++;}}
   catch(err){if(err!=='stop')throw err;}}
