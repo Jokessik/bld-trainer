@@ -596,7 +596,7 @@ textarea{width:100%;height:120px;background:var(--pan);color:var(--ink);border:1
     </div>
     <div class="row"><span class="mute">Все данные (схема, статистика, попытки)</span><button class="ghost" id="set-copy">Скопировать JSON</button></div>
     <textarea id="set-out" hidden readonly></textarea>
-    <p class="mute" style="font-size:13px;margin-top:14px">Версия приложения: 2026-12-14 11:53 UTC</p>
+    <p class="mute" style="font-size:13px;margin-top:14px">Версия приложения: 2026-12-14 11:57 UTC</p>
     <div class="row"><span class="mute">Перенести данные с другого устройства или версии</span><button class="ghost" id="set-imp">Вставить JSON</button></div>
     <div id="set-impbox" hidden>
       <textarea id="set-in" placeholder="Вставь сюда скопированный JSON" style="margin-top:8px"></textarea>
@@ -1861,46 +1861,49 @@ $('#gd-view').addEventListener('click',()=>{if(gdc)gdc.reset();});
 const dm={on:false,gen:0,paused:false,speed:1};
 const dmSleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function dmGate(g){while(dm.paused&&g===dm.gen)await dmSleep(120);if(g!==dm.gen)throw 'stop';}
-async function dmWait(g,ms){const t=performance.now();while(performance.now()-t<ms/dm.speed){await dmGate(g);await dmSleep(60);if(dm.skip){dm.skip=false;return;}}}
-async function dmPlay(g,seq,mul=1){for(let i=0;i<seq.length;i++){await dmGate(g);gdc.speed=dm.speed*mul;if(dm.skip){gdc.set(applyAlg(gdc.st,seq.slice(i).join(' ')),gdc.hl,gdc.mark);dm.skip=false;return;}gdc.turn(seq[i]);await gdc.idle();}}
+async function dmWait(g,ms){const t=performance.now();while(true){await dmGate(g);const left=ms/dm.speed-(performance.now()-t);if(left<=0)return;await dmSleep(Math.min(60,left));}}
+async function dmPlay(g,seq,mul=1){for(let i=0;i<seq.length;i++){await dmGate(g);gdc.speed=dm.speed*mul;gdc.turn(seq[i]);await gdc.idle();}}
 function dmCap(stage,h,t,memo){$('#gd-top').innerHTML=`<div class="acard"><p class="mute" style="margin:0;font-size:14px">${stage}</p><h3 style="margin:4px 0 6px">${h}</h3><p style="margin:0">${t}</p>${memo||''}</div>`;}
-function dmCtl(){$('#gd-ctl').innerHTML=`<div class="trow" style="grid-template-columns:1fr 1fr 1fr"><button class="ghost" data-dm="stop">Выйти</button><button class="ghost" data-dm="pause">${dm.paused?'Дальше':'Пауза'}</button><button class="btn" data-dm="skip">Пропустить шаг</button></div>
-  <div class="row"><span class="mute" style="font-size:14px">Скорость</span><div class="seg" id="dm-sp" style="flex:0 1 14em">${[0.5,1,2,4].map(v=>`<button data-sp="${v}" class="${dm.speed===v?'on':''}">${v===0.5?'½':v}×</button>`).join('')}</div></div>`;}
+function dmCtl(){const n=dm.F?dm.F.length:0;$('#gd-ctl').innerHTML=`<div class="trow" style="grid-template-columns:1fr 1.2fr 1fr"><button class="ghost" data-dm="back" ${dm.i>0?'':'disabled'}>◀ Назад</button><button class="${dm.paused?'btn':'ghost'}" data-dm="pause">${dm.paused?'▶ Дальше':'Пауза'}</button><button class="ghost" data-dm="fwd" ${dm.i<n-1?'':'disabled'}>Вперёд ▶</button></div>
+  <div class="row"><span class="mute" style="font-size:14px">Шаг ${dm.i+1} из ${n}</span><span style="display:flex;gap:8px;align-items:center"><span class="seg" id="dm-sp" style="width:11em">${[0.5,1,2,4].map(v=>`<button data-sp="${v}" class="${dm.speed===v?'on':''}">${v===0.5?'½':v}×</button>`).join('')}</span><button class="ghost" data-dm="stop">Выйти</button></span></div>`;}
 function dmMemo(e,c,cur){const f=(a,k)=>a.map((t,j)=>`<span style="${cur&&cur[0]===k&&cur[1]===j?'background:var(--acc);color:#1d1800;border-radius:4px;padding:0 3px':''}">${esc(L(t))}</span>`).reduce((h,x,j)=>h+(j&&j%2===0?' ':'')+x,'');
   return `<p style="margin:8px 0 0;font-size:17px">Рёбра: <b>${f(e,'e')||'нет'}</b><br>Углы: <b>${f(c,'c')||'нет'}</b></p>`;}
 function dmSimple(){/* a few letters only: build the cube backwards from a short memo */
   const pick=(k,n)=>{const s=SET[k],o=[];while(o.length<n){const i=Math.floor(Math.random()*24);if(s.piece[i]===s.bufPiece||SETUP[k][i]==null||SETUP[k][i]===''||o.some(x=>s.piece[x]===s.piece[i]))continue;o.push(i);}return o;};
   const seq=[];pick('e',2).forEach(t=>seq.push(SETUP.e[t],ALG.T,invAlg(SETUP.e[t])));pick('c',2).forEach(t=>seq.push(SETUP.c[t],ALG.Y,invAlg(SETUP.c[t])));
   return invAlg(seq.join(' '));}
-async function demoRun(simple){const g=++dm.gen;dm.on=true;dm.paused=false;dm.skip=false;$('#gd-note').textContent='Крути кубик пальцем или мышью, чтобы посмотреть с другой стороны.';
-  const scr=simple?dmSimple():(gd.scr||genScramble()),st=applyAlg(solvedState(),scr),e=trace(st,'e'),c=trace(st,'c');
-  $('#gd-box').hidden=false;if(!gdc)gdc=AnimCube($('#gd-3d'),null,{noTurn:true});gdc.reset();gdc.set(solvedState(),-1);let ovSpec=[],ovLab={};gdc.onView=()=>pv3Overlay(gdc,ovSpec,ovLab,$('#gd-ov'));const ov=(sp,lb)=>{ovSpec=sp;ovLab=lb;pv3Overlay(gdc,sp,lb,$('#gd-ov'));};ov([],{});dmCtl();
-  try{
-    dmCap('Шаг 1 · скрамбл','Размешиваем кубик',`Белый сверху, зелёный к себе. Ходы: <span class="scr" style="display:inline">${esc(simple?'короткий пример, всего несколько букв':scr)}</span>`);
-    await dmPlay(g,toks(scr),2);await dmWait(g,900);
-    for(const k of ['e','c']){const s=SET[k],memo=k==='e'?e:c,{steps}=pathSteps(st,k,memo),nm=k==='e'?'рёбер':'углов',bl=s.L[s.buf];
-      gdc.set(st,bl,new Set(s.L));const spec=[],lab={};ov(spec,lab);
-      dmCap(`Шаг ${k==='e'?2:3} · память ${nm}`,`Читаем ${k==='e'?'рёбра':'углы'}`,`Белая рамка это буфер: ${k==='e'?'бело-красное ребро':'бело-оранжево-синий угол'}. Смотрим на наклейку в буфере и идём туда, где она должна стоять.`,dmMemo(k==='e'?[]:e,[],null));await dmWait(g,2600);
-      for(let j=0;j<steps.length;j++){const x=steps[j];spec.forEach(a=>{if(a[2]==='cur')a[2]='old';});spec.push([x.from,s.L[x.t],'cur',x.brk]);lab[s.L[x.t]]=L(x.t);ov(spec,lab);
-        const t=x.brk?`Цикл замкнулся, в буфер вернулась буферная деталь. Разрыв: берём деталь, которая ещё не на месте, и пишем ${esc(L(x.t))}.`:`На месте ${x.first?'буфера':esc(L(x.prevT))} стоит наклейка, которая живёт на месте ${esc(L(x.t))}. Пишем ${esc(L(x.t))}.`+(x.close?' Это деталь, с которой начинался цикл: цикл закрыт.':'');
-        dmCap(`Шаг ${k==='e'?2:3} · память ${nm} · буква ${j+1} из ${steps.length}`,esc(L(x.t)),t,dmMemo(k==='e'?memo.slice(0,j+1):e,k==='c'?memo.slice(0,j+1):[],[k,j]));await dmWait(g,2400);}
-      dmCap(`Шаг ${k==='e'?2:3} · память ${nm}`,`Память ${nm} готова`,memo.length?`Все ${k==='e'?'рёбра':'углы'} пройдены. ${k==='e'&&memo.length%2?'Букв нечётное число, значит понадобится чётность.':''}`:`Все ${k==='e'?'рёбра':'углы'} уже на месте.`,dmMemo(e,k==='c'?c:[],null));await dmWait(g,2200);}
-    ov([],{});gdc.set(st,-1);
-    dmCap('Шаг 4 · сборка','Теперь глаза закрыты',`Каждая буква это три части: <b>сетап</b> приводит место буквы к месту обмена, <b>формула</b> меняет его с буфером, <b>сетап обратно</b> возвращает всё на место. Смотри, как буква за буквой детали встают на места.`,dmMemo(e,c,null));await dmWait(g,3200);
-    const all=[...e.map((t,j)=>['e',t,j]),...(e.length%2?[['par']]:[]),...c.map((t,j)=>['c',t,j])];
-    for(const [k,t,j] of all){if(k==='par'){gdc.set(gdc.st,-1);dmCap('Шаг 4 · чётность','Ra-perm','Букв рёбер было нечётное число. Одна формула чётности, и можно собирать углы.',dmMemo(e,c,null));await dmWait(g,1400);await dmPlay(g,toks(ALG.Ra));await dmWait(g,700);continue;}
-      const s=SET[k],su=SETUP[k][t],nm=k==='e'?'T-perm':'Y-perm',head=`Шаг 4 · ${k==='e'?'рёбра':'углы'} · буква ${j+1} из ${(k==='e'?e:c).length}`;gdc.set(gdc.st,s.L[t]);
-      dmCap(head,`${esc(L(t))}: сетап`,su?`<b>${esc(su)}</b>: обведённое место едет к месту обмена.`:'Сетап не нужен: место уже на месте обмена.',dmMemo(e,c,[k,j]));await dmWait(g,1100);if(su)await dmPlay(g,toks(su));
-      gdc.set(gdc.st,-1);dmCap(head,`${esc(L(t))}: формула`,`<b>${nm}</b> меняет местами буфер и место обмена. Нужная наклейка встаёт на своё место.`,dmMemo(e,c,[k,j]));await dmWait(g,700);await dmPlay(g,toks(ALG[k==='e'?'T':'Y']));
-      if(su){dmCap(head,`${esc(L(t))}: сетап обратно`,`<b>${esc(invAlg(su))}</b>: всё, что сдвинул сетап, возвращается.`,dmMemo(e,c,[k,j]));await dmWait(g,700);await dmPlay(g,toks(invAlg(su)));}
-      await dmWait(g,500);}
-    dmCap('Готово','Кубик собран',`Вся сборка это ${e.length+c.length} ${plural(e.length+c.length,['буква','буквы','букв'])}${e.length%2?' и одна чётность':''}. Дальше то же самое на настоящем кубике: «Начать сборку» ведёт по шагам.`,dmMemo(e,c,null));
-    $('#gd-ctl').innerHTML=`<div class="trow" style="grid-template-columns:1fr 1fr"><button class="ghost" data-dm="again">Ещё раз</button><button class="btn" data-dm="stop">Готово</button></div>`;
-  }catch(err){if(err!=='stop')throw err;}}
+/* the demonstration is a list of frames; each frame remembers the cube before it, so going back is exact */
+function demoFrames(simple){const scr=simple?dmSimple():(gd.scr||genScramble()),st=applyAlg(solvedState(),scr),e=trace(st,'e'),c=trace(st,'c'),F=[];
+  F.push({st:solvedState(),hl:-1,cap:['Скрамбл','Размешиваем кубик',`Белый сверху, зелёный к себе. Ходы: <span class="scr" style="display:inline">${esc(simple?'короткий пример, всего несколько букв':scr)}</span>`],mv:toks(scr),mul:2,post:900});
+  for(const k of ['e','c']){const s=SET[k],memo=k==='e'?e:c,{steps}=pathSteps(st,k,memo),nm=k==='e'?'рёбер':'углов',bl=s.L[s.buf],mark=new Set(s.L),spec=[],lab={};
+    F.push({st,hl:bl,mark,spec:[],lab:{},cap:[`Память ${nm}`,`Читаем ${k==='e'?'рёбра':'углы'}`,`Белая рамка это буфер: ${k==='e'?'бело-красное ребро':'бело-оранжево-синий угол'}. Смотрим на наклейку в буфере и идём туда, где она должна стоять.`,dmMemo(k==='e'?[]:e,[],null)],post:2600});
+    steps.forEach((x,j)=>{spec.forEach(a=>{a[2]='old';});spec.push([x.from,s.L[x.t],'cur',x.brk]);lab[s.L[x.t]]=L(x.t);
+      const t=x.brk?`Цикл замкнулся, в буфер вернулась буферная деталь. Разрыв: берём деталь, которая ещё не на месте, и пишем ${esc(L(x.t))}.`:`На месте ${x.first?'буфера':esc(L(x.prevT))} стоит наклейка, которая живёт на месте ${esc(L(x.t))}. Пишем ${esc(L(x.t))}.`+(x.close?' Это деталь, с которой начинался цикл: цикл закрыт.':'');
+      F.push({st,hl:bl,mark,spec:spec.map(a=>a.slice()),lab:{...lab},cap:[`Память ${nm} · буква ${j+1} из ${steps.length}`,esc(L(x.t)),t,dmMemo(k==='e'?memo.slice(0,j+1):e,k==='c'?memo.slice(0,j+1):[],[k,j])],post:2400});});
+    F.push({st,hl:bl,mark,spec:spec.map(a=>a.slice()),lab:{...lab},cap:[`Память ${nm}`,`Память ${nm} готова`,memo.length?`Все ${k==='e'?'рёбра':'углы'} пройдены. ${k==='e'&&memo.length%2?'Букв нечётное число, значит понадобится чётность.':''}`:`Все ${k==='e'?'рёбра':'углы'} уже на месте.`,dmMemo(e,k==='c'?c:[],null)],post:2200});}
+  let cur=st;F.push({st:cur,hl:-1,cap:['Сборка','Теперь глаза закрыты','Каждая буква это три части: <b>сетап</b> приводит место буквы к месту обмена, <b>формула</b> меняет его с буфером, <b>сетап обратно</b> возвращает всё на место. Смотри, как буква за буквой детали встают на места.',dmMemo(e,c,null)],post:3200});
+  const all=[...e.map((t,j)=>['e',t,j]),...(e.length%2?[['par']]:[]),...c.map((t,j)=>['c',t,j])];
+  for(const [k,t,j] of all){if(k==='par'){F.push({st:cur,hl:-1,cap:['Чётность','Ra-perm','Букв рёбер было нечётное число. Одна формула чётности, и можно собирать углы.',dmMemo(e,c,null)],pre:1400,mv:toks(ALG.Ra),post:700});cur=applyAlg(cur,ALG.Ra);continue;}
+    const s=SET[k],su=SETUP[k][t],nm=k==='e'?'T-perm':'Y-perm',A=ALG[k==='e'?'T':'Y'],head=`${k==='e'?'Рёбра':'Углы'} · буква ${j+1} из ${(k==='e'?e:c).length}`,mm=dmMemo(e,c,[k,j]);
+    F.push({st:cur,hl:s.L[t],cap:[head,`${esc(L(t))}: сетап`,su?`<b>${esc(su)}</b>: обведённое место едет к месту обмена.`:'Сетап не нужен: место буквы уже на месте обмена.',mm],pre:1100,mv:su?toks(su):[],post:300});if(su)cur=applyAlg(cur,su);
+    F.push({st:cur,hl:-1,cap:[head,`${esc(L(t))}: формула`,`<b>${nm}</b> меняет местами буфер и место обмена. Нужная наклейка встаёт на своё место.`,mm],pre:700,mv:toks(A),post:su?300:600});cur=applyAlg(cur,A);
+    if(su){F.push({st:cur,hl:-1,cap:[head,`${esc(L(t))}: сетап обратно`,`<b>${esc(invAlg(su))}</b>: всё, что сдвинул сетап, возвращается.`,mm],pre:700,mv:toks(invAlg(su)),post:600});cur=applyAlg(cur,invAlg(su));}}
+  F.push({st:cur,hl:-1,end:true,cap:['Готово','Кубик собран',`Вся сборка это ${e.length+c.length} ${plural(e.length+c.length,['буква','буквы','букв'])}${e.length%2?' и одна чётность':''}. Дальше то же самое на настоящем кубике: «Начать сборку» ведёт по шагам.`,dmMemo(e,c,null)]});
+  return F;}
+function demoRun(simple){dm.F=demoFrames(simple);dm.i=0;dm.on=true;dm.paused=false;$('#gd-note').textContent='Крути кубик пальцем или мышью, чтобы посмотреть с другой стороны.';
+  $('#gd-box').hidden=false;if(!gdc)gdc=AnimCube($('#gd-3d'),null,{noTurn:true});gdc.reset();gdc.onView=()=>{const f=dm.F&&dm.F[dm.i];pv3Overlay(gdc,(f&&f.spec)||[],(f&&f.lab)||{},$('#gd-ov'));};demoLoop();}
+async function demoLoop(){const g=++dm.gen;
+  try{while(dm.i<dm.F.length){const f=dm.F[dm.i];gdc.set(f.st,f.hl,f.mark||null);pv3Overlay(gdc,f.spec||[],f.lab||{},$('#gd-ov'));dmCap(...f.cap);
+      if(f.end){$('#gd-ctl').innerHTML=`<div class="trow" style="grid-template-columns:1fr 1fr 1fr"><button class="ghost" data-dm="back">◀ Назад</button><button class="ghost" data-dm="again">Ещё раз</button><button class="btn" data-dm="stop">Готово</button></div>`;return;}
+      dmCtl();if(f.pre)await dmWait(g,f.pre);if(f.mv&&f.mv.length)await dmPlay(g,f.mv,f.mul||1);if(f.post)await dmWait(g,f.post);dm.i++;}}
+  catch(err){if(err!=='stop')throw err;}}
+function demoJump(i){dm.i=Math.max(0,Math.min(dm.F.length-1,i));demoLoop();}
 function demoStop(){dm.gen++;dm.on=false;dm.paused=false;$('#gd-note').textContent='Так кубик должен выглядеть перед этим шагом. Обведено место буквы.';if(gdc){gdc.onView=null;}$('#gd-ov').innerHTML='';gd.i=-1;gdDraw();}
 $('#gd').addEventListener('click',e=>{const b=e.target.closest('[data-dm],[data-sp]');if(!b)return;
   if(b.dataset.sp){dm.speed=+b.dataset.sp;if(gdc)gdc.speed=dm.speed;$$('#dm-sp button').forEach(x=>x.classList.toggle('on',x===b));return;}
-  const a=b.dataset.dm;if(a==='stop')demoStop();else if(a==='pause'){dm.paused=!dm.paused;b.textContent=dm.paused?'Дальше':'Пауза';}else if(a==='skip')dm.skip=true;else if(a==='again')demoRun(dm.last);});
+  const a=b.dataset.dm;if(a==='stop')demoStop();else if(a==='pause'){dm.paused=!dm.paused;dmCtl();}
+  else if(a==='back')demoJump(dm.i-1);else if(a==='fwd')demoJump(dm.i+1);else if(a==='again'){dm.paused=false;demoJump(0);}});
+document.addEventListener('keydown',e=>{if(!dm.on||cur!=='solve')return;if(e.key==='ArrowLeft'){e.preventDefault();demoJump(dm.i-1);}else if(e.key==='ArrowRight'){e.preventDefault();demoJump(dm.i+1);}});
 function soSect(v){if(v!=='gd'&&dm.on){dm.gen++;dm.on=false;}segSet('#so-sect',v);$('#gd').hidden=v!=='gd';$('#so-wrap').hidden=v==='gd';if(v==='gd'&&!gd.st)gdNew();}
 $('#so-sect').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)soSect(b.dataset.v);});
 

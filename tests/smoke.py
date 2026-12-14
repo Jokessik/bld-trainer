@@ -109,7 +109,7 @@ async def main():
         await pg.click('[data-gd="demo1"]');await pg.click('[data-sp="4"]')
         for _ in range(400):
             if 'Кубик собран' in await pg.inner_text('#gd-top'): break
-            try: await pg.click('[data-dm="skip"]',timeout=300)
+            try: await pg.click('[data-dm="fwd"]',timeout=300)
             except Exception: pass
             await pg.wait_for_timeout(80)
         check('Кубик собран' in await pg.inner_text('#gd-top') and await pg.evaluate("window.__bld.gdc.st.every((v,i)=>v===i)"),'demonstration ends with a solved cube')
